@@ -128,6 +128,10 @@ blocks and explains. Sending from Gmail instead is always a button the user pres
 | Custom address selected and the user opens Gmail's "More send options" menu, which holds Schedule send | Block the menu from opening. Explain that Schedule send is not supported for custom addresses and that choosing the Gmail address in From allows it |
 | InboxSDK fails to load or finds no compose window | No From control appears. A banner on the Gmail page says ehlo is not active and that mail will go out from the Gmail address |
 | From is the Gmail address, on a reply to a thread addressed to a custom address | Ask before sending: "This conversation was sent to `<address>`. Send from Gmail anyway?" |
+| A reply where ehlo does not yet know, or could not read, who the original message was sent to, and the user has not picked From themselves | Block the first Send and ask the user to check the From address. The next Send goes ahead with whatever From shows |
+| Send pressed while ehlo's settings are still loading | Block, say so, and offer "Send from Gmail address instead". The message clears once settings arrive |
+| The draft, the sent-draft check or the original headers are slow to read | The compose window shows "Preparing to send as `<address>`" with Cancel. Cancel returns to editing and a late result is ignored |
+| The user changes From while an error is showing | The error and its buttons are cleared, so no button acts on a stale choice |
 
 ### 4.5 Leaving the page mid-send
 
@@ -180,7 +184,10 @@ interface SendRequest {
 ```
 
 `readDraft` and `replyContext` throw a typed error naming the read that failed. `readDraft`
-never returns a partial draft. A `Draft` carries inline image bytes and attachment links, not
+never returns a partial draft. Every promise the handle returns must settle: an implementation
+puts its own time limit on anything that waits on Gmail or the network and rejects when it
+runs out. The send flow reloads its settings at the start of every custom send, so a key or
+address added in the options page takes effect without reopening the compose window. A `Draft` carries inline image bytes and attachment links, not
 attachment bytes.
 
 The interface itself lives in `send/`, with its consumer. `gmail/` implements it.
@@ -296,8 +303,16 @@ host_permissions:  https://mail.google.com/*
 | `In-Reply-To` | Replies only: the original message's `Message-ID` |
 | `References` | Replies only: the original's `References` (or its `In-Reply-To` if it has none), followed by its `Message-ID` |
 
-One idempotency key is generated per user-initiated send and reused if the user presses Retry
-after a network failure, so an uncertain first attempt cannot produce two emails.
+An attempt whose outcome is uncertain must never produce two emails. An outcome is uncertain
+when the request failed outright or timed out, when Resend answered with a server error, with
+a success status but no message ID, or with "another request with this key is in progress".
+After such an attempt, the next send of the same message reuses its idempotency key, whether
+the user presses Retry or presses Send again. "The same message" means the draft as read from
+the screen at that moment, the same sending address and the same threading headers. If any of
+those changed, it is a new message with a new key. Retry always re-reads the draft, so what is
+sent is what is on screen. A definite rejection or a success clears the remembered key.
+
+Requests to Resend and attachment downloads each have a two-minute time limit.
 
 ## 7. Errors shown to the user
 
@@ -309,7 +324,7 @@ after a network failure, so an uncertain first attempt cannot produce two emails
 | `rate_limited` | "Resend's sending limit was reached. Try again shortly." |
 | `network` | "Could not reach Resend. Nothing was sent as far as ehlo can tell." with Retry |
 | `too_large` | "Attachments total more than 25 MB, so nothing was sent." |
-| `attachment_read` | "ehlo could not download an attachment from Gmail, so nothing was sent." |
+| `attachment_read` | "ehlo could not download an attachment from Gmail, so nothing was sent." followed by which file and why, with "Send from Gmail address instead" |
 | `invalid_draft` | "ehlo could not assemble this message, so nothing was sent." followed by the detail |
 | `not_configured` | "This address or the Resend key is no longer set up in ehlo's options." |
 

@@ -109,8 +109,15 @@ interface SetupOptions {
   config?: Partial<ComposeConfig>;
   prepare?: (compose: FakeCompose) => void;
   alreadySent?: boolean;
+  wasDraftSent?: () => Promise<boolean>;
   loadConfig?: () => Promise<ComposeConfig>;
 }
+
+const DEFAULT_CONFIG: ComposeConfig = {
+  identities: [WORK],
+  settings: { undoSeconds: 5, blindCopy: true },
+  hasApiKey: true,
+};
 
 function build(options: SetupOptions = {}) {
   const compose = fakeCompose();
@@ -120,20 +127,19 @@ function build(options: SetupOptions = {}) {
     ok: true,
     providerId: 're_1',
   }));
-  const config: ComposeConfig = {
-    identities: [WORK],
-    settings: { undoSeconds: 5, blindCopy: true },
-    hasApiKey: true,
-    ...options.config,
-  };
+  const config: ComposeConfig = { ...DEFAULT_CONFIG, ...options.config };
+  let keysMinted = 0;
   const flow = createSendFlow({
     compose: compose.handle,
     gmailAccount: GMAIL,
     loadConfig: options.loadConfig ?? (async () => config),
-    wasDraftSent: async () => options.alreadySent ?? false,
+    wasDraftSent: options.wasDraftSent ?? (async () => options.alreadySent ?? false),
     send,
     startCountdown: countdown.start,
-    newIdempotencyKey: () => 'key-1',
+    newIdempotencyKey: () => {
+      keysMinted += 1;
+      return `key-${keysMinted}`;
+    },
   });
   return { compose, countdown, send, flow };
 }
@@ -440,9 +446,93 @@ describe('problems while sending', () => {
 
     runAction(compose, 'Retry');
     await settle();
+    countdown.finish();
+    await settle();
     expect(send).toHaveBeenCalledTimes(2);
     expect(send.mock.calls[1]?.[0]).toEqual(send.mock.calls[0]?.[0]);
     expect(compose.state.discards).toBe(1);
+  });
+
+  it('retry sends what is on screen, not the earlier snapshot', async () => {
+    const { compose, countdown, send } = await sendAsWork();
+    send.mockResolvedValueOnce({ ok: false, kind: 'network', detail: 'offline' });
+    countdown.finish();
+    await settle();
+
+    compose.state.readDraft = async () => draftWith({ subject: 'Edited after the failure' });
+    runAction(compose, 'Retry');
+    await settle();
+    countdown.finish();
+    await settle();
+    expect(send.mock.calls[1]?.[0].draft.subject).toBe('Edited after the failure');
+  });
+
+  it('reuses the key when Send is pressed again after a network failure', async () => {
+    const { compose, countdown, send } = await sendAsWork();
+    send.mockResolvedValueOnce({ ok: false, kind: 'network', detail: 'offline' });
+    countdown.finish();
+    await settle();
+
+    pressSend(compose);
+    await settle();
+    countdown.finish();
+    await settle();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1]?.[0].idempotencyKey).toBe(send.mock.calls[0]?.[0].idempotencyKey);
+  });
+
+  it('uses a new key when the draft changed after a network failure', async () => {
+    const { compose, countdown, send } = await sendAsWork();
+    send.mockResolvedValueOnce({ ok: false, kind: 'network', detail: 'offline' });
+    countdown.finish();
+    await settle();
+
+    compose.state.readDraft = async () => draftWith({ subject: 'Edited after the failure' });
+    pressSend(compose);
+    await settle();
+    countdown.finish();
+    await settle();
+    expect(send.mock.calls[1]?.[0].idempotencyKey).not.toBe(send.mock.calls[0]?.[0].idempotencyKey);
+  });
+
+  it('uses a new key after a definite rejection', async () => {
+    const { compose, countdown, send } = await sendAsWork();
+    send.mockResolvedValueOnce({ ok: false, kind: 'rejected', detail: 'Invalid `to`.' });
+    countdown.finish();
+    await settle();
+
+    pressSend(compose);
+    await settle();
+    countdown.finish();
+    await settle();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1]?.[0].idempotencyKey).not.toBe(send.mock.calls[0]?.[0].idempotencyKey);
+  });
+
+  it('offers Gmail and names the file when an attachment cannot be downloaded', async () => {
+    const { compose, countdown, send } = await sendAsWork();
+    send.mockResolvedValueOnce({
+      ok: false,
+      kind: 'attachment_read',
+      detail: 'Gmail answered 404 for a.pdf',
+    });
+    countdown.finish();
+    await settle();
+    expect(compose.state.error?.message).toContain('a.pdf');
+    expect(compose.state.error?.actions.map((action) => action.label)).toEqual([
+      'Send from Gmail address instead',
+    ]);
+  });
+
+  it('clears a stale error when From changes', async () => {
+    const { compose, countdown, send } = await sendAsWork();
+    send.mockResolvedValueOnce({ ok: false, kind: 'auth', detail: 'Missing API Key' });
+    countdown.finish();
+    await settle();
+    expect(compose.state.error).not.toBeNull();
+
+    chooseFrom(compose, GMAIL);
+    expect(compose.state.error).toBeNull();
   });
 
   it('treats a failed call to the service worker as a network failure', async () => {
@@ -472,6 +562,154 @@ describe('loading', () => {
       },
     });
     expect(compose.state.error?.message).toContain('could not load its settings');
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+
+  it('offers Gmail while settings are still loading', async () => {
+    const config = deferred<ComposeConfig>();
+    const { compose, flow } = build({ loadConfig: () => config.promise });
+    void flow.start();
+    pressSend(compose);
+    runAction(compose, 'Send from Gmail address instead');
+    expect(compose.state.gmailSends).toBe(1);
+  });
+
+  it('clears the still-loading message once settings arrive', async () => {
+    const config = deferred<ComposeConfig>();
+    const { compose, flow } = build({ loadConfig: () => config.promise });
+    void flow.start();
+    pressSend(compose);
+    config.resolve(DEFAULT_CONFIG);
+    await settle();
+    expect(compose.state.error).toBeNull();
+  });
+
+  it('picks up a Resend key added after the window opened', async () => {
+    let loads = 0;
+    const { compose, countdown } = await sendAsWork({
+      loadConfig: async () => {
+        loads += 1;
+        return { ...DEFAULT_CONFIG, hasApiKey: loads > 1 };
+      },
+    });
+    expect(compose.state.error).toBeNull();
+    expect(countdown.started).toHaveLength(1);
+  });
+});
+
+describe('while the draft is being prepared', () => {
+  it('shows a cancellable overlay, and cancelling sends nothing', async () => {
+    const draft = deferred<Draft>();
+    const { compose, countdown, send } = await setup({
+      prepare: (fake) => {
+        fake.state.readDraft = () => draft.promise;
+      },
+    });
+    chooseFrom(compose, WORK.address);
+    pressSend(compose);
+    expect(compose.state.overlay?.text).toBe('Preparing to send as me@example.com…');
+
+    compose.state.overlay?.onCancel?.();
+    expect(compose.state.overlay).toBeNull();
+    draft.resolve(draftWith());
+    await settle();
+    expect(countdown.started).toHaveLength(0);
+    expect(send).not.toHaveBeenCalled();
+
+    compose.state.readDraft = async () => draftWith();
+    pressSend(compose);
+    await settle();
+    expect(countdown.started).toHaveLength(1);
+  });
+
+  it('sends nothing when the window closes while the sent-draft check is pending', async () => {
+    const check = deferred<boolean>();
+    const { compose, send } = await setup({
+      config: { settings: { undoSeconds: 0, blindCopy: true } },
+      wasDraftSent: () => check.promise,
+    });
+    chooseFrom(compose, WORK.address);
+    pressSend(compose);
+    await settle();
+    compose.state.closedHandler?.();
+    check.resolve(false);
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when the window closes while the original headers are being read', async () => {
+    const context = deferred<ReplyContext>();
+    const { compose, send } = await setup({
+      config: { settings: { undoSeconds: 0, blindCopy: true } },
+      prepare: (fake) => {
+        fake.state.isReply = true;
+        fake.state.replyContext = () => context.promise;
+      },
+    });
+    chooseFrom(compose, WORK.address);
+    pressSend(compose);
+    await settle();
+    compose.state.closedHandler?.();
+    context.resolve({ messageId: '<orig@x>', inReplyTo: null, references: null });
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('a reply whose original recipients are unknown', () => {
+  const never = () => new Promise<string[]>(() => undefined);
+
+  it('asks to check From before letting Gmail send, then honours the second Send', async () => {
+    const { compose } = await setup({
+      prepare: (fake) => {
+        fake.state.isReply = true;
+        fake.state.loadOriginalRecipients = never;
+      },
+    });
+    const first = pressSend(compose);
+    expect(first.cancel).toHaveBeenCalledTimes(1);
+    expect(compose.state.error?.message).toContain('could not tell which address');
+
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+
+  it('asks to check From before sending as the default identity when the read fails', async () => {
+    const { compose, countdown } = await setup({
+      config: { identities: [{ ...WORK, isDefault: true }] },
+      prepare: (fake) => {
+        fake.state.isReply = true;
+        fake.state.loadOriginalRecipients = async () => {
+          throw new Error('thread not loaded');
+        };
+      },
+    });
+    pressSend(compose);
+    await settle();
+    expect(compose.state.error?.message).toContain('could not tell which address');
+    expect(countdown.started).toHaveLength(0);
+
+    pressSend(compose);
+    await settle();
+    expect(countdown.started).toHaveLength(1);
+  });
+
+  it('does not ask when the user picked From themselves', async () => {
+    const { compose } = await setup({
+      prepare: (fake) => {
+        fake.state.isReply = true;
+        fake.state.loadOriginalRecipients = never;
+      },
+    });
+    chooseFrom(compose, GMAIL);
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+
+  it('does not ask on a new message', async () => {
+    const { compose } = await setup({
+      prepare: (fake) => {
+        fake.state.loadOriginalRecipients = never;
+      },
+    });
     expect(pressSend(compose).cancel).not.toHaveBeenCalled();
   });
 });

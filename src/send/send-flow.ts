@@ -34,21 +34,34 @@ interface SendOptions {
   withoutThreading: boolean;
 }
 
+interface UncertainAttempt {
+  fingerprint: string;
+  idempotencyKey: string;
+}
+
 const NO_IDENTITIES: ComposeConfig = {
   identities: [],
   settings: { undoSeconds: 0, blindCopy: false },
   hasApiKey: false,
 };
 
+function fingerprintOf(draft: Draft, identityId: string, reply: ReplyContext | null): string {
+  return JSON.stringify({ draft, identityId, reply });
+}
+
 export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   const { compose, gmailAccount } = deps;
   let state: FlowState = 'loading';
   let config = NO_IDENTITIES;
   let originalRecipients: string[] = [];
+  let recipientsKnown = false;
   let selected = gmailAccount;
-  let userChoseFrom = false;
+  let fromConfirmed = false;
   let closed = false;
+  let attempt = 0;
   let countdown: Countdown | null = null;
+  let uncertain: UncertainAttempt | null = null;
+  let loadingNoticeShown = false;
 
   function selectedIdentity(): Identity | undefined {
     return config.identities.find((identity) => identity.address === selected);
@@ -57,6 +70,10 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   function addressedIdentity(): Identity | undefined {
     const addressed = originalRecipients.map((address) => address.toLowerCase());
     return config.identities.find((identity) => addressed.includes(identity.address.toLowerCase()));
+  }
+
+  function fromNeedsChecking(): boolean {
+    return compose.isReply() && config.identities.length > 0 && !recipientsKnown && !fromConfirmed;
   }
 
   function renderFromControl(): void {
@@ -70,8 +87,13 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     ];
     compose.showFromControl(options, selected, (address) => {
       selected = address;
-      userChoseFrom = true;
+      fromConfirmed = true;
+      if (state === 'idle') compose.clearError();
     });
+  }
+
+  function isCurrent(mine: number): boolean {
+    return mine === attempt && !closed;
   }
 
   function whenIdle(action: () => void): () => void {
@@ -96,7 +118,20 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     compose.showError(message, actions);
   }
 
-  async function deliver(identity: Identity, payload: SendPayload): Promise<void> {
+  function cancelAttempt(): void {
+    if (state !== 'validating' && state !== 'countdown') return;
+    attempt += 1;
+    countdown?.cancel();
+    countdown = null;
+    state = 'idle';
+    compose.showOverlay(null);
+  }
+
+  async function deliver(
+    identity: Identity,
+    payload: SendPayload,
+    options: SendOptions,
+  ): Promise<void> {
     state = 'sending';
     if (!closed) {
       compose.clearError();
@@ -111,6 +146,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     }
 
     if (result.ok) {
+      uncertain = null;
       state = 'sent';
       if (closed) return;
       compose.showOverlay(null);
@@ -118,58 +154,72 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       return;
     }
 
-    const retry: ErrorAction = {
-      label: 'Retry',
-      run: whenIdle(() => void deliver(identity, payload)),
-    };
-    stop(describeFailure(result, identity), result.kind === 'network' ? [retry] : []);
+    uncertain =
+      result.kind === 'network'
+        ? {
+            fingerprint: fingerprintOf(payload.draft, payload.identityId, payload.reply),
+            idempotencyKey: payload.idempotencyKey,
+          }
+        : null;
+
+    const actions: ErrorAction[] = [];
+    if (result.kind === 'network') {
+      actions.push({
+        label: 'Retry',
+        run: whenIdle(() => void beginCustomSend(identity, options)),
+      });
+    }
+    if (result.kind === 'attachment_read') actions.push(gmailInstead());
+    stop(describeFailure(result, identity), actions);
   }
 
-  function startUndoWindow(identity: Identity, payload: SendPayload): void {
+  function startUndoWindow(identity: Identity, payload: SendPayload, options: SendOptions): void {
     const seconds = config.settings.undoSeconds;
     if (seconds === 0) {
-      void deliver(identity, payload);
+      void deliver(identity, payload, options);
       return;
     }
 
     state = 'countdown';
-    const cancel = (): void => {
-      if (state !== 'countdown') return;
-      countdown?.cancel();
-      countdown = null;
-      state = 'idle';
-      compose.showOverlay(null);
-    };
     const show = (remaining: number): void => {
       compose.showOverlay({
         text: `Sending as ${identity.address} in ${remaining}s`,
-        onCancel: cancel,
+        onCancel: cancelAttempt,
       });
     };
 
     show(seconds);
     countdown = deps.startCountdown(seconds, show, () => {
       countdown = null;
-      void deliver(identity, payload);
+      void deliver(identity, payload, options);
     });
   }
 
-  async function prepare(identity: Identity, options: SendOptions): Promise<void> {
+  async function prepare(identity: Identity, options: SendOptions, mine: number): Promise<void> {
+    try {
+      const refreshed = await deps.loadConfig();
+      if (!isCurrent(mine)) return;
+      config = refreshed;
+    } catch {
+      if (!isCurrent(mine)) return;
+    }
+
     let draft: Draft;
     try {
       draft = await compose.readDraft();
     } catch (error) {
+      if (!isCurrent(mine)) return;
       const part = error instanceof DraftReadError ? error.part : 'the draft';
       stop(`ehlo could not read ${part}, so nothing was sent.`, [gmailInstead()]);
       return;
     }
-    if (closed) return;
+    if (!isCurrent(mine)) return;
 
     const alreadySent =
       !options.confirmedResend &&
       draft.draftId !== null &&
       (await deps.wasDraftSent(draft.draftId));
-    if (closed) return;
+    if (!isCurrent(mine)) return;
 
     const problem = validateDraft(draft, {
       hasApiKey: config.hasApiKey,
@@ -190,6 +240,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       try {
         reply = await compose.replyContext();
       } catch {
+        if (!isCurrent(mine)) return;
         const withoutThreading: ErrorAction = {
           label: 'Send without threading',
           run: whenIdle(
@@ -202,24 +253,33 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
         );
         return;
       }
-      if (closed) return;
+      if (!isCurrent(mine)) return;
     }
 
-    startUndoWindow(identity, {
-      draft,
-      identityId: identity.id,
-      gmailAccount,
-      reply,
-      idempotencyKey: deps.newIdempotencyKey(),
-    });
+    const fingerprint = fingerprintOf(draft, identity.id, reply);
+    const idempotencyKey =
+      uncertain?.fingerprint === fingerprint ? uncertain.idempotencyKey : deps.newIdempotencyKey();
+
+    startUndoWindow(
+      identity,
+      { draft, identityId: identity.id, gmailAccount, reply, idempotencyKey },
+      options,
+    );
   }
 
   async function beginCustomSend(identity: Identity, options: SendOptions): Promise<void> {
+    attempt += 1;
+    const mine = attempt;
     state = 'validating';
     compose.clearError();
+    compose.showOverlay({
+      text: `Preparing to send as ${identity.address}…`,
+      onCancel: cancelAttempt,
+    });
     try {
-      await prepare(identity, options);
+      await prepare(identity, options, mine);
     } catch (error) {
+      if (!isCurrent(mine)) return;
       stop(`ehlo hit an unexpected problem, so nothing was sent. ${String(error)}`, [
         gmailInstead(),
       ]);
@@ -229,11 +289,29 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   function handleSendRequest(request: SendRequest): void {
     if (state === 'loading') {
       request.cancel();
-      compose.showError('ehlo is still loading. Press Send again in a moment.', []);
+      loadingNoticeShown = true;
+      compose.showError('ehlo is still loading. Press Send again in a moment.', [
+        {
+          label: 'Send from Gmail address instead',
+          run: () => {
+            if (state === 'loading' && !closed) sendFromGmail();
+          },
+        },
+      ]);
       return;
     }
     if (state !== 'idle') {
       request.cancel();
+      return;
+    }
+
+    if (fromNeedsChecking()) {
+      request.cancel();
+      fromConfirmed = true;
+      compose.showError(
+        'ehlo could not tell which address this conversation was sent to. Check the From address, then press Send again.',
+        [],
+      );
       return;
     }
 
@@ -272,23 +350,31 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       countdown = null;
     });
 
+    let loaded = true;
     try {
       config = await deps.loadConfig();
     } catch {
+      loaded = false;
+    }
+
+    state = 'idle';
+    if (!loaded) {
       compose.showError(
         'ehlo could not load its settings. This window will send from your Gmail address.',
         [],
       );
+    } else if (loadingNoticeShown) {
+      compose.clearError();
     }
 
-    state = 'idle';
     selected = pickInitialFrom({ identities: config.identities, gmailAccount, originalRecipients });
     renderFromControl();
 
     compose.originalRecipients().then(
       (recipients) => {
         originalRecipients = recipients;
-        if (userChoseFrom || closed) return;
+        recipientsKnown = true;
+        if (fromConfirmed || closed) return;
         selected = pickInitialFrom({
           identities: config.identities,
           gmailAccount,

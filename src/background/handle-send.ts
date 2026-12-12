@@ -36,7 +36,8 @@ export async function handleSend(payload: SendPayload, deps: SendDeps): Promise<
       payload.draft.attachments.map((ref) => deps.fetchAttachment(ref)),
     );
   } catch (error) {
-    return { ok: false, kind: 'attachment_read', detail: String(error) };
+    const detail = error instanceof Error ? error.message : String(error);
+    return { ok: false, kind: 'attachment_read', detail };
   }
 
   const totalBytes = totalAttachmentBytes([...attachments, ...payload.draft.inlineImages]);

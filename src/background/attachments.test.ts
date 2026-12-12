@@ -22,7 +22,10 @@ describe('attachment fetcher', () => {
   it('downloads the file with the session and encodes it', async () => {
     const fetchFn = answering(pdfResponse());
     const attachment = await createAttachmentFetcher(fetchFn)(REF);
-    expect(fetchFn).toHaveBeenCalledWith(REF.url, { credentials: 'include' });
+    expect(fetchFn).toHaveBeenCalledWith(
+      REF.url,
+      expect.objectContaining({ credentials: 'include' }),
+    );
     expect(attachment).toEqual({
       filename: 'a.pdf',
       contentType: 'application/pdf',
@@ -37,12 +40,22 @@ describe('attachment fetcher', () => {
     expect(attachment.contentType).toBe('application/octet-stream');
   });
 
-  it('refuses a URL that is not on Gmail, without fetching it', async () => {
+  it('puts a time limit on the download so a hung connection cannot wait forever', async () => {
+    const fetchFn = answering(pdfResponse());
+    await createAttachmentFetcher(fetchFn)(REF);
+    expect(fetchFn.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it.each([
+    'https://evil.example/steal',
+    'https://mail.google.com.evil.example/mail/u/0/?view=att',
+    'https://mail.google.com@evil.example/mail/u/0/?view=att',
+    'http://mail.google.com/mail/u/0/?view=att',
+    'blob:https://mail.google.com/0c1e2d3f',
+  ])('refuses %s without fetching it', async (url) => {
     const fetchFn = answering(pdfResponse());
     const fetchAttachment = createAttachmentFetcher(fetchFn);
-    await expect(
-      fetchAttachment({ filename: 'x', url: 'https://evil.example/steal' }),
-    ).rejects.toThrow('outside Gmail');
+    await expect(fetchAttachment({ filename: 'x', url })).rejects.toThrow('outside Gmail');
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

@@ -133,7 +133,7 @@ describe('Resend provider', () => {
     });
   });
 
-  it('treats a request that never completes as a network failure', async () => {
+  it('treats a request that fails outright as a network failure', async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => {
       throw new TypeError('Failed to fetch');
     });
@@ -144,7 +144,35 @@ describe('Resend provider', () => {
     });
   });
 
-  it('does not report success when the answer has no id', async () => {
-    expect(await sendWith(answering(200, {}))).toMatchObject({ ok: false, kind: 'rejected' });
+  it('puts a time limit on the request so a hung connection cannot wait forever', async () => {
+    const fetchFn = answering(200, { id: 're_1' });
+    await sendWith(fetchFn);
+    expect(fetchFn.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('treats a success status without an id as uncertain, so it can be retried', async () => {
+    expect(await sendWith(answering(200, {}))).toMatchObject({ ok: false, kind: 'network' });
+  });
+
+  it('treats a request still in progress under the same key as retryable', async () => {
+    const result = await sendWith(
+      answering(409, {
+        statusCode: 409,
+        name: 'concurrent_idempotent_requests',
+        message: 'There is another request in progress with the same idempotency key.',
+      }),
+    );
+    expect(result).toMatchObject({ ok: false, kind: 'network' });
+  });
+
+  it('treats a reused key with a different body as a rejection', async () => {
+    const result = await sendWith(
+      answering(409, {
+        statusCode: 409,
+        name: 'invalid_idempotent_request',
+        message: 'This idempotency key has been used with a different request body.',
+      }),
+    );
+    expect(result).toMatchObject({ ok: false, kind: 'rejected' });
   });
 });

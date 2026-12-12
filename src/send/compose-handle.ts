@@ -26,6 +26,8 @@ export class DraftReadError extends Error {
   }
 }
 
+// Every promise returned here must settle. An implementation puts its own time limit on
+// anything that waits on Gmail or the network and rejects with DraftReadError when it runs out.
 export interface ComposeHandle {
   isReply(): boolean;
   originalRecipients(): Promise<string[]>;

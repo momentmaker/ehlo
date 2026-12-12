@@ -2,6 +2,7 @@ import type { OutgoingMessage, SendResult } from '../types';
 import type { Provider } from './provider';
 
 const ENDPOINT = 'https://api.resend.com/emails';
+const REQUEST_TIMEOUT_MS = 120_000;
 const AUTH_ERROR_NAMES = new Set(['missing_api_key', 'invalid_api_key', 'restricted_api_key']);
 
 export function toResendBody(message: OutgoingMessage): Record<string, unknown> {
@@ -37,6 +38,7 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
 }
 
 function classifyRejection(status: number, name: string, detail: string): SendResult {
+  if (name === 'concurrent_idempotent_requests') return { ok: false, kind: 'network', detail };
   if (status === 401 || AUTH_ERROR_NAMES.has(name)) return { ok: false, kind: 'auth', detail };
   if (/domain is not verified/i.test(detail)) return { ok: false, kind: 'domain', detail };
   if (status === 429) return { ok: false, kind: 'rate_limited', detail };
@@ -56,6 +58,7 @@ export function createResendProvider(fetchFn: typeof fetch): Provider {
             'Idempotency-Key': idempotencyKey,
           },
           body: JSON.stringify(toResendBody(message)),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
       } catch (error) {
         return { ok: false, kind: 'network', detail: String(error) };
@@ -70,7 +73,7 @@ export function createResendProvider(fetchFn: typeof fetch): Provider {
         typeof payload.message === 'string'
           ? payload.message
           : `Resend answered with status ${response.status}.`;
-      if (response.status >= 500) return { ok: false, kind: 'network', detail };
+      if (response.ok || response.status >= 500) return { ok: false, kind: 'network', detail };
       return classifyRejection(
         response.status,
         typeof payload.name === 'string' ? payload.name : '',

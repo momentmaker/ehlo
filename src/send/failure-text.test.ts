@@ -37,8 +37,8 @@ describe('describeFailure', () => {
   });
 
   it('explains a failed attachment download', () => {
-    expect(text('attachment_read')).toBe(
-      'ehlo could not download an attachment from Gmail, so nothing was sent.',
+    expect(text('attachment_read', 'Gmail answered 404 for a.pdf')).toBe(
+      'ehlo could not download an attachment from Gmail, so nothing was sent. Gmail answered 404 for a.pdf',
     );
   });
 

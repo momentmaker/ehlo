@@ -19,7 +19,7 @@ export function describeFailure(failure: SendFailure, identity: Identity): strin
     case 'too_large':
       return 'Attachments total more than 25 MB, so nothing was sent.';
     case 'attachment_read':
-      return 'ehlo could not download an attachment from Gmail, so nothing was sent.';
+      return `ehlo could not download an attachment from Gmail, so nothing was sent. ${failure.detail}`;
     case 'invalid_draft':
       return `ehlo could not assemble this message, so nothing was sent. ${failure.detail}`;
     case 'not_configured':

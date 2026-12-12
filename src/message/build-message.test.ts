@@ -49,6 +49,18 @@ describe('buildMessage', () => {
     expect(message.bcc).toEqual([]);
   });
 
+  it('does not add a blind copy when that address is already in Cc', () => {
+    const draft = draftWith({ cc: [{ name: '', address: GMAIL }] });
+    const message = buildMessage({ ...base, draft, blindCopyTo: GMAIL });
+    expect(message.bcc).toEqual([]);
+  });
+
+  it('does not add a second blind copy when that address is already in Bcc', () => {
+    const draft = draftWith({ bcc: [{ name: '', address: GMAIL }] });
+    const message = buildMessage({ ...base, draft, blindCopyTo: GMAIL });
+    expect(message.bcc).toEqual([GMAIL]);
+  });
+
   it('appends the collapsed quote to the body', () => {
     const draft = draftWith({
       bodyHtml: '<div>Reply</div>',

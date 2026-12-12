@@ -96,7 +96,11 @@ describe('handleSend', () => {
     const draft = draftWith({
       attachments: [{ filename: 'a.pdf', url: 'https://mail.google.com/x' }],
     });
-    expect(await handleSend(payloadFor(draft), deps)).toMatchObject({ kind: 'attachment_read' });
+    expect(await handleSend(payloadFor(draft), deps)).toEqual({
+      ok: false,
+      kind: 'attachment_read',
+      detail: 'Gmail answered 404 for a.pdf',
+    });
     expect(send).not.toHaveBeenCalled();
   });
 
