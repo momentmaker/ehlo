@@ -23,5 +23,11 @@ export function adaptComposeView(view: ComposeView): ComposeViewLike {
     onDestroy: (handler) => {
       view.on('destroy', () => handler());
     },
+    getFromContactChoices: () => view.getFromContactChoices(),
+    getFromContact: () => view.getFromContact(),
+    setFromEmail: (email) => view.setFromEmail(email),
+    onFromContactChanged: (handler) => {
+      view.on('fromContactChanged', (data) => handler(data.contact));
+    },
   };
 }

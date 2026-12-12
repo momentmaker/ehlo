@@ -1,5 +1,6 @@
 import { providerLabel } from '../providers/registry';
 import { sameAddress } from '../settings/schema';
+import { setupFragment } from '../settings/setup-link';
 import type { Store } from '../settings/store';
 import type { ComposeConfig, SendPayload, SendResult } from '../types';
 import type { BackgroundRequest } from './protocol';
@@ -8,6 +9,7 @@ export interface RouterDeps {
   store: Store;
   send(payload: SendPayload): Promise<SendResult>;
   readIk(tabId: number): Promise<string | null>;
+  openOptions(fragment: string): Promise<void>;
 }
 
 export interface RequestContext {
@@ -54,6 +56,8 @@ export function createRouter(
         return deps.store.rememberFrom(request.draftId, request.address);
       case 'ehlo/recall-from':
         return deps.store.recallFrom(request.draftId);
+      case 'ehlo/open-setup':
+        return deps.openOptions(setupFragment(request));
     }
   };
 }

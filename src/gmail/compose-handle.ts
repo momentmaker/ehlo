@@ -1,6 +1,7 @@
 import { DraftReadError } from '../send/compose-handle';
 import type { ComposeHandle } from '../send/compose-handle';
-import type { Draft } from '../types';
+import { sameAddress } from '../settings/schema';
+import type { Draft, GmailAlias } from '../types';
 import {
   draftIdOf,
   quotedHtmlOf,
@@ -11,11 +12,13 @@ import {
 } from './compose-fields';
 import type { GmailContact } from './compose-fields';
 import { createOverlay, fillNotice } from './compose-ui';
-import { createFromControl } from './from-control';
-import type { FromControl } from './from-control';
+import { createFromMenu } from './from-menu';
+import type { FromMenu } from './from-menu';
+import { placeFromRow } from './from-row';
 import { createImageReader } from './inline-images';
 import type { OriginalMessage } from './original-message';
 import type { FetchedBytes } from './page-fetch';
+import { createSendingChip } from './sending-chip';
 import { withTimeout } from './with-timeout';
 
 const READ_DRAFT_TIMEOUT_MS = 60_000;
@@ -48,6 +51,10 @@ export interface ComposeViewLike {
   onPresending(handler: (event: Cancellable) => void): void;
   onScheduleMenuOpening(handler: (event: Cancellable) => void): void;
   onDestroy(handler: () => void): void;
+  getFromContactChoices(): GmailContact[];
+  getFromContact(): GmailContact;
+  setFromEmail(email: string): void;
+  onFromContactChanged(handler: (contact: GmailContact) => void): void;
 }
 
 export interface ComposeHandleDeps {
@@ -75,10 +82,42 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
   const { view } = deps;
   const root = view.getElement();
   const overlay = createOverlay(root);
-  let fromControl: FromControl | null = null;
+  const chip = createSendingChip(root);
+  let fromMenu: FromMenu | null = null;
   let notice: PlacedElement | null = null;
   let letNextSendThrough = false;
   let typedWhenSendWasPressed: string | null = null;
+
+  function gmailFromChoices(): GmailAlias[] {
+    try {
+      return view.getFromContactChoices().map((contact) => ({
+        address: contact.emailAddress,
+        name: contact.name ?? '',
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  function gmailFrom(): string {
+    try {
+      return view.getFromContact().emailAddress;
+    } catch {
+      return deps.gmailAccount;
+    }
+  }
+
+  function setGmailFrom(address: string): boolean {
+    if (sameAddress(gmailFrom(), address)) return true;
+    const offered = gmailFromChoices().find((choice) => sameAddress(choice.address, address));
+    if (!offered) return false;
+    try {
+      view.setFromEmail(offered.address);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   async function repliedMessageId(): Promise<string | null> {
     for (let check = 0; check < REPLY_TARGET_CHECKS; check += 1) {
@@ -179,12 +218,28 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
       });
     },
 
-    showFromControl(options, selected, onChange) {
-      if (fromControl === null) {
-        fromControl = createFromControl(root.ownerDocument, deps.gmailAccount);
-        view.addRecipientRow({ labelText: 'From', el: fromControl.element });
+    showFromControl(entries, selected, handlers) {
+      if (fromMenu === null) {
+        fromMenu = createFromMenu(root.ownerDocument);
+        if (placeFromRow(root, fromMenu.element) === null) {
+          view.addRecipientRow({ labelText: 'From', el: fromMenu.element });
+        }
+        root.classList.add('ehlo-compose');
       }
-      fromControl.update(options, selected, onChange);
+      fromMenu.update(entries, selected, handlers);
+    },
+
+    gmailFromChoices,
+    gmailFrom,
+    setGmailFrom,
+
+    onGmailFromChanged(handler) {
+      view.onFromContactChanged((contact) => handler(contact.emailAddress));
+    },
+
+    showSendingAs(cue) {
+      if (cue === null) chip.hide();
+      else chip.show(cue);
     },
 
     showOverlay(state) {
@@ -219,6 +274,8 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
       view.onDestroy(() => {
         overlay.hide();
         deps.setBusy(false);
+        fromMenu?.close();
+        chip.hide();
         handler();
       });
     },

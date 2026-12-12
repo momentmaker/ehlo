@@ -20,4 +20,15 @@ describe('isBackgroundRequest', () => {
   it.each([null, 'text', {}, { type: 'inboxsdk__injectPageWorld' }])('rejects %j', (value) => {
     expect(isBackgroundRequest(value)).toBe(false);
   });
+
+  it('accepts a request to open the options for an alias', () => {
+    expect(
+      isBackgroundRequest({
+        type: 'ehlo/open-setup',
+        gmailAccount: 'me@gmail.com',
+        address: 'old@elsewhere.org',
+        name: 'Me',
+      }),
+    ).toBe(true);
+  });
 });

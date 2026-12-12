@@ -1,17 +1,19 @@
 import { validateDraft } from '../message/validate-draft';
+import { sameAddress } from '../settings/schema';
 import type {
   ComposeConfig,
+  ComposeIdentity,
   Draft,
-  Identity,
   ReplyContext,
   SendPayload,
   SendResult,
 } from '../types';
 import { DraftReadError } from './compose-handle';
-import type { ComposeHandle, ErrorAction, FromOption, SendRequest } from './compose-handle';
+import type { ComposeHandle, ErrorAction, SendRequest } from './compose-handle';
 import type { Countdown } from './countdown';
 import { describeFailure } from './failure-text';
-import { pickInitialFrom } from './pick-from';
+import { buildFromEntries, findEntry, pickStartingAddress } from './from-entries';
+import type { FromEntry } from './from-entries';
 
 export interface SendFlowDeps {
   compose: ComposeHandle;
@@ -29,6 +31,8 @@ export interface SendFlowDeps {
   rememberFrom(address: string): void;
   // Reaches the user even after the compose window is gone.
   notify(notice: PageNotice): void;
+  now(): number;
+  openSetup(alias: { address: string; name: string }): void;
 }
 
 export interface PageNotice {
@@ -69,9 +73,11 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   const { compose, gmailAccount } = deps;
   let state: FlowState = 'loading';
   let config = NO_IDENTITIES;
+  let entries: FromEntry[] = [];
   let originalRecipients: string[] = [];
   let recipientsKnown = false;
   let selected = gmailAccount;
+  let gmailFromAtOpen = gmailAccount;
   let fromConfirmed = false;
   let closed = false;
   let attempt = 0;
@@ -80,41 +86,94 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   let loadingNoticeShown = false;
   let pendingSubject: string | null = null;
 
-  function isOffered(address: string | null): address is string {
-    return (
-      address !== null &&
-      (address === gmailAccount ||
-        config.identities.some((identity) => identity.address === address))
+  function selectedIdentity(): ComposeIdentity | undefined {
+    return config.identities.find((identity) => sameAddress(identity.address, selected));
+  }
+
+  function addressedIdentity(): ComposeIdentity | undefined {
+    return config.identities.find((identity) =>
+      originalRecipients.some((recipient) => sameAddress(recipient, identity.address)),
     );
-  }
-
-  function selectedIdentity(): Identity | undefined {
-    return config.identities.find((identity) => identity.address === selected);
-  }
-
-  function addressedIdentity(): Identity | undefined {
-    const addressed = originalRecipients.map((address) => address.toLowerCase());
-    return config.identities.find((identity) => addressed.includes(identity.address.toLowerCase()));
   }
 
   function fromNeedsChecking(): boolean {
     return compose.isReply() && config.identities.length > 0 && !recipientsKnown && !fromConfirmed;
   }
 
+  function gmailOffers(address: string): boolean {
+    return compose.gmailFromChoices().some((choice) => sameAddress(choice.address, address));
+  }
+
+  function applySelection(): void {
+    if (config.identities.length === 0) return;
+    const identity = selectedIdentity();
+    if (!identity) {
+      compose.showSendingAs(null);
+      if (!sameAddress(compose.gmailFrom(), selected)) compose.setGmailFrom(selected);
+      return;
+    }
+    compose.setGmailFrom(gmailOffers(identity.address) ? identity.address : gmailAccount);
+    compose.showSendingAs({
+      address: identity.address,
+      name: identity.displayName,
+      via: identity.providerLabel,
+      color: identity.color,
+    });
+  }
+
+  function chooseFrom(address: string): void {
+    const entry = findEntry(entries, address);
+    if (!entry) return;
+    if (entry.route === 'gmail' && !compose.setGmailFrom(entry.address)) {
+      renderFromControl();
+      if (state === 'idle') {
+        compose.showError(
+          `Gmail would not switch to ${entry.address}, so From was left as it was.`,
+          [],
+        );
+      }
+      return;
+    }
+    selected = entry.address;
+    fromConfirmed = true;
+    deps.rememberFrom(entry.address);
+    if (state === 'idle') compose.clearError();
+    applySelection();
+    renderFromControl();
+  }
+
   function renderFromControl(): void {
     if (config.identities.length === 0) return;
-    const options: FromOption[] = [
-      { address: gmailAccount, label: gmailAccount },
-      ...config.identities.map((identity) => ({
-        address: identity.address,
-        label: `${identity.displayName} <${identity.address}>`,
-      })),
-    ];
-    compose.showFromControl(options, selected, (address) => {
-      selected = address;
-      fromConfirmed = true;
-      deps.rememberFrom(address);
-      if (state === 'idle') compose.clearError();
+    entries = buildFromEntries({
+      gmailAccount,
+      identities: config.identities,
+      gmailAliases: compose.gmailFromChoices(),
+      now: deps.now(),
+    });
+    compose.showFromControl(entries, selected, {
+      onChange: chooseFrom,
+      onSetup: (address) => {
+        const entry = findEntry(entries, address);
+        if (entry) deps.openSetup({ address: entry.address, name: entry.name });
+      },
+    });
+  }
+
+  function followGmail(address: string): void {
+    if (closed || state === 'loading' || selectedIdentity()) return;
+    const entry = findEntry(entries, address);
+    if (!entry || entry.route !== 'gmail' || sameAddress(entry.address, selected)) return;
+    selected = entry.address;
+    renderFromControl();
+  }
+
+  function startingAddress(): string {
+    return pickStartingAddress({
+      entries,
+      identities: config.identities,
+      gmailAccount,
+      originalRecipients,
+      gmailFrom: gmailFromAtOpen,
     });
   }
 
@@ -133,8 +192,12 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     compose.sendWithGmail();
   }
 
+  function gmailInsteadLabel(): string {
+    return `Send through Gmail as ${compose.gmailFrom()} instead`;
+  }
+
   function gmailInstead(): ErrorAction {
-    return { label: 'Send from Gmail address instead', run: whenIdle(sendFromGmail) };
+    return { label: gmailInsteadLabel(), run: whenIdle(sendFromGmail) };
   }
 
   function stop(message: string, actions: ErrorAction[]): void {
@@ -154,7 +217,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   }
 
   async function deliver(
-    identity: Identity,
+    identity: ComposeIdentity,
     payload: SendPayload,
     options: SendOptions,
   ): Promise<void> {
@@ -218,7 +281,11 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     stop(describeFailure(result, identity), actions);
   }
 
-  function startUndoWindow(identity: Identity, payload: SendPayload, options: SendOptions): void {
+  function startUndoWindow(
+    identity: ComposeIdentity,
+    payload: SendPayload,
+    options: SendOptions,
+  ): void {
     const seconds = config.settings.undoSeconds;
     if (seconds === 0) {
       void deliver(identity, payload, options);
@@ -240,7 +307,11 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     });
   }
 
-  async function prepare(identity: Identity, options: SendOptions, mine: number): Promise<void> {
+  async function prepare(
+    identity: ComposeIdentity,
+    options: SendOptions,
+    mine: number,
+  ): Promise<void> {
     try {
       const refreshed = await deps.loadConfig();
       if (!isCurrent(mine)) return;
@@ -313,7 +384,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     );
   }
 
-  async function beginCustomSend(identity: Identity, options: SendOptions): Promise<void> {
+  async function beginCustomSend(identity: ComposeIdentity, options: SendOptions): Promise<void> {
     attempt += 1;
     const mine = attempt;
     pendingSubject = null;
@@ -339,7 +410,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       loadingNoticeShown = true;
       compose.showError('ehlo is still loading. Press Send again in a moment.', [
         {
-          label: 'Send from Gmail address instead',
+          label: gmailInsteadLabel(),
           run: () => {
             if (state === 'loading' && !closed) sendFromGmail();
           },
@@ -391,6 +462,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
 
   async function start(): Promise<void> {
     compose.onSendRequested(handleSendRequest);
+    compose.onGmailFromChanged(followGmail);
     compose.onClosed(() => {
       const interrupted = state === 'validating' || state === 'countdown';
       closed = true;
@@ -424,29 +496,32 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       compose.clearError();
     }
 
-    if (isOffered(remembered)) {
-      selected = remembered;
+    if (config.identities.length === 0) return;
+
+    gmailFromAtOpen = compose.gmailFrom();
+    entries = buildFromEntries({
+      gmailAccount,
+      identities: config.identities,
+      gmailAliases: compose.gmailFromChoices(),
+      now: deps.now(),
+    });
+    const rememberedEntry = findEntry(entries, remembered);
+    if (rememberedEntry) {
+      selected = rememberedEntry.address;
       fromConfirmed = true;
     } else {
-      selected = pickInitialFrom({
-        identities: config.identities,
-        gmailAccount,
-        originalRecipients,
-      });
+      selected = startingAddress();
     }
+    applySelection();
     renderFromControl();
-    if (config.identities.length === 0) return;
 
     compose.originalRecipients().then(
       (recipients) => {
         originalRecipients = recipients;
         recipientsKnown = true;
         if (fromConfirmed || closed) return;
-        selected = pickInitialFrom({
-          identities: config.identities,
-          gmailAccount,
-          originalRecipients,
-        });
+        selected = startingAddress();
+        applySelection();
         renderFromControl();
       },
       () => undefined,

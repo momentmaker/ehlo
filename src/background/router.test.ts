@@ -19,7 +19,14 @@ function setup() {
     providerId: 're_1',
   }));
   const readIk = vi.fn<(tabId: number) => Promise<string | null>>(async () => 'abc123');
-  return { store, send, readIk, route: createRouter({ store, send, readIk }) };
+  const openOptions = vi.fn<(fragment: string) => Promise<void>>(async () => undefined);
+  return {
+    store,
+    send,
+    readIk,
+    openOptions,
+    route: createRouter({ store, send, readIk, openOptions }),
+  };
 }
 
 describe('router', () => {
@@ -95,5 +102,18 @@ describe('router', () => {
       gmailAccount: GMAIL,
     })) as ComposeConfig;
     expect(config.identities[0]).toMatchObject({ ready: false, providerLabel: '' });
+  });
+
+  it('opens the options page with the alias filled in', async () => {
+    const { route, openOptions } = setup();
+    await route({
+      type: 'ehlo/open-setup',
+      gmailAccount: GMAIL,
+      address: 'old@elsewhere.org',
+      name: 'Me Old',
+    });
+    expect(openOptions).toHaveBeenCalledWith(
+      '#setup=1&account=me%40gmail.com&address=old%40elsewhere.org&name=Me+Old',
+    );
   });
 });

@@ -85,4 +85,19 @@ describe('background client', () => {
     await expect(client.readIk()).rejects.toThrow('message port');
     expect(onContextLost).not.toHaveBeenCalled();
   });
+
+  it('asks to open the options for an alias', async () => {
+    const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: undefined }));
+    await client.openSetup({
+      gmailAccount: 'me@gmail.com',
+      address: 'old@elsewhere.org',
+      name: 'Me',
+    });
+    expect(sendToBackground).toHaveBeenCalledWith({
+      type: 'ehlo/open-setup',
+      gmailAccount: 'me@gmail.com',
+      address: 'old@elsewhere.org',
+      name: 'Me',
+    });
+  });
 });

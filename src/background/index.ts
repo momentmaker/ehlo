@@ -21,6 +21,9 @@ const route = createRouter({
       fetchAttachment,
     }),
   readIk,
+  openOptions: async (fragment) => {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('options.html') + fragment });
+  },
 });
 
 void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });

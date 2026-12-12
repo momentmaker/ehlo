@@ -1,9 +1,5 @@
-import type { Draft, ReplyContext } from '../types';
-
-export interface FromOption {
-  address: string;
-  label: string;
-}
+import type { Draft, GmailAlias, ReplyContext } from '../types';
+import type { FromEntry } from './from-entries';
 
 export interface OverlayState {
   text: string;
@@ -47,11 +43,13 @@ export interface ComposeHandle {
   replyContext(): Promise<ReplyContext>;
   // The handler must call request.cancel() synchronously to stop Gmail's own send.
   onSendRequested(handler: (request: SendRequest) => void): void;
-  showFromControl(
-    options: FromOption[],
-    selected: string,
-    onChange: (address: string) => void,
-  ): void;
+  showFromControl(entries: FromEntry[], selected: string, handlers: FromHandlers): void;
+  gmailFromChoices(): GmailAlias[];
+  gmailFrom(): string;
+  // False when Gmail does not offer the address.
+  setGmailFrom(address: string): boolean;
+  onGmailFromChanged(handler: (address: string) => void): void;
+  showSendingAs(cue: SendingAsCue | null): void;
   showOverlay(overlay: OverlayState | null): void;
   showError(message: string, actions: ErrorAction[]): void;
   clearError(): void;

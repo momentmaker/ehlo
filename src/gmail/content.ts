@@ -118,6 +118,12 @@ function start(): void {
             });
           },
           notify,
+          now: () => Date.now(),
+          openSetup: (alias) => {
+            client.openSetup({ gmailAccount, ...alias }).catch((error: unknown) => {
+              console.warn('ehlo: could not open the options page', error);
+            });
+          },
         }).start();
       });
     },

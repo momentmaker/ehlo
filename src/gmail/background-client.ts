@@ -1,4 +1,5 @@
 import type { BackgroundReply, BackgroundRequest } from '../background/protocol';
+import type { SetupRequest } from '../settings/setup-link';
 import type { ComposeConfig, SendPayload, SendResult } from '../types';
 
 export type SendToBackground = (request: BackgroundRequest) => Promise<BackgroundReply | undefined>;
@@ -10,6 +11,7 @@ export interface BackgroundClient {
   readIk(): Promise<string | null>;
   rememberFrom(draftId: string, address: string): Promise<void>;
   recallFrom(draftId: string): Promise<string | null>;
+  openSetup(request: SetupRequest): Promise<void>;
 }
 
 export function createBackgroundClient(
@@ -36,5 +38,6 @@ export function createBackgroundClient(
     readIk: () => ask({ type: 'ehlo/read-ik' }),
     rememberFrom: (draftId, address) => ask({ type: 'ehlo/remember-from', draftId, address }),
     recallFrom: (draftId) => ask({ type: 'ehlo/recall-from', draftId }),
+    openSetup: (request) => ask({ type: 'ehlo/open-setup', ...request }),
   };
 }

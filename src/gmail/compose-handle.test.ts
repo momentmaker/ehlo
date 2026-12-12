@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DraftReadError } from '../send/compose-handle';
 import type { SendRequest } from '../send/compose-handle';
+import type { FromEntry } from '../send/from-entries';
+import type { GmailContact } from './compose-fields';
 import { createComposeHandle } from './compose-handle';
 import type { ComposeViewLike } from './compose-handle';
 import type { OriginalMessage } from './original-message';
@@ -19,9 +21,25 @@ const ORIGINAL: OriginalMessage = {
 const UPLOADED_CHIP =
   '<div><input name="attach" type="hidden" value="a"><a href="https://mail.google.com/mail/u/0/?view=att&amp;attid=0.1"><div>a.pdf</div></a></div>';
 const UPLOADING_CHIP = '<div><input name="attach" type="hidden" value="b"><div>b.zip</div></div>';
-const OPTIONS = [
-  { address: GMAIL, label: GMAIL },
-  { address: 'me@example.com', label: 'Me Example <me@example.com>' },
+const ENTRIES: FromEntry[] = [
+  { address: GMAIL, name: 'Me', route: 'gmail', color: null, marker: 'Gmail', offersSetup: false },
+  {
+    address: 'me@example.com',
+    name: 'Me Example',
+    route: 'ehlo',
+    color: '#1a73e8',
+    marker: 'ehlo · Resend',
+    offersSetup: false,
+  },
+];
+const NO_HANDLERS = { onChange: () => undefined, onSetup: () => undefined };
+const RECIPIENT_TABLE =
+  '<table class="GS"><tbody><tr class="bzf zm"><td class="ok az4"><label class="gO zl">From</label></td><td class="az3"><div role="button" aria-haspopup="true">me</div></td></tr><tr class="bzf"><td class="ok">To</td><td class="az3"></td></tr></tbody></table>';
+const SEND_ROW =
+  '<div class="IZ"><div class="Up"><div><div role="button">Send</div><div role="button" aria-haspopup="true">more</div></div></div></div>';
+const GMAIL_CHOICES: GmailContact[] = [
+  { emailAddress: GMAIL, name: 'Me' },
+  { emailAddress: 'Old@Elsewhere.org', name: 'Me Old' },
 ];
 
 interface Parts {
@@ -32,6 +50,9 @@ interface Parts {
   chips?: string;
   typing?: string;
   noticeAttaches?: boolean;
+  table?: boolean;
+  sendRow?: boolean;
+  gmailChoices?: GmailContact[] | 'throws';
 }
 
 type CancellableHandler = (event: { cancel(): void }) => void;
@@ -51,6 +72,18 @@ function build(parts: Parts = {}) {
   input('[name="uet"]').value = parts.uet ?? '';
   body.innerHTML = parts.body ?? '<div>Hi Bob</div>';
   (root.querySelector('.chips') as HTMLElement).innerHTML = parts.chips ?? '';
+  if (parts.table) root.insertAdjacentHTML('afterbegin', RECIPIENT_TABLE);
+  if (parts.sendRow) root.insertAdjacentHTML('beforeend', SEND_ROW);
+
+  let gmailFromNow = GMAIL;
+  const fromChanged: ((contact: GmailContact) => void)[] = [];
+  const setFromEmail = vi.fn((email: string) => {
+    const offered = parts.gmailChoices === 'throws' ? [] : (parts.gmailChoices ?? GMAIL_CHOICES);
+    if (!offered.some((choice) => choice.emailAddress === email)) {
+      throw new Error('Chosen email from choice was not found');
+    }
+    gmailFromNow = email;
+  });
 
   const presending: CancellableHandler[] = [];
   const scheduling: CancellableHandler[] = [];
@@ -92,6 +125,15 @@ function build(parts: Parts = {}) {
     onDestroy: (handler) => {
       destroying.push(handler);
     },
+    getFromContactChoices: () => {
+      if (parts.gmailChoices === 'throws') throw new Error('no From menu');
+      return parts.gmailChoices ?? GMAIL_CHOICES;
+    },
+    getFromContact: () => ({ emailAddress: gmailFromNow, name: 'Me' }),
+    setFromEmail,
+    onFromContactChanged: (handler) => {
+      fromChanged.push(handler);
+    },
   };
 
   const loadOriginal = vi.fn<(messageId: string) => Promise<OriginalMessage>>(async () => ORIGINAL);
@@ -117,6 +159,9 @@ function build(parts: Parts = {}) {
     addRecipientRow,
     send,
     discard,
+    setFromEmail,
+    gmailChanges: (emailAddress: string) =>
+      fromChanged.forEach((handler) => handler({ emailAddress, name: 'Me' })),
     setField: (name: string, value: string) => {
       input(`[name="${name}"]`).value = value;
     },
@@ -347,14 +392,47 @@ describe('send requests', () => {
 });
 
 describe('what it shows', () => {
-  it('adds one From row and updates it in place', () => {
+  it("puts the From control in a row of Gmail's own table and marks the window as ehlo's", () => {
+    const { handle, root, addRecipientRow } = build({ table: true });
+    handle.showFromControl(ENTRIES, GMAIL, NO_HANDLERS);
+    handle.showFromControl(ENTRIES, 'me@example.com', NO_HANDLERS);
+    expect(root.querySelectorAll('.ehlo-from-row')).toHaveLength(1);
+    expect(root.querySelector('.ehlo-from-row .ehlo-from-text')?.textContent).toBe(
+      'Me Example <me@example.com>',
+    );
+    expect(root.classList.contains('ehlo-compose')).toBe(true);
+    expect(addRecipientRow).not.toHaveBeenCalled();
+  });
+
+  it("falls back to InboxSDK's row when Gmail's table is not found", () => {
     const { handle, root, addRecipientRow } = build();
-    handle.showFromControl(OPTIONS, GMAIL, () => undefined);
-    handle.showFromControl(OPTIONS, 'me@example.com', () => undefined);
+    handle.showFromControl(ENTRIES, GMAIL, NO_HANDLERS);
     expect(addRecipientRow).toHaveBeenCalledTimes(1);
     expect(addRecipientRow.mock.calls[0]?.[0].labelText).toBe('From');
-    expect(root.querySelectorAll('select')).toHaveLength(1);
-    expect((root.querySelector('select') as HTMLSelectElement).value).toBe('me@example.com');
+    expect(root.querySelector('.ehlo-from-button')).not.toBeNull();
+  });
+
+  it('shows the chip beside Send, and takes it away', () => {
+    const { handle, root } = build({ sendRow: true });
+    handle.showSendingAs({
+      address: 'me@example.com',
+      name: 'Me Example',
+      via: 'Resend',
+      color: '#1a73e8',
+    });
+    expect(root.querySelector('.ehlo-chip-text')?.textContent).toBe('as me@example.com');
+    handle.showSendingAs(null);
+    expect(root.querySelector('.ehlo-chip')).toBeNull();
+  });
+
+  it('closes an open From list when the compose window goes away', () => {
+    const { handle, root, close } = build({ table: true });
+    handle.onClosed(() => undefined);
+    handle.showFromControl(ENTRIES, GMAIL, NO_HANDLERS);
+    (root.querySelector('.ehlo-from-button') as HTMLButtonElement).click();
+    expect(document.querySelector('.ehlo-from-list')).not.toBeNull();
+    close();
+    expect(document.querySelector('.ehlo-from-list')).toBeNull();
   });
 
   it('shows an error with its actions, then clears it', () => {
@@ -407,5 +485,49 @@ describe('what it shows', () => {
     expect(root.querySelector('.ehlo-overlay')).toBeNull();
     expect(setBusy).toHaveBeenLastCalledWith(false);
     expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Gmail's own From", () => {
+  it('lists the addresses Gmail offers', () => {
+    expect(build().handle.gmailFromChoices()).toEqual([
+      { address: GMAIL, name: 'Me' },
+      { address: 'Old@Elsewhere.org', name: 'Me Old' },
+    ]);
+  });
+
+  it('lists nothing when Gmail’s menu cannot be read', () => {
+    expect(build({ gmailChoices: 'throws' }).handle.gmailFromChoices()).toEqual([]);
+  });
+
+  it('reports the address Gmail is set to', () => {
+    expect(build().handle.gmailFrom()).toBe(GMAIL);
+  });
+
+  it('sets it, matching the address whatever its letter case', () => {
+    const { handle, setFromEmail } = build();
+    expect(handle.setGmailFrom('old@elsewhere.org')).toBe(true);
+    expect(setFromEmail).toHaveBeenCalledWith('Old@Elsewhere.org');
+    expect(handle.gmailFrom()).toBe('Old@Elsewhere.org');
+  });
+
+  it('does nothing when Gmail is already set to that address', () => {
+    const { handle, setFromEmail } = build();
+    expect(handle.setGmailFrom('ME@gmail.com')).toBe(true);
+    expect(setFromEmail).not.toHaveBeenCalled();
+  });
+
+  it('says no when Gmail does not offer the address', () => {
+    const { handle, setFromEmail } = build();
+    expect(handle.setGmailFrom('gone@elsewhere.org')).toBe(false);
+    expect(setFromEmail).not.toHaveBeenCalled();
+  });
+
+  it('passes on a change Gmail makes', () => {
+    const { handle, gmailChanges } = build();
+    const heard: string[] = [];
+    handle.onGmailFromChanged((address) => heard.push(address));
+    gmailChanges('Old@Elsewhere.org');
+    expect(heard).toEqual(['Old@Elsewhere.org']);
   });
 });

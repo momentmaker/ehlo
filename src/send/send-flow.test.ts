@@ -1,16 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
 import { draftWith, GMAIL, WORK } from '../testing/fixtures';
-import type { ComposeConfig, Draft, ReplyContext, SendPayload, SendResult } from '../types';
+import type {
+  ComposeConfig,
+  Draft,
+  GmailAlias,
+  ReplyContext,
+  SendPayload,
+  SendResult,
+} from '../types';
 import { DraftReadError } from './compose-handle';
 import type {
   ComposeHandle,
   ErrorAction,
-  FromOption,
   OverlayState,
+  SendingAsCue,
   SendRequest,
 } from './compose-handle';
+import type { FromEntry } from './from-entries';
 import { createSendFlow } from './send-flow';
 import type { PageNotice } from './send-flow';
+
+const GMAIL_INSTEAD = `Send through Gmail as ${GMAIL} instead`;
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -33,9 +43,10 @@ function fakeCompose() {
       references: null,
     }),
     fromControl: null as {
-      options: FromOption[];
+      entries: FromEntry[];
       selected: string;
       onChange: (address: string) => void;
+      onSetup: (address: string) => void;
     } | null,
     overlay: null as OverlayState | null,
     error: null as { message: string; actions: ErrorAction[] } | null,
@@ -43,6 +54,12 @@ function fakeCompose() {
     discards: 0,
     sendHandler: null as ((request: SendRequest) => void) | null,
     closedHandler: null as (() => void) | null,
+    gmailAliases: [] as GmailAlias[],
+    gmailFrom: GMAIL,
+    gmailAcceptsFromChange: true,
+    gmailFromRequests: [] as string[],
+    gmailFromHandler: null as ((address: string) => void) | null,
+    sendingAs: null as SendingAsCue | null,
   };
 
   const handle: ComposeHandle = {
@@ -53,8 +70,8 @@ function fakeCompose() {
     onSendRequested: (handler) => {
       state.sendHandler = handler;
     },
-    showFromControl: (options, selected, onChange) => {
-      state.fromControl = { options, selected, onChange };
+    showFromControl: (entries, selected, handlers) => {
+      state.fromControl = { entries, selected, ...handlers };
     },
     showOverlay: (overlay) => {
       state.overlay = overlay;
@@ -73,6 +90,20 @@ function fakeCompose() {
     },
     onClosed: (handler) => {
       state.closedHandler = handler;
+    },
+    gmailFromChoices: () => state.gmailAliases,
+    gmailFrom: () => state.gmailFrom,
+    setGmailFrom: (address) => {
+      state.gmailFromRequests.push(address);
+      if (!state.gmailAcceptsFromChange) return false;
+      state.gmailFrom = address;
+      return true;
+    },
+    onGmailFromChanged: (handler) => {
+      state.gmailFromHandler = handler;
+    },
+    showSendingAs: (cue) => {
+      state.sendingAs = cue;
     },
   };
 
@@ -132,6 +163,7 @@ function build(options: SetupOptions = {}) {
   const config: ComposeConfig = { ...DEFAULT_CONFIG, ...options.config };
   const rememberFrom = vi.fn<(address: string) => void>();
   const notify = vi.fn<(notice: PageNotice) => void>();
+  const openSetup = vi.fn<(alias: { address: string; name: string }) => void>();
   let keysMinted = 0;
   const flow = createSendFlow({
     compose: compose.handle,
@@ -147,8 +179,10 @@ function build(options: SetupOptions = {}) {
     recallFrom: options.recallFrom ?? (async () => options.rememberedFrom ?? null),
     rememberFrom,
     notify,
+    now: () => Date.UTC(2026, 11, 12),
+    openSetup,
   });
-  return { compose, countdown, send, flow, rememberFrom, notify };
+  return { compose, countdown, send, flow, rememberFrom, notify, openSetup };
 }
 
 async function setup(options: SetupOptions = {}) {
@@ -185,7 +219,7 @@ async function sendAsWork(options: SetupOptions = {}) {
 describe('From control', () => {
   it('offers the Gmail address and each identity, with Gmail selected', async () => {
     const { compose } = await setup();
-    expect(compose.state.fromControl?.options.map((option) => option.address)).toEqual([
+    expect(compose.state.fromControl?.entries.map((entry) => entry.address)).toEqual([
       GMAIL,
       WORK.address,
     ]);
@@ -401,7 +435,7 @@ describe('problems before sending', () => {
     );
     expect(send).not.toHaveBeenCalled();
 
-    runAction(compose, 'Send from Gmail address instead');
+    runAction(compose, GMAIL_INSTEAD);
     expect(compose.state.gmailSends).toBe(1);
   });
 
@@ -416,7 +450,7 @@ describe('problems before sending', () => {
     });
     expect(compose.state.error?.actions.map((action) => action.label)).toEqual([
       'Send without threading',
-      'Send from Gmail address instead',
+      GMAIL_INSTEAD,
     ]);
 
     runAction(compose, 'Send without threading');
@@ -540,9 +574,7 @@ describe('problems while sending', () => {
     countdown.finish();
     await settle();
     expect(compose.state.error?.message).toContain('a.pdf');
-    expect(compose.state.error?.actions.map((action) => action.label)).toEqual([
-      'Send from Gmail address instead',
-    ]);
+    expect(compose.state.error?.actions.map((action) => action.label)).toEqual([GMAIL_INSTEAD]);
   });
 
   it('clears a stale error when From changes', async () => {
@@ -591,7 +623,7 @@ describe('loading', () => {
     const { compose, flow } = build({ loadConfig: () => config.promise });
     void flow.start();
     pressSend(compose);
-    runAction(compose, 'Send from Gmail address instead');
+    runAction(compose, GMAIL_INSTEAD);
     expect(compose.state.gmailSends).toBe(1);
   });
 
@@ -855,5 +887,131 @@ describe('telling the user what happened to a message', () => {
     const { compose, notify } = await sendAsWork();
     compose.state.overlay?.onCancel?.();
     expect(notify).not.toHaveBeenCalled();
+  });
+});
+
+describe('one From control', () => {
+  const ME: GmailAlias = { address: GMAIL, name: 'Me' };
+  const WORK_IN_GMAIL: GmailAlias = { address: WORK.address, name: 'Me Example' };
+  const OLD: GmailAlias = { address: 'old@elsewhere.org', name: 'Me Old' };
+
+  function gmailOffers(aliases: GmailAlias[], gmailFrom = GMAIL): SetupOptions {
+    return {
+      prepare: (fake) => {
+        fake.state.gmailAliases = aliases;
+        fake.state.gmailFrom = gmailFrom;
+      },
+    };
+  }
+
+  it('lists an address Gmail and ehlo both have once, with Gmail-only aliases last', async () => {
+    const { compose } = await setup(gmailOffers([ME, WORK_IN_GMAIL, OLD]));
+    expect(compose.state.fromControl?.entries.map((entry) => [entry.address, entry.route])).toEqual(
+      [
+        [GMAIL, 'gmail'],
+        [WORK.address, 'ehlo'],
+        [OLD.address, 'gmail'],
+      ],
+    );
+  });
+
+  it('makes Gmail send from a Gmail alias the user chooses, and leaves the send to Gmail', async () => {
+    const { compose, rememberFrom } = await setup(gmailOffers([ME, OLD]));
+    chooseFrom(compose, OLD.address);
+    expect(compose.state.gmailFrom).toBe(OLD.address);
+    expect(compose.state.fromControl?.selected).toBe(OLD.address);
+    expect(rememberFrom).toHaveBeenCalledWith(OLD.address);
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+
+  it('takes the send for an ehlo address and points Gmail at the same address when Gmail offers it', async () => {
+    const { compose } = await setup(gmailOffers([ME, WORK_IN_GMAIL]));
+    chooseFrom(compose, WORK.address);
+    expect(compose.state.gmailFrom).toBe(WORK.address);
+    expect(pressSend(compose).cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('points Gmail at the account address when Gmail does not offer the ehlo address', async () => {
+    const { compose } = await setup(gmailOffers([ME, OLD], OLD.address));
+    chooseFrom(compose, WORK.address);
+    expect(compose.state.gmailFrom).toBe(GMAIL);
+  });
+
+  it('keeps the selection and says so when Gmail refuses a change', async () => {
+    const { compose, rememberFrom } = await setup(gmailOffers([ME, OLD]));
+    compose.state.gmailAcceptsFromChange = false;
+    chooseFrom(compose, OLD.address);
+    expect(compose.state.fromControl?.selected).toBe(GMAIL);
+    expect(compose.state.error?.message).toContain('would not switch');
+    expect(rememberFrom).not.toHaveBeenCalled();
+  });
+
+  it('follows a change Gmail makes itself while a Gmail entry is selected', async () => {
+    const { compose } = await setup(gmailOffers([ME, OLD]));
+    compose.state.gmailFromHandler?.(OLD.address);
+    expect(compose.state.fromControl?.selected).toBe(OLD.address);
+  });
+
+  it("ignores Gmail's own change while an ehlo address is selected", async () => {
+    const { compose } = await setup(gmailOffers([ME, OLD]));
+    chooseFrom(compose, WORK.address);
+    compose.state.gmailFromHandler?.(OLD.address);
+    expect(compose.state.fromControl?.selected).toBe(WORK.address);
+  });
+
+  it('starts from the alias Gmail itself selected', async () => {
+    const { compose } = await setup(gmailOffers([ME, OLD], OLD.address));
+    expect(compose.state.fromControl?.selected).toBe(OLD.address);
+    expect(compose.state.gmailFrom).toBe(OLD.address);
+  });
+
+  it('starts from the ehlo entry when Gmail selected an alias that ehlo also has', async () => {
+    const { compose } = await setup(gmailOffers([ME, WORK_IN_GMAIL], WORK.address));
+    expect(compose.state.fromControl?.selected).toBe(WORK.address);
+    expect(pressSend(compose).cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows who the message is sent as for an ehlo address, and nothing for Gmail', async () => {
+    const { compose } = await setup();
+    chooseFrom(compose, WORK.address);
+    expect(compose.state.sendingAs).toEqual({
+      address: WORK.address,
+      name: WORK.displayName,
+      via: 'Resend',
+      color: WORK.color,
+    });
+    chooseFrom(compose, GMAIL);
+    expect(compose.state.sendingAs).toBeNull();
+  });
+
+  it("names Gmail's own From on the fallback button", async () => {
+    const { compose } = await sendAsWork({
+      prepare: (fake) => {
+        fake.state.gmailAliases = [ME, WORK_IN_GMAIL];
+        fake.state.readDraft = async () => {
+          throw new DraftReadError('the message body');
+        };
+      },
+    });
+    expect(compose.state.error?.actions.map((action) => action.label)).toEqual([
+      `Send through Gmail as ${WORK.address} instead`,
+    ]);
+  });
+
+  it("never changes Gmail's From for an account with no ehlo address", async () => {
+    const { compose } = await setup({
+      config: { identities: [] },
+      ...gmailOffers([ME, OLD], OLD.address),
+    });
+    expect(compose.state.fromControl).toBeNull();
+    expect(compose.state.gmailFromRequests).toEqual([]);
+    expect(compose.state.sendingAs).toBeNull();
+  });
+
+  it('asks to open the options for an alias the user wants to set up', async () => {
+    const { compose, openSetup } = await setup(gmailOffers([ME, OLD]));
+    compose.state.fromControl?.onSetup(OLD.address);
+    expect(openSetup).toHaveBeenCalledWith({ address: OLD.address, name: 'Me Old' });
+    expect(compose.state.fromControl?.selected).toBe(GMAIL);
   });
 });
