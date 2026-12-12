@@ -1,0 +1,414 @@
+# ehlo — one From control, connections, and a designed setup
+
+Date: 2026-12-12
+Status: draft for review
+Builds on: `2026-12-11-ehlo-design.md` (the "base spec"). Everything there stands unless this
+document changes it.
+
+## 1. Why
+
+The first run of ehlo in real Gmail showed two rows labelled From: Gmail's own "Send mail as"
+row, and ehlo's row under it. Until January 2027 every person who needs ehlo is in that state,
+because the feature ehlo replaces still exists. After January most of them will have only
+ehlo's row. The transition is the product's first impression, and two From rows fail it.
+
+What the owner asked for:
+
+- one dropdown that holds both kinds of address, with a clear sign of which is which;
+- a designed look for everything ehlo shows, including the options page;
+- more than one Resend key, each tied to an address;
+- five additions: import of existing Gmail aliases, an always-visible "sending as" cue, a
+  ready-made Gmail filter, a domain health check, and per-address signatures.
+
+Decisions already made in conversation: an address that exists in both Gmail and ehlo is shown
+once and sent by ehlo; the cue is a strip above the Send row; the options page is one page of
+address cards; the domain check may use Google's public DNS service.
+
+Success looks like this: a person who has "Send mail as" today installs ehlo, sees one From
+control they understand at a glance, moves an address over in under a minute, and can tell at
+any moment while writing which address the message will leave from.
+
+## 2. Scope
+
+### First build
+
+- The unified From control, replacing Gmail's own From row wherever ehlo is attached.
+- Connections: several provider keys, each address tied to one.
+- The "Sending as" strip.
+- Alias import: ehlo learns the aliases Gmail lists and offers to set them up.
+
+### Second build
+
+- The options page redesigned as address cards.
+- Per-address signatures.
+- The domain health check.
+- The Gmail filter file.
+
+### Not in this round
+
+Providers other than Resend (the connection model makes room for them, nothing more),
+replacing Gmail's Send button, schedule send through Resend, a full dark-theme pass for what
+ehlo draws inside Gmail, and everything the base spec lists under "Later" that is not named
+above.
+
+## 3. Behaviour
+
+### 3.1 When ehlo's From control appears
+
+In every compose window ehlo is attached to, for a Gmail account with at least one ehlo
+address. In that window Gmail's own From row is hidden. An account with no ehlo address sees
+plain Gmail: ehlo adds no control and hides nothing there.
+
+Gmail's row is hidden by a class that ehlo puts on the compose window it owns. A window ehlo is
+not attached to keeps Gmail's row without ehlo doing anything.
+
+### 3.2 What it lists
+
+A closed control shows the selected entry as `Name <address>` with a colour dot. Opened, it
+lists, in this order:
+
+1. The Gmail account's own address.
+2. Each ehlo address for this account, in the order of the options page.
+3. Each alias Gmail offers that is not an ehlo address.
+
+An address present both as a Gmail alias and as an ehlo address appears once, as the ehlo
+entry. Addresses are compared without regard to case.
+
+Every entry carries a marker of how it is sent:
+
+| Entry | Dot | Marker |
+| --- | --- | --- |
+| Gmail's own address, and aliases on `gmail.com` or `googlemail.com` | grey | `Gmail` |
+| ehlo address | the address's colour | `ehlo · Resend` (the provider's name) |
+| Any other Gmail alias, before 1 February 2027 | grey | `Gmail · may end Jan 2027`, and a "Set up" link |
+| Any other Gmail alias, from 1 February 2027 | grey | `Gmail` |
+
+Google removes "Send mail as" only for addresses it does not host, and ehlo cannot tell from
+Gmail's menu whether an alias on another domain is hosted by Google. That is why the marker
+says "may end". An alias still listed after the removal is one Google hosts, so the note and
+the link are dropped then.
+
+The control is ehlo's own component, not a browser `select`: a button that opens a list, usable
+with the mouse and with the keyboard (arrows, Enter, Escape), with the roles a screen reader
+expects. Inside Gmail it follows Gmail's look.
+
+### 3.3 Choosing an entry
+
+- A Gmail entry: ehlo sets Gmail's own From to that address, and Gmail sends. ehlo does
+  nothing at Send, apart from the wrong-From question of the base spec.
+- An ehlo entry: ehlo sends as in the base spec. Gmail's own From is set to the same address
+  when Gmail still offers it as an alias, and to the account's own address otherwise. During
+  the transition that keeps the signature Gmail has for the alias, and it means the fallback
+  does not expose the Gmail address. The fallback button names what it will do: "Send through
+  Gmail as `<address>` instead", where the address is whatever Gmail's From is at that moment.
+- "Set up" on an alias: opens ehlo's options with the address, the name and the Gmail account
+  filled in. The selection does not change.
+
+The choice is remembered per draft, as in the base spec.
+
+If Gmail refuses to set its From (the alias has gone), ehlo keeps the previous selection and
+shows a notice in the compose window.
+
+### 3.4 Starting selection
+
+The first that applies:
+
+1. The entry remembered for this draft, if it is still offered.
+2. On a reply or forward, an ehlo address that the original message was sent to.
+3. Whatever Gmail itself has selected, when that is not the account's own address. If that
+   address is also an ehlo address, the ehlo entry.
+4. The ehlo address marked default.
+5. The Gmail account's own address.
+
+Rule 3 gives a correct answer at once for replies during the transition, because Gmail already
+picks the alias a conversation was addressed to. The base spec's rule still holds: on a reply
+where ehlo does not yet know the original recipients and the user has not chosen, the first
+Send asks the user to check From.
+
+While a Gmail entry is selected, a change Gmail makes to its own From is followed. While an
+ehlo entry is selected, it is ignored.
+
+### 3.5 The "Sending as" strip
+
+While an ehlo entry is selected, a strip sits directly above the Send row:
+
+> ● Sending as **ada lovelace** &lt;you@yourdomain.com&gt; · through Resend
+
+The dot and the strip's edge are in the address's colour. With a Gmail entry selected there is
+no strip, and the window looks like plain Gmail. Gmail's Send button is not changed.
+
+### 3.6 Colours
+
+Each ehlo address has a colour from a fixed palette of eight. A new address gets the first
+colour no other address of that account uses. The colour can be changed in the options.
+
+### 3.7 Signatures (second build)
+
+Each ehlo address may have a signature. An address without one leaves whatever signature
+Gmail put in the message.
+
+- Selecting an ehlo address that has a signature replaces the content of the message's
+  signature block with it. If the message has no signature block, one is added at the end of
+  the user's text, before any quoted text.
+- Selecting a Gmail entry after that puts back the signature the message had before ehlo first
+  changed it. Gmail may then change it again by its own rules.
+- ehlo never overwrites a signature block the user has edited: if the block differs from what
+  ehlo last put there, ehlo leaves it.
+
+A signature is HTML. It is cleaned when saved and again when inserted, because it is written
+into Gmail's page: only plain formatting, links to `http`, `https` and `mailto`, images from
+`https`, and tables survive. No scripts, no event attributes, no styles that load anything.
+
+To make moving easy, ehlo notes the signature it finds in a fresh compose window together with
+the address Gmail had selected there, and the options page offers "Use the signature Gmail has
+for this address" when it has one.
+
+### 3.8 Learning Gmail's aliases, and the nudge
+
+Each time a compose window opens, the content script tells the service worker which aliases
+Gmail lists for that account (address and name). The service worker stores the latest list per
+account.
+
+If an account has an alias on a domain other than `gmail.com` or `googlemail.com` that is not
+an ehlo address, and the date is before 1 February 2027, Gmail shows one notice:
+
+> Gmail may stop sending as you@yourdomain.com in January 2027. Set it up in ehlo to keep using it.
+> [Set up] [Dismiss]
+
+Dismissing it is remembered per account and address, for good.
+
+### 3.9 Connections
+
+A connection is a provider, a label and a key. Each ehlo address uses exactly one connection.
+Several addresses can share one.
+
+- Adding an address offers the existing connections and "a new key".
+- A connection's key is shown only as its last four characters.
+- A connection that an address still uses cannot be removed.
+- An install that has the single key of the base spec is converted once: one connection is
+  created from that key, labelled `Resend`, and every address is pointed at it.
+
+Keys stay in the service worker and the options page, as in the base spec. What the content
+script receives about a connection is its provider's name and whether a key is present.
+
+### 3.10 The options page (second build)
+
+One page.
+
+- **Header:** the `ehlo` wordmark and a Settings button for the undo delay and the blind copy.
+- **Addresses**, grouped by Gmail account. Each address is a card:
+  - colour dot, name, address, and "default" when it is;
+  - health at a glance: the result of the last test message, and of the last domain check;
+  - its actions: Send test, Signature, Check domain, Gmail filter, Edit, Remove.
+- **Found in Gmail:** each alias from 3.8 that is not set up, as a row with a "Set up" button.
+- **Add address.**
+- **Connections:** label, provider, masked key, Replace key, Remove.
+
+First run shows a single card, "Add your first address", holding the address fields and the
+key field together, with the found-in-Gmail rows above it when there are any.
+
+Adding or editing an address asks for: the Gmail account (offered from the accounts ehlo has
+seen), the address, the name, an optional reply-to, the colour, the connection, and whether it
+is the default.
+
+### 3.11 Domain check (second build)
+
+"Check domain" on an address card looks up the DNS records that decide whether mail from that
+domain is trusted, and shows each as found, missing, or unclear:
+
+| Check | What is looked up |
+| --- | --- |
+| DKIM | The provider's signing record for the domain. For Resend, a TXT record at `resend._domainkey.<domain>` |
+| DMARC | A TXT record at `_dmarc.<domain>` starting `v=DMARC1` |
+| SPF and return path | The provider's records for its bounce address. Advisory only, because Resend lets the bounce address be customised |
+
+The exact records for Resend are taken from Resend's documentation when the plan is written.
+
+The lookups go to Google's public DNS service, `https://dns.google/resolve`, from the options
+page, and only when the button is pressed. That service learns the domain name. The result and
+its time are stored with the address so the card can show them.
+
+### 3.12 Gmail filter file (second build)
+
+"Gmail filter" downloads a file in the format Gmail imports under Settings → Filters and
+Blocked Addresses → Import filters. It holds one filter per ehlo address of that Gmail
+account: mail from that address skips the inbox, is marked read, is never sent to spam, and
+gets the label `Sent as <address>`. The card says in one line where to import it.
+
+### 3.13 When things go wrong
+
+| Situation | Behaviour |
+| --- | --- |
+| Gmail's From row cannot be found to hide | It stays visible. The user sees two rows, as before this change. ehlo's control still works |
+| Gmail's alias list cannot be read | ehlo's control lists the Gmail address and the ehlo addresses only |
+| Gmail refuses a From change | Previous selection kept, notice shown (3.3) |
+| The strip cannot be placed | No strip. Sending is unaffected |
+| An address's connection has no key, or the connection is gone | Send is refused with "This address or its key is no longer set up in ehlo's options." |
+| The signature block cannot be found or changed | The signature is left as it is. Sending is unaffected |
+| The DNS service does not answer | The check shows "could not check", and nothing stored changes |
+
+Every fail-closed rule of the base spec is unchanged.
+
+## 4. Architecture
+
+### 4.1 Data
+
+```ts
+interface Connection {
+  id: string;
+  provider: 'resend';
+  label: string;
+  apiKey: string;
+}
+
+interface Identity {
+  id: string;
+  gmailAccount: string;
+  address: string;
+  displayName: string;
+  replyTo: string | null;
+  isDefault: boolean;
+  connectionId: string;
+  color: string;                // one of the eight palette values
+  signatureHtml: string | null; // second build
+}
+
+interface GmailAlias {
+  address: string;
+  name: string;
+}
+```
+
+Stored keys: `connections`, `identities`, `settings`, `sentDraftIds`, `fromByDraft`,
+`gmailAliases` (per Gmail account), `dismissedNudges`, and in the second build
+`gmailSignatures` (per Gmail account and address), `lastTests` and `domainChecks` (per
+address). `resendApiKey` is removed by the one-time conversion.
+
+### 4.2 Sending
+
+The service worker resolves address → connection → provider → key. Providers are looked up by
+name in one small registry, which also gives each provider's display name and, in the second
+build, the DNS records it expects. `handleSend` answers `not_configured` when the address, its
+connection or the key is missing. Nothing else on the send path changes.
+
+### 4.3 Building the list
+
+One pure function produces the entries of 3.2 from the Gmail account, its ehlo addresses, the
+aliases Gmail lists, and today's date. Another picks the starting selection of 3.4. Both live
+in `src/send/` and are tested without a page.
+
+```ts
+interface FromEntry {
+  address: string;
+  label: string;                 // Name <address>
+  route: 'gmail' | 'ehlo';
+  color: string | null;          // null for Gmail routes
+  marker: string;                // "Gmail", "ehlo · Resend", "Gmail · may end Jan 2027"
+  offersSetup: boolean;
+}
+```
+
+### 4.4 The compose handle
+
+`ComposeHandle` gains what the flow needs and nothing about how Gmail does it:
+
+```ts
+gmailFromChoices(): GmailAlias[];
+gmailFrom(): string;
+setGmailFrom(address: string): boolean;           // false when Gmail refuses
+onGmailFromChanged(handler: (address: string) => void): void;
+showSendingAs(cue: { label: string; via: string; color: string } | null): void;
+setSignature(html: string | null): void;          // second build; null restores
+```
+
+`showFromControl` takes `FromEntry[]`. The From control becomes its own component in
+`src/gmail/`, with the list drawn outside the recipient row so it is not clipped.
+
+`src/gmail/` uses InboxSDK's `getFromContactChoices`, `getFromContact`, `setFromEmail`, the
+`fromContactChanged` event and `addStatusBar`. Reading InboxSDK 2.2.37 shows that
+`setFromEmail` clicks the matching item of Gmail's own From menu, and that
+`getFromContactChoices` reads that menu's items without opening it.
+
+### 4.5 The send flow
+
+The flow keeps one selected address, as now. An address that belongs to an ehlo entry is sent
+by ehlo; any other is Gmail's. On a change of selection the flow sets Gmail's From, shows or
+hides the strip, and in the second build sets the signature. The rest of the state machine is
+untouched.
+
+### 4.6 Messages to the service worker
+
+New requests from the content script: report the aliases (and in the second build the
+signature) seen for an account; open the options page with an address filled in; record a
+dismissed nudge. The compose config returned to the content script gains each address's
+colour, signature and provider name, and the single `hasApiKey` becomes a per-address "ready"
+flag. The content script reads Gmail's aliases from the page itself, so the stored list is
+for the options page only.
+
+### 4.7 The options page
+
+Rebuilt from small modules, one per piece of 3.10, each a function from data to DOM with its
+events. Three things are pure and tested on their own: the filter file's contents, the reading
+of DNS answers into found, missing or unclear, and the cleaning of signature HTML.
+
+## 5. Privacy and permissions
+
+- One new host permission, in the second build: `https://dns.google/*`, used only by the
+  domain check, only on a button press. The README and the setup guide say so.
+- The aliases and signatures ehlo learns from Gmail are stored in the browser and go nowhere.
+- Nothing else changes: no server, no Google sign-in, keys out of the page's reach.
+
+## 6. Look
+
+Inside Gmail, ehlo's pieces follow Gmail: Roboto, Gmail's greys, rounded menus with a soft
+shadow, 14-pixel text. The only colour ehlo adds is the address's own.
+
+The options page has ehlo's own look: a warm paper background (`#fbfaf7`), ink-black text and
+primary buttons (`#1c1b19`), hairline borders (`#e9e6df`), muted text (`#8a857a`), green and
+amber only for health, and the lowercase `ehlo` wordmark set in a monospace face as a nod to
+the SMTP greeting it is named after. System fonts otherwise.
+
+The mockups approved in conversation are kept in `.superpowers/brainstorm/` as
+`compose-look.html` (option A) and `options-layout.html` (option A).
+
+## 7. Testing
+
+- Unit tests for the list builder and the starting selection: every row of 3.2 and every rule
+  of 3.4, including an address in both lists, different letter case, and both sides of the
+  February date.
+- Unit tests for the flow: a Gmail entry sets Gmail's From and leaves the send to Gmail; an
+  ehlo entry takes the send and sets Gmail's From to the same address when Gmail offers it and
+  to the account address when it does not; the fallback button names Gmail's From; a refused
+  change keeps the selection; Gmail's own change is followed only on a Gmail entry.
+- Unit tests for the one-time conversion, for sending with two connections, and for each
+  `not_configured` case.
+- jsdom tests for the From component (mouse, keyboard, roles), the strip, and the signature
+  swap including "user edited it, leave it".
+- Unit tests for the filter file, the DNS reading and the signature cleaner, with hostile input
+  for the cleaner.
+- The manual checklist gains: one From row with a Gmail alias present; choosing each kind of
+  entry and checking who sent the message; reply auto-selection with and without an alias;
+  the strip in a compose window and an inline reply; importing the filter file into Gmail; a
+  domain check against a domain with a known gap; a signature switching with From.
+
+## 8. To verify before the plan
+
+A probe in live Gmail (spike 0.0.9) answers these:
+
+1. Which element is Gmail's From row, and does hiding it leave the layout intact?
+2. Does `setFromEmail` work while that row is hidden, and does `fromContactChanged` fire?
+3. Does Gmail change the signature block when its From changes, and what is that block when
+   the account has no signature?
+4. Where does `addStatusBar({ addAboveNativeStatusBar: true })` land, in a compose window and
+   in an inline reply?
+5. Does ehlo's row stay on screen when Gmail collapses the recipients, and can a list be drawn
+   outside the row without being clipped?
+
+Checked later, during the second build: that Gmail imports the generated filter file, and
+Resend's current DNS record names.
+
+## 9. Order of work
+
+Two plans. The first build fixes what the owner saw and is what must exist before January.
+The second build is written after the first is running in real Gmail, because the options
+page and the signature work both lean on what the first one settles.
