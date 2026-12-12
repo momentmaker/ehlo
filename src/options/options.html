@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ehlo options</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>ehlo</h1>
+
+      <section>
+        <h2>Resend API key</h2>
+        <p>
+          Create a key with "Sending access" limited to your domain. It is stored only in this
+          browser.
+        </p>
+        <p id="key-status" class="status"></p>
+        <form id="key-form">
+          <label>
+            API key
+            <input id="key-input" type="password" autocomplete="off" placeholder="re_..." />
+          </label>
+          <button type="submit">Save key</button>
+          <button type="button" id="key-remove">Remove key</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Sending addresses</h2>
+        <ul id="identity-list"></ul>
+        <form id="identity-form">
+          <label>
+            Gmail account
+            <input id="identity-gmail" type="email" required placeholder="you@gmail.com" />
+          </label>
+          <label>
+            Send as
+            <input id="identity-address" type="email" required placeholder="you@yourdomain.com" />
+          </label>
+          <label>
+            Display name
+            <input id="identity-name" type="text" required />
+          </label>
+          <label>
+            Reply-to (optional)
+            <input id="identity-reply-to" type="email" />
+          </label>
+          <button type="submit">Add address</button>
+        </form>
+        <p id="identity-error" class="status" role="alert"></p>
+      </section>
+
+      <section>
+        <h2>Sending</h2>
+        <form id="settings-form">
+          <label>
+            Undo window in seconds (0 to 30)
+            <input id="settings-undo" type="number" min="0" max="30" step="1" />
+          </label>
+          <label class="inline">
+            <input id="settings-blind-copy" type="checkbox" />
+            Send a blind copy to my Gmail so the message appears there
+          </label>
+          <button type="submit">Save</button>
+        </form>
+        <p id="settings-status" class="status"></p>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>
