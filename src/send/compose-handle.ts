@@ -20,6 +20,18 @@ export interface SendRequest {
   cancel(): void;
 }
 
+export interface SendingAsCue {
+  address: string;
+  name: string;
+  via: string;
+  color: string;
+}
+
+export interface FromHandlers {
+  onChange(address: string): void;
+  onSetup(address: string): void;
+}
+
 export class DraftReadError extends Error {
   constructor(readonly part: string) {
     super(`Could not read ${part}`);

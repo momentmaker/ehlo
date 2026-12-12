@@ -2,27 +2,157 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
 }
 
-.ehlo-from-select {
+.ehlo-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.ehlo-from-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   max-width: 100%;
-  padding: 2px 4px;
-  border: 1px solid transparent;
+  padding: 2px 6px 2px 0;
+  border: 0;
   border-radius: 4px;
   background: transparent;
   color: inherit;
   font: inherit;
+  cursor: pointer;
 }
 
-.ehlo-from-select:hover,
-.ehlo-from-select:focus {
-  border-color: #dadce0;
+.ehlo-from-button:hover,
+.ehlo-from-button:focus-visible {
+  background: rgb(60 64 67 / 8%);
+  outline: none;
 }
 
-.ehlo-from-hint {
+.ehlo-from-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ehlo-from-caret {
   color: #5f6368;
+  font-size: 11px;
+}
+
+.ehlo-from-list {
+  position: fixed;
+  z-index: 2147483000;
+  padding: 6px 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgb(60 64 67 / 30%),
+    0 4px 12px rgb(60 64 67 / 15%);
+  color: #202124;
+  font:
+    14px/1.4 Roboto,
+    Arial,
+    sans-serif;
+  outline: none;
+}
+
+.ehlo-from-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.ehlo-from-option:hover,
+.ehlo-from-active {
+  background: #f2f6fc;
+}
+
+.ehlo-from-who {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.ehlo-from-address {
+  color: #5f6368;
+}
+
+.ehlo-pill {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ehlo-pill-gmail {
+  border: 1px solid #dadce0;
+  color: #5f6368;
+}
+
+.ehlo-pill-ehlo {
+  background: #e8f0fe;
+  color: #174ea6;
+  font-weight: 500;
+}
+
+.ehlo-pill-ending {
+  background: #fef7e0;
+  color: #8a5a00;
+}
+
+.ehlo-setup {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #0b57d0;
+  font: inherit;
   font-size: 12px;
+  cursor: pointer;
+}
+
+.ehlo-compose
+  .GS
+  tr:has([role='button'][aria-haspopup='true']):not(.ehlo-from-row):not(
+    :has(input[role='combobox'])
+  ) {
+  display: none;
+}
+
+.ehlo-chip-host {
+  position: relative;
+}
+
+.ehlo-chip {
+  position: absolute;
+  right: 56px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 40%;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--ehlo-color, #1a73e8) 35%, #fff);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ehlo-color, #1a73e8) 8%, #fff);
+  color: #3c4043;
+  font:
+    12.5px/1.4 Roboto,
+    Arial,
+    sans-serif;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.ehlo-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
