@@ -5,3 +5,4 @@ spike/
 .env.*
 *.zip
 .DS_Store
+.superpowers/
