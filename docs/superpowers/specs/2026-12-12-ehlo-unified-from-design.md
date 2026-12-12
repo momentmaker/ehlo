@@ -21,7 +21,7 @@ What the owner asked for:
   ready-made Gmail filter, a domain health check, and per-address signatures.
 
 Decisions already made in conversation: an address that exists in both Gmail and ehlo is shown
-once and sent by ehlo; the cue is a strip above the Send row; the options page is one page of
+once and sent by ehlo; the cue is a chip in the Send row; the options page is one page of
 address cards; the domain check may use Google's public DNS service.
 
 Success looks like this: a person who has "Send mail as" today installs ehlo, sees one From
@@ -34,7 +34,7 @@ any moment while writing which address the message will leave from.
 
 - The unified From control, replacing Gmail's own From row wherever ehlo is attached.
 - Connections: several provider keys, each address tied to one.
-- The "Sending as" strip.
+- The "sending as" chip.
 - Alias import: ehlo learns the aliases Gmail lists and offers to set them up.
 
 ### Second build
@@ -128,14 +128,20 @@ Send asks the user to check From.
 While a Gmail entry is selected, a change Gmail makes to its own From is followed. While an
 ehlo entry is selected, it is ignored.
 
-### 3.5 The "Sending as" strip
+### 3.5 The "sending as" chip
 
-While an ehlo entry is selected, a strip sits directly above the Send row:
+While an ehlo entry is selected, a chip sits in the free space at the right of the Send row:
 
-> ● Sending as **ada lovelace** &lt;you@yourdomain.com&gt; · through Resend
+> ● as you@yourdomain.com
 
-The dot and the strip's edge are in the address's colour. With a Gmail entry selected there is
-no strip, and the window looks like plain Gmail. Gmail's Send button is not changed.
+The dot and the chip's tint are in the address's colour. Hovering it shows the full name and
+the provider. A long address is cut short with an ellipsis. With a Gmail entry selected there
+is no chip, and the window looks like plain Gmail. Gmail's Send button is not changed.
+
+The chip takes no space. It floats over the Send row, level with the Send button, and clicks
+pass through it. A compose window has a fixed height, so anything that takes a line of space
+pushes the Send row out of the window: the probe showed exactly that with a strip above the
+Send row, which is what was first chosen.
 
 ### 3.6 Colours
 
@@ -242,7 +248,8 @@ gets the label `Sent as <address>`. The card says in one line where to import it
 | Gmail's From row cannot be found to hide | It stays visible. The user sees two rows, as before this change. ehlo's control still works |
 | Gmail's alias list cannot be read | ehlo's control lists the Gmail address and the ehlo addresses only |
 | Gmail refuses a From change | Previous selection kept, notice shown (3.3) |
-| The strip cannot be placed | No strip. Sending is unaffected |
+| Gmail's Send button cannot be found to place the chip by | No chip. Sending is unaffected |
+| Gmail's recipient table cannot be found to place ehlo's From row in | ehlo falls back to InboxSDK's row helper, which works but sits a little low and keeps the recipients open |
 | An address's connection has no key, or the connection is gone | Send is refused with "This address or its key is no longer set up in ehlo's options." |
 | The signature block cannot be found or changed | The signature is left as it is. Sending is unaffected |
 | The DNS service does not answer | The check shows "could not check", and nothing stored changes |
@@ -324,16 +331,27 @@ setSignature(html: string | null): void;          // second build; null restores
 `showFromControl` takes `FromEntry[]`. The From control becomes its own component in
 `src/gmail/`, with the list drawn outside the recipient row so it is not clipped.
 
-`src/gmail/` uses InboxSDK's `getFromContactChoices`, `getFromContact`, `setFromEmail`, the
-`fromContactChanged` event and `addStatusBar`. Reading InboxSDK 2.2.37 shows that
-`setFromEmail` clicks the matching item of Gmail's own From menu, and that
-`getFromContactChoices` reads that menu's items without opening it.
+ehlo's From row is a row of Gmail's own recipient table, built to the shape of Gmail's From
+row as the probe recorded it: `tr.bzf` holding `td.ok.az4 > label.gO.zl` and `td.az3`. It is
+placed where Gmail's From row is, or first in the table when Gmail has none. It replaces
+InboxSDK's `addRecipientRow`, whose stylesheet zeroes the label's padding, which is why the
+row sat low, and forces the address area to stay open, which is why a stray "Recipients" line
+appeared. Gmail's own From row is the `.GS tr` that holds a `[role="button"][aria-haspopup]`
+and no recipient input.
+
+The chip is positioned from the rectangle of Gmail's Send button, found with the selector
+InboxSDK itself uses, and repositioned when the window resizes.
+
+`src/gmail/` uses InboxSDK's `getFromContactChoices`, `getFromContact`, `setFromEmail` and
+the `fromContactChanged` event. Reading InboxSDK 2.2.37 shows that `setFromEmail` clicks the
+matching item of Gmail's own From menu, and that `getFromContactChoices` reads that menu's
+items without opening it.
 
 ### 4.5 The send flow
 
 The flow keeps one selected address, as now. An address that belongs to an ehlo entry is sent
 by ehlo; any other is Gmail's. On a change of selection the flow sets Gmail's From, shows or
-hides the strip, and in the second build sets the signature. The rest of the state machine is
+hides the chip, and in the second build sets the signature. The rest of the state machine is
 untouched.
 
 ### 4.6 Messages to the service worker
@@ -369,7 +387,8 @@ amber only for health, and the lowercase `ehlo` wordmark set in a monospace face
 the SMTP greeting it is named after. System fonts otherwise.
 
 The mockups approved in conversation are kept in `.superpowers/brainstorm/` as
-`compose-look.html` (option A) and `options-layout.html` (option A).
+`compose-look.html` (the dropdown), `cue-v2.html` (option A, the chip) and
+`options-layout.html` (option A).
 
 ## 7. Testing
 
@@ -382,30 +401,35 @@ The mockups approved in conversation are kept in `.superpowers/brainstorm/` as
   change keeps the selection; Gmail's own change is followed only on a Gmail entry.
 - Unit tests for the one-time conversion, for sending with two connections, and for each
   `not_configured` case.
-- jsdom tests for the From component (mouse, keyboard, roles), the strip, and the signature
+- jsdom tests for the From component (mouse, keyboard, roles), the chip, and the signature
   swap including "user edited it, leave it".
 - Unit tests for the filter file, the DNS reading and the signature cleaner, with hostile input
   for the cleaner.
 - The manual checklist gains: one From row with a Gmail alias present; choosing each kind of
   entry and checking who sent the message; reply auto-selection with and without an alias;
-  the strip in a compose window and an inline reply; importing the filter file into Gmail; a
+  the chip in a compose window, an inline reply and a narrow window; that the address area
+  still collapses while writing; that an error notice does not push the Send row out of
+  the window; importing the filter file into Gmail; a
   domain check against a domain with a known gap; a signature switching with From.
 
-## 8. To verify before the plan
+## 8. What the probe settled
 
-A probe in live Gmail (spike 0.0.9) answers these:
+Spike 0.0.9 in live Gmail, 2026-12-12:
 
-1. Which element is Gmail's From row, and does hiding it leave the layout intact?
-2. Does `setFromEmail` work while that row is hidden, and does `fromContactChanged` fire?
-3. Does Gmail change the signature block when its From changes, and what is that block when
-   the account has no signature?
-4. Where does `addStatusBar({ addAboveNativeStatusBar: true })` land, in a compose window and
-   in an inline reply?
-5. Does ehlo's row stay on screen when Gmail collapses the recipients, and can a list be drawn
-   outside the row without being clipped?
+| Question | Observed |
+| --- | --- |
+| Which element is Gmail's From row, and does hiding it keep the layout intact? | `tr.bzf.zm` in the `.GS` table, holding `label.gO.zl` "From" and a `div[role="button"][aria-haspopup="true"]`. Hidden with `display: none`, the window looked right |
+| Does `setFromEmail` work while that row is hidden? | Yes. `input[name="from"]` changed both ways, and `fromContactChanged` fired each time. It also fires once when the window opens |
+| What is the signature block? | `div.gmail_signature[data-smartmail="gmail_signature"]` in the body. It did not change when Gmail's From changed, in an account with one signature |
+| Where does InboxSDK's status bar land? | In a compose window it pushed the Send row partly out of the window. Not usable. Hence the chip (3.5) |
+| What does InboxSDK's recipient row do to the address area? | It stays visible while writing, but so does the To row, with a stray "Recipients" line, and its text sits lower than its label. Hence ehlo's own row (4.4) |
 
-Checked later, during the second build: that Gmail imports the generated filter file, and
-Resend's current DNS record names.
+Still to be seen, in the first build's manual checklist: that the address area collapses
+normally with ehlo's own row in it, where the chip sits in a narrow window, and that an error
+notice leaves the Send row in view.
+
+Checked during the second build: that Gmail imports the generated filter file, and Resend's
+current DNS record names.
 
 ## 9. Order of work
 
