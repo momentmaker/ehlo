@@ -51,7 +51,9 @@ Tick each line only when you saw the expected result yourself.
     Expected: "Wait for attachments to finish uploading, then send again." Nothing is sent.
 11. **Address still being typed.** Click into To, type an address, do not press Enter or Tab,
     press Ctrl+Enter.
-    Expected: a message that the address is still being typed. Nothing is sent.
+    Expected: a message that the address is still being typed. Nothing is sent. Press Send
+    again: it sends, to that address. Repeat with only part of a contact's name typed:
+    again nothing may leave without that recipient.
 12. **No To recipient.** Put the only recipient in Bcc.
     Expected: "Add at least one recipient in To."
 13. **Undo.** Press Send, then Cancel during the countdown.
@@ -119,5 +121,30 @@ Tick each line only when you saw the expected result yourself.
 
 30. **Threading of the copy.** Do 1, then reply from the outside mailbox.
     Expected: the reply appears in Gmail in the same conversation as the blind copy of what
-    you sent. If it appears as a separate conversation, keep the second wording of the
-    "Keeping a copy" section in `docs/setup.md` (see `docs/release.md`).
+    you sent. Either way, record which, and add the matching sentence to `docs/setup.md` as
+    step 4 of `docs/release.md` describes.
+
+## What ehlo tells you
+
+31. **Sent notice.** Send any message with the custom address.
+    Expected: next to Gmail's "Draft discarded", a green notice "Sent as …" for about ten
+    seconds.
+32. **Leaving during the countdown.** In an inline reply with the custom address, press Send
+    and go back to the inbox before the countdown ends.
+    Expected: a red notice says ehlo did not send the message and that it is in Drafts.
+    Nothing arrives. The draft is in Drafts.
+33. **From survives a pop-out.** Reply inline, change From to the address that was not
+    preselected, then pop the reply out into its own compose window.
+    Expected: the From row shows the address you chose. Do the same with a draft you close and
+    reopen from Drafts.
+34. **From while writing.** With the cursor in the body, check whether the From row is still
+    on screen.
+    Expected: record what you see. If Gmail hides it together with the recipient rows, the
+    chosen address is only visible again when you click the recipients, which is worth a
+    follow-up.
+35. **Two copies.** Copy `dist/` to a second folder, load it as a second extension, reload
+    Gmail.
+    Expected: a red notice says two copies are installed. There is one From row, and a message
+    sent now arrives once. Remove the second copy afterwards.
+36. **Cc and Bcc.** Send with one address each in To, Cc and Bcc.
+    Expected: all three receive it, and the Bcc address is not visible to the others.

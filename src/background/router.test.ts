@@ -67,4 +67,11 @@ describe('router', () => {
     expect(await route({ type: 'ehlo/read-ik' })).toBeNull();
     expect(readIk).not.toHaveBeenCalled();
   });
+
+  it('remembers and recalls the From address chosen for a draft', async () => {
+    const { route } = setup();
+    expect(await route({ type: 'ehlo/recall-from', draftId: 'msg-a:r1' })).toBeNull();
+    await route({ type: 'ehlo/remember-from', draftId: 'msg-a:r1', address: 'me@example.com' });
+    expect(await route({ type: 'ehlo/recall-from', draftId: 'msg-a:r1' })).toBe('me@example.com');
+  });
 });

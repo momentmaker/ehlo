@@ -25,6 +25,23 @@ export interface SendFlowDeps {
     onDone: () => void,
   ): Countdown;
   newIdempotencyKey(): string;
+  recallFrom(): Promise<string | null>;
+  rememberFrom(address: string): void;
+  // Reaches the user even after the compose window is gone.
+  notify(notice: PageNotice): void;
+}
+
+export interface PageNotice {
+  kind: 'sent' | 'unsent';
+  text: string;
+}
+
+const MAX_SHOWN_SUBJECT = 60;
+
+function naming(subject: string | null): string {
+  if (subject === null) return 'your message';
+  const shown = subject.trim() === '' ? '(no subject)' : subject.slice(0, MAX_SHOWN_SUBJECT);
+  return `"${shown}"`;
 }
 
 type FlowState = 'loading' | 'idle' | 'validating' | 'countdown' | 'sending' | 'sent';
@@ -62,6 +79,15 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   let countdown: Countdown | null = null;
   let uncertain: UncertainAttempt | null = null;
   let loadingNoticeShown = false;
+  let pendingSubject: string | null = null;
+
+  function isOffered(address: string | null): address is string {
+    return (
+      address !== null &&
+      (address === gmailAccount ||
+        config.identities.some((identity) => identity.address === address))
+    );
+  }
 
   function selectedIdentity(): Identity | undefined {
     return config.identities.find((identity) => identity.address === selected);
@@ -88,6 +114,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     compose.showFromControl(options, selected, (address) => {
       selected = address;
       fromConfirmed = true;
+      deps.rememberFrom(address);
       if (state === 'idle') compose.clearError();
     });
   }
@@ -148,9 +175,19 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     if (result.ok) {
       uncertain = null;
       state = 'sent';
-      if (closed) return;
+      if (closed) {
+        deps.notify({
+          kind: 'sent',
+          text: `Sent ${naming(payload.draft.subject)} as ${identity.address}. Its draft is still in Drafts and can be deleted.`,
+        });
+        return;
+      }
       compose.showOverlay(null);
       compose.discardAndClose();
+      deps.notify({
+        kind: 'sent',
+        text: `Sent as ${identity.address}. Gmail's "Draft discarded" notice is about the leftover draft, not your message.`,
+      });
       return;
     }
 
@@ -161,6 +198,15 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
             idempotencyKey: payload.idempotencyKey,
           }
         : null;
+
+    if (closed) {
+      state = 'idle';
+      deps.notify({
+        kind: 'unsent',
+        text: `ehlo could not send ${naming(payload.draft.subject)}. ${describeFailure(result, identity)} It is still in Drafts.`,
+      });
+      return;
+    }
 
     const actions: ErrorAction[] = [];
     if (result.kind === 'network') {
@@ -214,6 +260,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       return;
     }
     if (!isCurrent(mine)) return;
+    pendingSubject = draft.subject;
 
     const alreadySent =
       !options.confirmedResend &&
@@ -270,6 +317,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   async function beginCustomSend(identity: Identity, options: SendOptions): Promise<void> {
     attempt += 1;
     const mine = attempt;
+    pendingSubject = null;
     state = 'validating';
     compose.clearError();
     compose.showOverlay({
@@ -345,14 +393,24 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   async function start(): Promise<void> {
     compose.onSendRequested(handleSendRequest);
     compose.onClosed(() => {
+      const interrupted = state === 'validating' || state === 'countdown';
       closed = true;
       countdown?.cancel();
       countdown = null;
+      if (!interrupted) return;
+      deps.notify({
+        kind: 'unsent',
+        text: `ehlo did not send ${naming(pendingSubject)} because its window was closed before sending started. It is still in Drafts.`,
+      });
     });
 
     let loaded = true;
+    let remembered: string | null = null;
     try {
-      config = await deps.loadConfig();
+      [config, remembered] = await Promise.all([
+        deps.loadConfig(),
+        deps.recallFrom().catch(() => null),
+      ]);
     } catch {
       loaded = false;
     }
@@ -367,7 +425,16 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       compose.clearError();
     }
 
-    selected = pickInitialFrom({ identities: config.identities, gmailAccount, originalRecipients });
+    if (isOffered(remembered)) {
+      selected = remembered;
+      fromConfirmed = true;
+    } else {
+      selected = pickInitialFrom({
+        identities: config.identities,
+        gmailAccount,
+        originalRecipients,
+      });
+    }
     renderFromControl();
     if (config.identities.length === 0) return;
 

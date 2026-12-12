@@ -10,6 +10,13 @@ describe('isBackgroundRequest', () => {
     expect(isBackgroundRequest({ type: 'ehlo/read-ik' })).toBe(true);
   });
 
+  it('accepts the requests that remember a From choice', () => {
+    expect(isBackgroundRequest({ type: 'ehlo/recall-from', draftId: 'r1' })).toBe(true);
+    expect(
+      isBackgroundRequest({ type: 'ehlo/remember-from', draftId: 'r1', address: 'a@b.example' }),
+    ).toBe(true);
+  });
+
   it.each([null, 'text', {}, { type: 'inboxsdk__injectPageWorld' }])('rejects %j', (value) => {
     expect(isBackgroundRequest(value)).toBe(false);
   });

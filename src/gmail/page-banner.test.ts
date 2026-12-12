@@ -6,40 +6,68 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function shown(): HTMLElement | null {
-  return document.querySelector('.ehlo-banner');
+function rows(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('.ehlo-banner')];
+}
+
+function texts(): (string | null | undefined)[] {
+  return rows().map((row) => row.querySelector('span')?.textContent);
+}
+
+function dismiss(index: number): void {
+  (rows()[index]?.querySelector('button') as HTMLButtonElement).click();
 }
 
 describe('page banner', () => {
   it('shows a message on the page', () => {
-    createPageBanner(document).show('ehlo is not active.');
-    expect(shown()?.querySelector('span')?.textContent).toBe('ehlo is not active.');
-    expect(shown()?.getAttribute('role')).toBe('alert');
+    createPageBanner(document).show('inactive', 'ehlo is not active.');
+    expect(texts()).toEqual(['ehlo is not active.']);
+    expect(rows()[0]?.getAttribute('role')).toBe('alert');
   });
 
-  it('shows one banner however often it is asked', () => {
+  it('updates a message in place when the same thing is reported again', () => {
     const banner = createPageBanner(document);
-    banner.show('First');
-    banner.show('Second');
-    expect(document.querySelectorAll('.ehlo-banner')).toHaveLength(1);
-    expect(shown()?.querySelector('span')?.textContent).toBe('Second');
+    banner.show('inactive', 'First');
+    banner.show('inactive', 'Second');
+    expect(texts()).toEqual(['Second']);
   });
 
-  it('hides', () => {
+  it('shows different messages side by side, so one cannot hide another', () => {
     const banner = createPageBanner(document);
-    banner.show('Message');
-    banner.hide();
-    expect(shown()).toBeNull();
+    banner.show('reloaded', 'Reload this tab.');
+    banner.show('inactive', 'ehlo is not active.');
+    expect(texts()).toEqual(['Reload this tab.', 'ehlo is not active.']);
+    banner.hide('inactive');
+    expect(texts()).toEqual(['Reload this tab.']);
   });
 
-  it('stays away after the user dismisses it, for that message only', () => {
+  it('stays away after the user dismisses it, while the same condition lasts', () => {
     const banner = createPageBanner(document);
-    banner.show('Message');
-    (shown()?.querySelector('button') as HTMLButtonElement).click();
-    expect(shown()).toBeNull();
-    banner.show('Message');
-    expect(shown()).toBeNull();
-    banner.show('Another message');
-    expect(shown()).not.toBeNull();
+    banner.show('inactive', 'Message');
+    dismiss(0);
+    expect(rows()).toHaveLength(0);
+    banner.show('inactive', 'Message');
+    expect(rows()).toHaveLength(0);
+  });
+
+  it('warns again when a dismissed condition clears and then comes back', () => {
+    const banner = createPageBanner(document);
+    banner.show('inactive', 'Message');
+    dismiss(0);
+    banner.hide('inactive');
+    banner.show('inactive', 'Message');
+    expect(texts()).toEqual(['Message']);
+  });
+
+  it('marks a confirmation differently from a problem', () => {
+    const banner = createPageBanner(document);
+    banner.show('sent', 'Sent as me@example.com.', 'info');
+    banner.show('unsent', 'Not sent.');
+    expect(rows().map((row) => row.classList.contains('ehlo-banner-info'))).toEqual([true, false]);
+  });
+
+  it('shows markup in a message as text', () => {
+    createPageBanner(document).show('unsent', 'ehlo did not send "<img src=x>"');
+    expect(document.querySelector('img')).toBeNull();
   });
 });

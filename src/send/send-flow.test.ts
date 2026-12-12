@@ -10,6 +10,7 @@ import type {
   SendRequest,
 } from './compose-handle';
 import { createSendFlow } from './send-flow';
+import type { PageNotice } from './send-flow';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -111,6 +112,8 @@ interface SetupOptions {
   alreadySent?: boolean;
   wasDraftSent?: () => Promise<boolean>;
   loadConfig?: () => Promise<ComposeConfig>;
+  rememberedFrom?: string;
+  recallFrom?: () => Promise<string | null>;
 }
 
 const DEFAULT_CONFIG: ComposeConfig = {
@@ -128,6 +131,8 @@ function build(options: SetupOptions = {}) {
     providerId: 're_1',
   }));
   const config: ComposeConfig = { ...DEFAULT_CONFIG, ...options.config };
+  const rememberFrom = vi.fn<(address: string) => void>();
+  const notify = vi.fn<(notice: PageNotice) => void>();
   let keysMinted = 0;
   const flow = createSendFlow({
     compose: compose.handle,
@@ -140,8 +145,11 @@ function build(options: SetupOptions = {}) {
       keysMinted += 1;
       return `key-${keysMinted}`;
     },
+    recallFrom: options.recallFrom ?? (async () => options.rememberedFrom ?? null),
+    rememberFrom,
+    notify,
   });
-  return { compose, countdown, send, flow };
+  return { compose, countdown, send, flow, rememberFrom, notify };
 }
 
 async function setup(options: SetupOptions = {}) {
@@ -723,5 +731,128 @@ describe('a reply whose original recipients are unknown', () => {
       },
     });
     expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('remembering the From address of a draft', () => {
+  it('starts from the address chosen earlier for this draft', async () => {
+    const { compose } = await setup({ rememberedFrom: WORK.address });
+    expect(compose.state.fromControl?.selected).toBe(WORK.address);
+    expect(pressSend(compose).cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the remembered address when the original recipients say otherwise', async () => {
+    const other = { ...WORK, id: 'id-other', address: 'other@example.com' };
+    const { compose } = await setup({
+      config: { identities: [WORK, other] },
+      rememberedFrom: WORK.address,
+      prepare: (fake) => {
+        fake.state.isReply = true;
+        fake.state.loadOriginalRecipients = async () => [other.address];
+      },
+    });
+    expect(compose.state.fromControl?.selected).toBe(WORK.address);
+  });
+
+  it('ignores a remembered address that is no longer configured', async () => {
+    const { compose } = await setup({ rememberedFrom: 'gone@example.com' });
+    expect(compose.state.fromControl?.selected).toBe(GMAIL);
+  });
+
+  it('still starts when the remembered choice cannot be read', async () => {
+    const { compose } = await setup({
+      recallFrom: async () => {
+        throw new Error('no answer');
+      },
+    });
+    expect(compose.state.fromControl?.selected).toBe(GMAIL);
+  });
+
+  it('records the address the user chooses', async () => {
+    const { compose, rememberFrom } = await setup();
+    chooseFrom(compose, WORK.address);
+    expect(rememberFrom).toHaveBeenCalledWith(WORK.address);
+  });
+
+  it('does not record an address it chose itself', async () => {
+    const { rememberFrom } = await setup({
+      config: { identities: [{ ...WORK, isDefault: true }] },
+    });
+    expect(rememberFrom).not.toHaveBeenCalled();
+  });
+});
+
+describe('telling the user what happened to a message', () => {
+  it('confirms a send on the page, because Gmail only says the draft was discarded', async () => {
+    const { countdown, notify } = await sendAsWork();
+    countdown.finish();
+    await settle();
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0]?.[0].kind).toBe('sent');
+    expect(notify.mock.calls[0]?.[0].text).toContain(WORK.address);
+  });
+
+  it('says so when the window closes during the undo window', async () => {
+    const { compose, send, notify } = await sendAsWork();
+    compose.state.closedHandler?.();
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0]?.[0].kind).toBe('unsent');
+    expect(notify.mock.calls[0]?.[0].text).toContain('"Hello"');
+    expect(notify.mock.calls[0]?.[0].text).toContain('Drafts');
+  });
+
+  it('says so when the window closes while the draft is still being read', async () => {
+    const reading = deferred<Draft>();
+    const { compose, send, notify } = await sendAsWork({
+      prepare: (fake) => {
+        fake.state.readDraft = () => reading.promise;
+      },
+    });
+    compose.state.closedHandler?.();
+    reading.resolve(draftWith());
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+    expect(notify.mock.calls.map(([notice]) => notice.kind)).toEqual(['unsent']);
+  });
+
+  it('reports a failure that arrives after the window closed', async () => {
+    const sending = deferred<SendResult>();
+    const { compose, countdown, send, notify } = await sendAsWork();
+    send.mockReturnValue(sending.promise);
+    countdown.finish();
+    await settle();
+    compose.state.closedHandler?.();
+    sending.resolve({ ok: false, kind: 'auth', detail: '' });
+    await settle();
+    expect(notify.mock.calls.map(([notice]) => notice.kind)).toEqual(['unsent']);
+    expect(notify.mock.calls[0]?.[0].text).toContain('Resend rejected the API key');
+    expect(notify.mock.calls[0]?.[0].text).toContain('Drafts');
+  });
+
+  it('reports a send that completed after the window closed, whose draft is left behind', async () => {
+    const sending = deferred<SendResult>();
+    const { compose, countdown, send, notify } = await sendAsWork();
+    send.mockReturnValue(sending.promise);
+    countdown.finish();
+    await settle();
+    compose.state.closedHandler?.();
+    sending.resolve({ ok: true, providerId: 're_1' });
+    await settle();
+    expect(notify.mock.calls.map(([notice]) => notice.kind)).toEqual(['sent']);
+    expect(notify.mock.calls[0]?.[0].text).toContain('Drafts');
+  });
+
+  it('says nothing when an idle window closes', async () => {
+    const { compose, notify } = await setup();
+    compose.state.closedHandler?.();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('says nothing when the user cancels', async () => {
+    const { compose, notify } = await sendAsWork();
+    compose.state.overlay?.onCancel?.();
+    expect(notify).not.toHaveBeenCalled();
   });
 });

@@ -42,6 +42,24 @@ describe('background client', () => {
     expect(sendToBackground).toHaveBeenCalledWith({ type: 'ehlo/read-ik' });
   });
 
+  it('stores and asks for the From address chosen for a draft', async () => {
+    const { client, sendToBackground } = setup(async () => ({
+      status: 'ok',
+      value: 'me@example.com',
+    }));
+    await client.rememberFrom('msg-a:r1', 'me@example.com');
+    expect(sendToBackground).toHaveBeenLastCalledWith({
+      type: 'ehlo/remember-from',
+      draftId: 'msg-a:r1',
+      address: 'me@example.com',
+    });
+    expect(await client.recallFrom('msg-a:r1')).toBe('me@example.com');
+    expect(sendToBackground).toHaveBeenLastCalledWith({
+      type: 'ehlo/recall-from',
+      draftId: 'msg-a:r1',
+    });
+  });
+
   it('turns an error reply into a failure', async () => {
     const { client, onContextLost } = setup(async () => ({ status: 'error', error: 'boom' }));
     await expect(client.readIk()).rejects.toThrow('boom');

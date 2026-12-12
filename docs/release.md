@@ -7,8 +7,11 @@
 2. **Version.** Set the same version in `manifest.json` and `package.json`.
 3. **Checks.** `npm run check` must pass.
 4. **Manual checklist.** Run every item in `docs/manual-test.md` against the build you are
-   about to publish. If item 30 shows the blind copy as a separate conversation, switch
-   `docs/setup.md` to the second wording of "Keeping a copy of what you send".
+   about to publish. Item 30 decides one sentence in `docs/setup.md`. Under "Keeping a copy
+   of what you send", after "The copy arrives in your inbox.", add whichever is true:
+   - "Replies you receive join the same conversation as the copy."
+   - "Replies you receive appear as a separate conversation, so search for the subject to see
+     both."
 5. **Package.** `npm run package` writes `ehlo-<version>.zip`.
 6. **Publish.** Tag the commit `v<version>` and attach the zip to a GitHub release.
 7. **Chrome Web Store.** Upload the same zip. The store needs a 128-pixel icon and a privacy

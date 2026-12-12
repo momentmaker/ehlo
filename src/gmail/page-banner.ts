@@ -1,34 +1,61 @@
+export type BannerKind = 'problem' | 'info';
+
 export interface PageBanner {
-  show(message: string): void;
-  hide(): void;
+  show(key: string, message: string, kind?: BannerKind): void;
+  hide(key: string): void;
+}
+
+interface Row {
+  element: HTMLElement;
+  text: HTMLElement;
 }
 
 export function createPageBanner(doc: Document): PageBanner {
-  const element = doc.createElement('div');
-  element.className = 'ehlo-banner';
-  element.setAttribute('role', 'alert');
+  const container = doc.createElement('div');
+  container.className = 'ehlo-banners';
+  const rows = new Map<string, Row>();
+  const dismissed = new Map<string, string>();
 
-  const text = doc.createElement('span');
-  const dismiss = doc.createElement('button');
-  dismiss.type = 'button';
-  dismiss.className = 'ehlo-button';
-  dismiss.textContent = 'Dismiss';
-  element.append(text, dismiss);
+  function remove(key: string): void {
+    rows.get(key)?.element.remove();
+    rows.delete(key);
+    if (rows.size === 0) container.remove();
+  }
 
-  const dismissed = new Set<string>();
-  dismiss.addEventListener('click', () => {
-    dismissed.add(text.textContent ?? '');
-    element.remove();
-  });
+  function addRow(key: string): Row {
+    const element = doc.createElement('div');
+    element.className = 'ehlo-banner';
+    element.setAttribute('role', 'alert');
+
+    const text = doc.createElement('span');
+    const dismiss = doc.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'ehlo-button';
+    dismiss.textContent = 'Dismiss';
+    dismiss.addEventListener('click', () => {
+      dismissed.set(key, text.textContent ?? '');
+      remove(key);
+    });
+
+    element.append(text, dismiss);
+    container.append(element);
+    if (!container.isConnected) doc.body.append(container);
+
+    const row = { element, text };
+    rows.set(key, row);
+    return row;
+  }
 
   return {
-    show(message) {
-      if (dismissed.has(message)) return;
-      text.textContent = message;
-      if (!element.isConnected) doc.body.append(element);
+    show(key, message, kind = 'problem') {
+      if (dismissed.get(key) === message) return;
+      const row = rows.get(key) ?? addRow(key);
+      row.text.textContent = message;
+      row.element.classList.toggle('ehlo-banner-info', kind === 'info');
     },
-    hide() {
-      element.remove();
+    hide(key) {
+      dismissed.delete(key);
+      remove(key);
     },
   };
 }

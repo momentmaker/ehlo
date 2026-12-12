@@ -37,6 +37,19 @@ Until ehlo is in the Chrome Web Store:
 2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose
    the unzipped folder.
 
+Keep that folder. Chrome runs ehlo from it.
+
+### Updating to a new version
+
+1. Unzip the new version and copy its files over the old ones, into the same folder.
+2. At `chrome://extensions`, press the reload arrow on ehlo's card.
+3. Reload Gmail.
+
+Do not load the new version from a different folder. Chrome would treat it as a second,
+separate extension with empty settings, and your key and addresses would stay with the old
+one. If two copies are ever switched on at once, one of them steps aside and a banner in Gmail
+tells you to remove one.
+
 ## 4. Tell ehlo about your address
 
 1. On ehlo's card at `chrome://extensions`, open **Details → Extension options**.
@@ -57,6 +70,18 @@ addresses you added.
 - Choose your Gmail address and Gmail sends the message itself, exactly as before.
 - When you reply to a message that was sent to your own address, ehlo selects that address
   for you.
+- A compose window with no From row is one ehlo is not attached to. It sends from your Gmail
+  address.
+
+Three things differ from sending with Gmail:
+
+- **Stay until the countdown ends.** If you close the window or leave the conversation while
+  it still says "Sending as … in 5s", ehlo does not send. A red notice at the bottom of the
+  page says so, and the message is in Drafts.
+- **"Draft discarded" is expected.** After ehlo has sent your message it removes the leftover
+  draft, and Gmail announces that as "Draft discarded". ehlo shows its own green "Sent as …"
+  notice next to it. Do not press Undo: the message has already gone.
+- **The message is not in Gmail's Sent folder.** See the next section.
 
 Until January 2027 Gmail may still show its own "From" choice above ehlo's row. ehlo's row is
 the one that decides whether ehlo sends the message.
@@ -65,7 +90,7 @@ the one that decides whether ehlo sends the message.
 
 Gmail's Sent folder only holds mail that Gmail sent. So that you still have a copy, ehlo adds
 your Gmail address as a hidden recipient of every message it sends. The copy arrives in your
-inbox, and replies you receive join the same conversation.
+inbox.
 
 To keep those copies out of the inbox:
 

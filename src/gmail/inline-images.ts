@@ -21,8 +21,17 @@ function resolve(source: string | null, baseUrl: string): URL | null {
   }
 }
 
-function needsInlining(url: URL): boolean {
-  return url.protocol === 'blob:' || url.origin === GMAIL_ORIGIN;
+const UNREADABLE_PICTURE =
+  'a picture in the message (remove it, or the quoted text that holds it, to send without it)';
+
+function isGmailMadePicture(url: URL, accountPath: string): boolean {
+  if (url.protocol === 'blob:') return true;
+  const view = url.searchParams.get('view');
+  return (
+    url.origin === GMAIL_ORIGIN &&
+    url.pathname === accountPath &&
+    (view === 'fimg' || view === 'att')
+  );
 }
 
 function contentIdFor(declared: string | null, number: number): string {
@@ -42,6 +51,7 @@ export function createImageReader(
   fetchBytes: (url: string) => Promise<FetchedBytes>,
 ): ImageReader {
   const byUrl = new Map<string, InlineImage>();
+  const accountPath = new URL(baseUrl).pathname;
 
   async function read(url: string, img: Element): Promise<InlineImage> {
     const known = byUrl.get(url);
@@ -51,9 +61,9 @@ export function createImageReader(
     try {
       fetched = await fetchBytes(url);
     } catch {
-      throw new DraftReadError('an inline image');
+      throw new DraftReadError(UNREADABLE_PICTURE);
     }
-    if (!fetched.contentType.startsWith('image/')) throw new DraftReadError('an inline image');
+    if (!fetched.contentType.startsWith('image/')) throw new DraftReadError(UNREADABLE_PICTURE);
 
     const number = byUrl.size + 1;
     const image: InlineImage = {
@@ -74,7 +84,7 @@ export function createImageReader(
       let changed = false;
       for (const img of parsed.body.querySelectorAll('img')) {
         const url = resolve(img.getAttribute('src'), baseUrl);
-        if (url === null || !needsInlining(url)) continue;
+        if (url === null || !isGmailMadePicture(url, accountPath)) continue;
         const image = await read(url.href, img);
         img.setAttribute('src', `cid:${image.contentId}`);
         img.removeAttribute('data-surl');

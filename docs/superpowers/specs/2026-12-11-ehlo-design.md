@@ -167,6 +167,11 @@ blocks and explains. Sending from Gmail instead is always a button the user pres
 | Send pressed while ehlo's settings are still loading | Block, say so, and offer "Send from Gmail address instead". The message clears once settings arrive |
 | The draft, the sent-draft check or the original headers are slow to read | The compose window shows "Preparing to send as `<address>`" with Cancel. Cancel returns to editing and a late result is ignored |
 | The user changes From while an error is showing | The error and its buttons are cleared, so no button acts on a stale choice |
+| A draft gets a new compose window: an inline reply is popped out, or a draft is closed and reopened | The From address the user chose for that draft is restored. It is stored per draft ID, the 50 most recent, so the new window does not fall back to the Gmail address |
+| The compose window closes while ehlo is preparing or counting down | Nothing is sent, and a notice on the page says so and that the message is in Drafts. Gmail sends in that situation, so silence would read as "sent" |
+| A send fails after its compose window has closed | The failure is shown as a notice on the page, since there is no window left to show it in |
+| A send succeeds | A "Sent as `<address>`" notice is shown on the page for ten seconds. Without it the only feedback is Gmail's "Draft discarded" |
+| Two copies of ehlo are active on the same Gmail page | The second one does nothing except show a notice, so a message is never sent twice |
 
 ### 4.5 Leaving the page mid-send
 
@@ -248,9 +253,16 @@ How `gmail/` answers, decided after the second spike round:
   Gmail turns that text into a recipient as it sends, and ehlo has stopped Gmail's send, so
   the address would otherwise be dropped without a word.
 - Inline images are any `img` in the body or the collapsed quote whose source is a `blob:` URL
-  or a URL on `mail.google.com`. Each is downloaded in the content script and sent as an
-  inline attachment. One that cannot be downloaded fails the read. The outgoing HTML never
-  contains a Gmail URL, which would be broken for the recipient and would disclose `ik`.
+  or a picture address Gmail itself makes: this account's path on `mail.google.com` with
+  `view=fimg` or `view=att`. Each is downloaded in the content script and sent as an inline
+  attachment, so the outgoing HTML holds no address that is broken for the recipient or
+  discloses `ik`. One that cannot be downloaded fails the read, with a message that says to
+  remove the picture. Any other `mail.google.com` address in an `img` came from whoever wrote
+  the quoted mail. ehlo neither fetches nor rewrites it, so a sender cannot make ehlo request
+  arbitrary Gmail pages or block every reply with one tag.
+- `readDraft` judges unfinished recipient text as it was at the instant Send was pressed.
+  Showing the overlay moves focus out of the field, and what Gmail does to the text then is
+  not something ehlo should depend on.
 
 ### 5.2 `message/`
 
@@ -321,7 +333,8 @@ interface Settings {
 }
 ```
 
-Stored keys: `identities`, `settings`, `resendApiKey`, `sentDraftIds` (the 50 most recent).
+Stored keys: `identities`, `settings`, `resendApiKey`, `sentDraftIds` (the 50 most recent),
+`fromByDraft` (the From address chosen for each of the 50 most recent drafts).
 
 ### 5.6 `background/`
 

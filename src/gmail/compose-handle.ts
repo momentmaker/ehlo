@@ -78,6 +78,7 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
   let fromControl: FromControl | null = null;
   let notice: PlacedElement | null = null;
   let letNextSendThrough = false;
+  let typedWhenSendWasPressed: string | null = null;
 
   async function repliedMessageId(): Promise<string | null> {
     for (let check = 0; check < REPLY_TARGET_CHECKS; check += 1) {
@@ -89,7 +90,8 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
   }
 
   async function readDraftNow(): Promise<Draft> {
-    const unfinished = unfinishedRecipientText(root);
+    const unfinished = typedWhenSendWasPressed ?? unfinishedRecipientText(root);
+    typedWhenSendWasPressed = null;
     if (unfinished !== null) {
       throw new DraftReadError(`the recipients, because "${unfinished}" is still being typed`);
     }
@@ -169,6 +171,7 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
           letNextSendThrough = false;
           return;
         }
+        typedWhenSendWasPressed = unfinishedRecipientText(root);
         handler({ kind: 'send', cancel: () => event.cancel() });
       });
       view.onScheduleMenuOpening((event) => {

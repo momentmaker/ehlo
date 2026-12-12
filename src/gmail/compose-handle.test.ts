@@ -120,6 +120,9 @@ function build(parts: Parts = {}) {
     setField: (name: string, value: string) => {
       input(`[name="${name}"]`).value = value;
     },
+    setTyping: (text: string) => {
+      input('[role="combobox"]').value = text;
+    },
     pressSend: () => raise(presending),
     openScheduleMenu: () => raise(scheduling),
     close: () => destroying.forEach((handler) => handler()),
@@ -214,7 +217,25 @@ describe('reading a draft', () => {
   it('fails the read when a picture cannot be downloaded', async () => {
     const built = build({ body: `<img src="${BLOB}">` });
     built.fetchBytes.mockRejectedValue(new Error('offline'));
-    expect((await failureOf(built.handle.readDraft())).part).toBe('an inline image');
+    expect((await failureOf(built.handle.readDraft())).part).toContain('a picture in the message');
+  });
+
+  it('refuses on what was typed when Send was pressed, even if the field is empty by the time it reads', async () => {
+    const built = build({ typing: 'bob@exam' });
+    built.handle.onSendRequested(() => built.setTyping(''));
+    built.pressSend();
+    const failure = await failureOf(built.handle.readDraft());
+    expect(failure.part).toBe('the recipients, because "bob@exam" is still being typed');
+  });
+
+  it('reads normally on the next Send once the address is finished', async () => {
+    const built = build({ typing: 'bob@exam' });
+    built.handle.onSendRequested(() => undefined);
+    built.pressSend();
+    await failureOf(built.handle.readDraft());
+    built.setTyping('');
+    built.pressSend();
+    expect((await built.handle.readDraft()).subject).toBe('Hello');
   });
 });
 

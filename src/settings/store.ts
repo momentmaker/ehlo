@@ -7,6 +7,9 @@ export interface KeyValueArea {
 }
 
 export const MAX_SENT_DRAFT_IDS = 50;
+export const MAX_REMEMBERED_FROM = 50;
+
+type FromChoice = [draftId: string, address: string];
 
 export function createStore(area: KeyValueArea) {
   async function read(key: string): Promise<unknown> {
@@ -16,6 +19,11 @@ export function createStore(area: KeyValueArea) {
   async function sentDraftIds(): Promise<string[]> {
     const stored = await read('sentDraftIds');
     return Array.isArray(stored) ? (stored as string[]) : [];
+  }
+
+  async function fromChoices(): Promise<FromChoice[]> {
+    const stored = await read('fromByDraft');
+    return Array.isArray(stored) ? (stored as FromChoice[]) : [];
   }
 
   return {
@@ -52,6 +60,17 @@ export function createStore(area: KeyValueArea) {
     async recordSentDraft(draftId: string): Promise<void> {
       const others = (await sentDraftIds()).filter((id) => id !== draftId);
       await area.set({ sentDraftIds: [...others, draftId].slice(-MAX_SENT_DRAFT_IDS) });
+    },
+
+    async recallFrom(draftId: string): Promise<string | null> {
+      const choice = (await fromChoices()).find(([id]) => id === draftId);
+      return choice ? choice[1] : null;
+    },
+
+    async rememberFrom(draftId: string, address: string): Promise<void> {
+      const others = (await fromChoices()).filter(([id]) => id !== draftId);
+      const kept: FromChoice[] = [...others, [draftId, address]];
+      await area.set({ fromByDraft: kept.slice(-MAX_REMEMBERED_FROM) });
     },
   };
 }

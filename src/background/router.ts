@@ -41,6 +41,10 @@ export function createRouter(
         return deps.send(request.payload);
       case 'ehlo/read-ik':
         return context.tabId === null ? null : deps.readIk(context.tabId);
+      case 'ehlo/remember-from':
+        return deps.store.rememberFrom(request.draftId, request.address);
+      case 'ehlo/recall-from':
+        return deps.store.recallFrom(request.draftId);
     }
   };
 }

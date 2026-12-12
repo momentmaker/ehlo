@@ -8,6 +8,8 @@ export interface BackgroundClient {
   wasDraftSent(draftId: string): Promise<boolean>;
   send(payload: SendPayload): Promise<SendResult>;
   readIk(): Promise<string | null>;
+  rememberFrom(draftId: string, address: string): Promise<void>;
+  recallFrom(draftId: string): Promise<string | null>;
 }
 
 export function createBackgroundClient(
@@ -32,5 +34,7 @@ export function createBackgroundClient(
     wasDraftSent: (draftId) => ask({ type: 'ehlo/was-draft-sent', draftId }),
     send: (payload) => ask({ type: 'ehlo/send', payload }),
     readIk: () => ask({ type: 'ehlo/read-ik' }),
+    rememberFrom: (draftId, address) => ask({ type: 'ehlo/remember-from', draftId, address }),
+    recallFrom: (draftId) => ask({ type: 'ehlo/recall-from', draftId }),
   };
 }
