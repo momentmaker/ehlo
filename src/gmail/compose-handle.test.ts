@@ -1,0 +1,390 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DraftReadError } from '../send/compose-handle';
+import type { SendRequest } from '../send/compose-handle';
+import { createComposeHandle } from './compose-handle';
+import type { ComposeViewLike } from './compose-handle';
+import type { OriginalMessage } from './original-message';
+import type { FetchedBytes } from './page-fetch';
+
+const GMAIL = 'me@gmail.com';
+const BASE = 'https://mail.google.com/mail/u/0/';
+const BLOB = 'blob:https://mail.google.com/1f0e';
+const PNG: FetchedBytes = { bytes: new TextEncoder().encode('ehlo'), contentType: 'image/png' };
+const QUOTE = '<div class="gmail_quote"><blockquote>Earlier</blockquote></div>';
+const ORIGINAL: OriginalMessage = {
+  recipients: ['me@example.com'],
+  reply: { messageId: '<orig@x>', inReplyTo: null, references: null },
+};
+const UPLOADED_CHIP =
+  '<div><input name="attach" type="hidden" value="a"><a href="https://mail.google.com/mail/u/0/?view=att&amp;attid=0.1"><div>a.pdf</div></a></div>';
+const UPLOADING_CHIP = '<div><input name="attach" type="hidden" value="b"><div>b.zip</div></div>';
+const OPTIONS = [
+  { address: GMAIL, label: GMAIL },
+  { address: 'me@example.com', label: 'Me Example <me@example.com>' },
+];
+
+interface Parts {
+  reply?: boolean;
+  rm?: string;
+  uet?: string;
+  body?: string;
+  chips?: string;
+  typing?: string;
+  noticeAttaches?: boolean;
+}
+
+type CancellableHandler = (event: { cancel(): void }) => void;
+
+function build(parts: Parts = {}) {
+  const root = document.createElement('div');
+  root.innerHTML =
+    '<form><input role="combobox"><input type="hidden" name="draft" value="#msg-a:r123">' +
+    '<input type="hidden" name="rm"><input type="hidden" name="uet"></form>' +
+    '<div class="body"></div><div class="chips"></div>';
+  document.body.append(root);
+
+  const input = (selector: string) => root.querySelector(selector) as HTMLInputElement;
+  const body = root.querySelector('.body') as HTMLElement;
+  input('[role="combobox"]').value = parts.typing ?? '';
+  input('[name="rm"]').value = parts.rm ?? '';
+  input('[name="uet"]').value = parts.uet ?? '';
+  body.innerHTML = parts.body ?? '<div>Hi Bob</div>';
+  (root.querySelector('.chips') as HTMLElement).innerHTML = parts.chips ?? '';
+
+  const presending: CancellableHandler[] = [];
+  const scheduling: CancellableHandler[] = [];
+  const destroying: (() => void)[] = [];
+  const raise = (handlers: CancellableHandler[]) => {
+    const event = { cancel: vi.fn() };
+    handlers.forEach((handler) => handler(event));
+    return event;
+  };
+
+  const addRecipientRow = vi.fn((options: { labelText: string; el: HTMLElement }) => {
+    root.prepend(options.el);
+    return { destroy: () => options.el.remove() };
+  });
+  const send = vi.fn();
+  const discard = vi.fn();
+  const view: ComposeViewLike = {
+    getElement: () => root,
+    getBodyElement: () => body,
+    isReply: () => parts.reply ?? false,
+    getSubject: () => 'Hello',
+    getToRecipients: () => [{ emailAddress: 'bob@example.org', name: 'Bob' }],
+    getCcRecipients: () => [{ emailAddress: 'cy@example.org' }],
+    getBccRecipients: () => [],
+    addRecipientRow,
+    addComposeNotice: () => {
+      const el = document.createElement('div');
+      if (parts.noticeAttaches ?? true) root.append(el);
+      return { el, destroy: () => el.remove() };
+    },
+    send,
+    discard,
+    onPresending: (handler) => {
+      presending.push(handler);
+    },
+    onScheduleMenuOpening: (handler) => {
+      scheduling.push(handler);
+    },
+    onDestroy: (handler) => {
+      destroying.push(handler);
+    },
+  };
+
+  const loadOriginal = vi.fn<(messageId: string) => Promise<OriginalMessage>>(async () => ORIGINAL);
+  const fetchBytes = vi.fn<(url: string) => Promise<FetchedBytes>>(async () => PNG);
+  const setBusy = vi.fn<(busy: boolean) => void>();
+  const handle = createComposeHandle({
+    view,
+    gmailAccount: GMAIL,
+    baseUrl: BASE,
+    loadOriginal,
+    fetchBytes,
+    setBusy,
+  });
+
+  return {
+    root,
+    body,
+    view,
+    handle,
+    loadOriginal,
+    fetchBytes,
+    setBusy,
+    addRecipientRow,
+    send,
+    discard,
+    setField: (name: string, value: string) => {
+      input(`[name="${name}"]`).value = value;
+    },
+    pressSend: () => raise(presending),
+    openScheduleMenu: () => raise(scheduling),
+    close: () => destroying.forEach((handler) => handler()),
+  };
+}
+
+async function failureOf(work: Promise<unknown>): Promise<DraftReadError> {
+  const failure = await work.then(
+    () => new Error('expected a failure'),
+    (error: unknown) => error,
+  );
+  expect(failure).toBeInstanceOf(DraftReadError);
+  return failure as DraftReadError;
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+describe('reading a draft', () => {
+  it('reads a new message', async () => {
+    expect(await build().handle.readDraft()).toEqual({
+      draftId: 'msg-a:r123',
+      to: [{ name: 'Bob', address: 'bob@example.org' }],
+      cc: [{ name: '', address: 'cy@example.org' }],
+      bcc: [],
+      subject: 'Hello',
+      bodyHtml: '<div>Hi Bob</div>',
+      quotedHtml: '',
+      inlineImages: [],
+      attachments: [],
+      pendingUploads: 0,
+    });
+  });
+
+  it('carries the collapsed quote', async () => {
+    expect((await build({ uet: QUOTE }).handle.readDraft()).quotedHtml).toBe(QUOTE);
+  });
+
+  it('reads an expanded quote as part of the body', async () => {
+    const draft = await build({ uet: '', body: `<div>Hi</div>${QUOTE}` }).handle.readDraft();
+    expect(draft.bodyHtml).toBe(`<div>Hi</div>${QUOTE}`);
+    expect(draft.quotedHtml).toBe('');
+  });
+
+  it('attaches a pasted picture without changing what is on screen', async () => {
+    const { handle, body } = build({
+      body: `<div><img src="${BLOB}" data-surl="cid:ii_abc" alt="photo.png"></div>`,
+    });
+    const draft = await handle.readDraft();
+    expect(draft.bodyHtml).toBe('<div><img src="cid:ii_abc" alt="photo.png"></div>');
+    expect(draft.inlineImages.map((image) => image.contentId)).toEqual(['ii_abc']);
+    expect(body.querySelector('img')?.getAttribute('src')).toBe(BLOB);
+  });
+
+  it('attaches a picture inside the collapsed quote', async () => {
+    const { handle } = build({
+      uet: '<div class="gmail_quote"><img src="?view=fimg&amp;attid=0.1"></div>',
+    });
+    const draft = await handle.readDraft();
+    expect(draft.quotedHtml).toBe('<div class="gmail_quote"><img src="cid:ehlo-inline-1"></div>');
+    expect(draft.inlineImages).toHaveLength(1);
+  });
+
+  it('lists finished attachments and counts uploads in progress', async () => {
+    const draft = await build({ chips: UPLOADED_CHIP + UPLOADING_CHIP }).handle.readDraft();
+    expect(draft.attachments).toEqual([
+      { filename: 'a.pdf', url: 'https://mail.google.com/mail/u/0/?view=att&attid=0.1' },
+    ]);
+    expect(draft.pendingUploads).toBe(1);
+  });
+
+  it('returns identical data when the same draft is read twice', async () => {
+    const { handle } = build({ uet: QUOTE, body: `<div><img src="${BLOB}"></div>` });
+    expect(await handle.readDraft()).toEqual(await handle.readDraft());
+  });
+
+  it('refuses while an address is still being typed', async () => {
+    const failure = await failureOf(build({ typing: 'bob@exam' }).handle.readDraft());
+    expect(failure.part).toBe('the recipients, because "bob@exam" is still being typed');
+  });
+
+  it("names the body when Gmail's body element cannot be found", async () => {
+    const built = build();
+    built.view.getBodyElement = () => {
+      throw new Error('Could not find body element');
+    };
+    expect((await failureOf(built.handle.readDraft())).part).toBe('the message body');
+  });
+
+  it('fails the read when a picture cannot be downloaded', async () => {
+    const built = build({ body: `<img src="${BLOB}">` });
+    built.fetchBytes.mockRejectedValue(new Error('offline'));
+    expect((await failureOf(built.handle.readDraft())).part).toBe('an inline image');
+  });
+});
+
+describe('the original message', () => {
+  it('is not a reply and has no original recipients for a new message', async () => {
+    const { handle, loadOriginal } = build();
+    expect(handle.isReply()).toBe(false);
+    expect(await handle.originalRecipients()).toEqual([]);
+    expect(loadOriginal).not.toHaveBeenCalled();
+  });
+
+  it('treats a reply or forward as a reply and reads who the original was sent to', async () => {
+    const { handle, loadOriginal } = build({ reply: true, rm: '#msg-f:1' });
+    expect(handle.isReply()).toBe(true);
+    expect(await handle.originalRecipients()).toEqual(['me@example.com']);
+    expect(loadOriginal).toHaveBeenCalledWith('msg-f:1');
+  });
+
+  it('is a reply as soon as the form names a message, whatever InboxSDK says', () => {
+    expect(build({ reply: false, rm: '#msg-f:1' }).handle.isReply()).toBe(true);
+  });
+
+  it('waits for Gmail to name the message being replied to', async () => {
+    vi.useFakeTimers();
+    const { handle, setField } = build({ reply: true });
+    const pending = handle.originalRecipients();
+    await vi.advanceTimersByTimeAsync(450);
+    setField('rm', '#msg-f:1');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await pending).toEqual(['me@example.com']);
+  });
+
+  it('fails when a reply never names its message', async () => {
+    vi.useFakeTimers();
+    const failure = failureOf(build({ reply: true }).handle.originalRecipients());
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await failure).part).toBe('the original message');
+  });
+
+  it('does not guess the recipients when the original could not be understood', async () => {
+    const built = build({ reply: true, rm: '#msg-f:1' });
+    built.loadOriginal.mockResolvedValue({ recipients: [], reply: null });
+    expect((await failureOf(built.handle.originalRecipients())).part).toBe('the original message');
+  });
+
+  it('returns the threading headers', async () => {
+    expect(await build({ rm: '#msg-f:1' }).handle.replyContext()).toEqual(ORIGINAL.reply);
+  });
+
+  it('fails when the original has no Message-ID', async () => {
+    const built = build({ rm: '#msg-f:1' });
+    built.loadOriginal.mockResolvedValue({ recipients: [], reply: null });
+    expect((await failureOf(built.handle.replyContext())).part).toBe(
+      'the original message headers',
+    );
+  });
+
+  it('fails when the compose window names no message', async () => {
+    expect((await failureOf(build().handle.replyContext())).part).toBe(
+      'the original message headers',
+    );
+  });
+});
+
+describe('send requests', () => {
+  function listening(parts: Parts = {}) {
+    const built = build(parts);
+    const requests: SendRequest[] = [];
+    built.handle.onSendRequested((request) => requests.push(request));
+    return { ...built, requests };
+  }
+
+  it('raises a send request whose cancel stops Gmail', () => {
+    const { requests, pressSend } = listening();
+    const event = pressSend();
+    expect(requests.map((request) => request.kind)).toEqual(['send']);
+    expect(event.cancel).not.toHaveBeenCalled();
+    requests[0]?.cancel();
+    expect(event.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('raises a schedule request when the schedule menu is opening', () => {
+    const { requests, openScheduleMenu } = listening();
+    const event = openScheduleMenu();
+    expect(requests.map((request) => request.kind)).toEqual(['schedule']);
+    requests[0]?.cancel();
+    expect(event.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets exactly one Gmail send through after sendWithGmail', () => {
+    vi.useFakeTimers();
+    const { handle, requests, pressSend, send } = listening();
+    handle.sendWithGmail();
+    expect(send).toHaveBeenCalledTimes(1);
+    pressSend();
+    expect(requests).toHaveLength(0);
+    pressSend();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("drops the permission if Gmail's Send button was never pressed", () => {
+    vi.useFakeTimers();
+    const { handle, requests, pressSend } = listening();
+    handle.sendWithGmail();
+    vi.advanceTimersByTime(1000);
+    pressSend();
+    expect(requests).toHaveLength(1);
+  });
+});
+
+describe('what it shows', () => {
+  it('adds one From row and updates it in place', () => {
+    const { handle, root, addRecipientRow } = build();
+    handle.showFromControl(OPTIONS, GMAIL, () => undefined);
+    handle.showFromControl(OPTIONS, 'me@example.com', () => undefined);
+    expect(addRecipientRow).toHaveBeenCalledTimes(1);
+    expect(addRecipientRow.mock.calls[0]?.[0].labelText).toBe('From');
+    expect(root.querySelectorAll('select')).toHaveLength(1);
+    expect((root.querySelector('select') as HTMLSelectElement).value).toBe('me@example.com');
+  });
+
+  it('shows an error with its actions, then clears it', () => {
+    const { handle, root } = build();
+    const retry = vi.fn();
+    handle.showError('Could not reach Resend.', [{ label: 'Retry', run: retry }]);
+    expect(root.querySelector('.ehlo-notice-text')?.textContent).toBe('Could not reach Resend.');
+    (root.querySelector('.ehlo-notice button') as HTMLButtonElement).click();
+    expect(retry).toHaveBeenCalledTimes(1);
+    handle.clearError();
+    expect(root.querySelector('.ehlo-notice')).toBeNull();
+  });
+
+  it('replaces an earlier error', () => {
+    const { handle, root } = build();
+    handle.showError('First', []);
+    handle.showError('Second', []);
+    expect(root.querySelectorAll('.ehlo-notice')).toHaveLength(1);
+    expect(root.querySelector('.ehlo-notice-text')?.textContent).toBe('Second');
+  });
+
+  it('still shows an error when Gmail gives the notice no place', () => {
+    const { handle, root } = build({ noticeAttaches: false });
+    handle.showError('Problem', []);
+    expect(root.querySelector('.ehlo-notice')).not.toBeNull();
+  });
+
+  it('shows and hides the overlay, reporting when the window is busy', () => {
+    const { handle, root, setBusy } = build();
+    handle.showOverlay({ text: 'Sending…', onCancel: null });
+    expect(root.querySelector('.ehlo-overlay')).not.toBeNull();
+    expect(setBusy).toHaveBeenLastCalledWith(true);
+    handle.showOverlay(null);
+    expect(root.querySelector('.ehlo-overlay')).toBeNull();
+    expect(setBusy).toHaveBeenLastCalledWith(false);
+  });
+
+  it('discards the draft through Gmail', () => {
+    const { handle, discard } = build();
+    handle.discardAndClose();
+    expect(discard).toHaveBeenCalledTimes(1);
+  });
+
+  it('tidies up and reports when the compose window closes', () => {
+    const { handle, root, setBusy, close } = build();
+    const onClosed = vi.fn();
+    handle.onClosed(onClosed);
+    handle.showOverlay({ text: 'Sending…', onCancel: null });
+    close();
+    expect(root.querySelector('.ehlo-overlay')).toBeNull();
+    expect(setBusy).toHaveBeenLastCalledWith(false);
+    expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+});
