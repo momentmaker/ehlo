@@ -81,6 +81,22 @@ A second round on 2026-12-12 (spike 0.0.5) added:
 | `rm` against InboxSDK's message IDs | Works | `rm` is `#msg-f:<decimal>`, and the decimal is the legacy hexadecimal message ID |
 | Size of the header fetch | Works | The Show original page was 38 KB for a 5.8 MB message. The raw download is the whole message, so only Show original is used |
 
+A third round the same day (spike 0.0.8) settled the rest:
+
+| Need | Result | Mechanism |
+| --- | --- | --- |
+| Quote after the user expands it | Works | Gmail moves the quote into the body and empties `uet`, so body plus `uet` never repeats it |
+| Pictures in quoted text | Works | `img` with a `mail.google.com/…view=fimg…` source, `alt` holding the file name and `data-surl="cid:…"`. It sits in `uet` while collapsed and in the body once expanded. The content script downloaded it as `image/png`. Signature pictures are public `ci3.googleusercontent.com/mail-sig/…` addresses and need nothing |
+| Detect an upload in progress | Works | Before the download link exists the chip passes through three states: uploading (a `role="progressbar"` element, no `attach` input), saving (progress bar again), and saved without a link for about 1.5 seconds (`attach` input, no `a[href*="view=att"]`) |
+| Block Schedule send | Works | InboxSDK's `scheduleSendMenuOpening` fired on each attempt, and `cancel()` kept the date picker from opening |
+| A place for error messages | Works | InboxSDK's `addComposeNotice` puts an element under the Subject row |
+| Cover the compose window | Works | An absolutely positioned child of the compose element covered it once the element, whose position is `static`, was made `relative`. Not yet seen in an inline reply |
+| Block rule limited to Gmail | Works | With `initiatorDomains: ["mail.google.com"]` the rule matched 7 to 19 times per five minutes |
+| Layout of the Show original page | Known | A summary table, then one `pre#raw_message_text` holding the raw message. The summary's To row shares a line with the rows after it, so only the `pre` is read |
+| Compose forms InboxSDK misses | None seen | One `input[name="composeid"]` per compose window InboxSDK reported, in a compose window and in an inline reply |
+| `rm` at the moment a reply opens | Filled | No delay observed |
+| Attachment download from the service worker | Works | 13.7 MB downloaded in full with `mail-attachment.googleusercontent.com` as the only extra host permission |
+
 Reading InboxSDK's bundle (2.2.37) also settled two things without Gmail:
 
 - An app ID is not a credential. It is `sdk_<name>_<first 10 hex digits of sha1(name)>` with a
@@ -446,8 +462,7 @@ These are known unknowns with a planned check, not gaps in the design.
    confirm the reply joins the blind copy's conversation in Gmail. If it does not, the copy
    still exists but as a separate conversation, and the setup guide must say so.
 2. **InboxSDK reporting.** Settled 2026-12-12: the block rule works and InboxSDK keeps
-   working. Still to confirm with spike 0.0.6: the rule still matches once it is limited to
-   requests made from `mail.google.com`.
+   working, including once the rule is limited to requests made from `mail.google.com`.
 3. **`ComposeView.discard()`.** Settled 2026-12-11: it fires `discard` then `destroy`, closes
    the compose window, and the draft is gone from Drafts.
 4. **Schedule send.** Settled 2026-12-11: Schedule send does **not** reach the `presending`
@@ -458,26 +473,21 @@ These are known unknowns with a planned check, not gaps in the design.
    `div[role="button"][aria-haspopup="true"]` with `aria-label="More send options"`, inside
    the send-button container `div.dC`. The label is English-only, so the match must not rely
    on it alone. InboxSDK turned out to have a hook for exactly this,
-   `scheduleSendMenuOpening` (section 3), which the first spike did not listen for. Still to
-   confirm with spike 0.0.6: that it fires in live Gmail and that `cancel()` stops the
-   schedule dialog. If it does not, `gmail/` intercepts the button itself.
+   `scheduleSendMenuOpening` (section 3), which the first spike did not listen for. Settled
+   2026-12-12: it fires in live Gmail and `cancel()` stops the schedule dialog, so `gmail/`
+   uses it and intercepts nothing itself.
 5. **`addRecipientRow`.** Settled 2026-12-11: the row renders in a compose window, directly
    under Gmail's own From row, and in an inline reply. In the inline reply it sits slightly
    too low, which Plan 2 corrects with styling.
 6. **After the cutoff.** Once Gmail removes third-party Send as, re-run the manual checklist:
    the compose form's fields may change.
 7. **The name.** Check `ehlo` against the Chrome Web Store, domains and trademarks.
-8. **Expanded quote.** With spike 0.0.6: after the user expands the quoted text in a reply,
-   is the quote in the body only, or in both the body and `uet`? If both, `gmail/` must not
-   append `uet` when the body already holds the quote.
-9. **Pictures in quoted text.** With spike 0.0.6: what an inline picture in a quoted or
-   forwarded message looks like in the body and in `uet`, and whether the content script can
-   download it.
-10. **An upload in progress.** With spike 0.0.6: what the attachment chip looks like before
-    its download link exists, so `pendingUploads` counts the right thing.
-11. **Where ehlo's messages appear.** With spike 0.0.6: whether InboxSDK's `addComposeNotice`
-    and an overlay placed inside the compose element render properly in a compose window and
-    in an inline reply.
+8. **Expanded quote.** Settled 2026-12-12: the quote is in the body only (section 3).
+9. **Pictures in quoted text.** Settled 2026-12-12: they are downloadable Gmail addresses
+   (section 3).
+10. **An upload in progress.** Settled 2026-12-12: three states, all detectable (section 3).
+11. **Where ehlo's messages appear.** Settled 2026-12-12 for a compose window (section 3).
+    The inline reply is checked by the manual checklist.
 12. **Long uploads from the service worker.** Chrome may stop a service worker whose `fetch`
     has not answered within 30 seconds. A message with large attachments on a slow connection
     could hit that. The manual checklist sends a 20 MB attachment. If it fails, the upload

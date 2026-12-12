@@ -30,22 +30,22 @@
 - End every commit message with the attribution line the session requires.
 - Before each commit run `npm run format` and then `npm run check`; both must succeed.
 
-## Facts still open
+## Facts settled by spike 0.0.8
 
-Spike 0.0.8 answers these against live Gmail. Each names the task it can change. The code below is written so that every one of them fails closed if the answer is the unlucky one; a result that differs is handled by a ruling in the task named, with a test for the observed markup.
+Observed in live Gmail on 2026-12-12. The markup in the tests of Tasks 1 to 3 is copied from these observations, with names and IDs shortened.
 
-| # | Question | Written assuming | Task |
+| # | Question | Observed | Task |
 | --- | --- | --- | --- |
-| 1 | After the quote is expanded in a reply, is it in the body only, or in the body and `uet`? | Either. `uet` is skipped whenever the body already holds a `gmail_quote` element | 2 |
-| 2 | What does a picture inside quoted or forwarded text look like, and can the content script download it? | An `img` whose source is on `mail.google.com`, downloadable with the session | 3 |
-| 3 | What does an attachment chip look like while it uploads? | An `input[name="attach"]` whose chip has no download link yet, or a `role="progressbar"` element | 2 |
-| 4 | Does InboxSDK's `scheduleSendMenuOpening` fire, and does `cancel()` stop the schedule dialog? | Yes | 5 |
-| 5 | Do `addComposeNotice` and an overlay inside the compose element render properly? | Yes, with a fallback that prepends the notice to the compose element | 4, 5 |
-| 6 | Does the block rule still match with `initiatorDomains: ["mail.google.com"]`? | Yes | 8 |
-| 7 | Is Gmail's Show original page laid out so that the header block ends at the first blank line after `Message-ID`? | Yes | 1 |
-| 8 | Does every `input[name="composeid"]` on the page belong to a compose window InboxSDK reports? | Yes | 7 |
-| 9 | Is `rm` filled when InboxSDK announces a reply, or a moment later? | Either. `originalRecipients` waits up to two seconds for it | 5 |
-| 10 | Does the service worker download attachments with only `mail-attachment.googleusercontent.com` as the extra host permission? | Yes | 8 |
+| 1 | After the quote is expanded in a reply, is it in the body only, or in the body and `uet`? | Body only. Gmail empties `uet` on expanding, so `uet` is appended whenever it is not empty | 2 |
+| 2 | What does a picture inside quoted text look like, and can the content script download it? | `<img src="https://mail.google.com/mail/u/0/?…&view=fimg…" alt="image.png" data-surl="cid:ii_…">`, in `uet` while collapsed and in the body once expanded. The content script downloaded it (200, `image/png`). Signature pictures are public `ci3.googleusercontent.com/mail-sig/…` addresses and stay as they are | 3 |
+| 3 | What does an attachment chip look like while it uploads? | Three states before the download link exists: an uploading chip with `role="progressbar"` and no `attach` input; a "Saving" chip, also with a progress bar; then for about 1.5 seconds a chip with the `attach` input and no link. Both rules in `scanAttachments` are needed | 2 |
+| 4 | Does InboxSDK's `scheduleSendMenuOpening` fire, and does `cancel()` stop the schedule dialog? | Yes to both | 5 |
+| 5 | Do `addComposeNotice` and an overlay inside the compose element render properly? | The notice appears under the Subject row. The overlay covered the whole compose window. The compose element's position is `static`, so `ehlo-overlay-host` is needed. Not yet seen in an inline reply: checklist item 22 | 4, 5 |
+| 6 | Does the block rule still match with `initiatorDomains: ["mail.google.com"]`? | Yes, 7 to 19 matches per five minutes | 8 |
+| 7 | How is Gmail's Show original page laid out? | A summary table, then one `<pre class="raw_message_text" id="raw_message_text">` holding the raw message. The table puts the To row and the rows after it on a single line, so the reader looks only inside the `pre` | 1 |
+| 8 | Does every `input[name="composeid"]` on the page belong to a compose window InboxSDK reports? | Yes, in a compose window and in an inline reply | 7 |
+| 9 | Is `rm` filled when InboxSDK announces a reply? | Yes, at once. The two-second wait in `originalRecipients` is a safeguard | 5 |
+| 10 | Does the service worker download attachments with only `mail-attachment.googleusercontent.com` as the extra host permission? | Yes, a 13.7 MB file in full | 8 |
 
 ## Review Focus
 
@@ -89,7 +89,7 @@ docs/manual-test.md, docs/setup.md, docs/release.md
 
 Tests sit beside the file they test as `<name>.test.ts`. A test that needs a DOM starts with `// @vitest-environment jsdom`.
 
-Every code block in this plan was extracted into a scratch copy of the repository on 2026-12-12 and run there: `npm run check` passed with 310 tests, and `npm run build` and `npm run package` produced the nine files named in Task 8. What has not been run is anything against live Gmail.
+Every code block in this plan was extracted into a scratch copy of the repository on 2026-12-12 and run there: `npm run check` passed, and `npm run build` and `npm run package` produced the nine files named in Task 8. Tasks 1, 2 and 5 were then revised for what spike 0.0.8 showed, and those revisions have not had that run. Nothing has been run against live Gmail.
 
 ---
 
@@ -248,8 +248,7 @@ import {
 } from './original-message';
 
 const PAGE = `<html><body>
-<table><tr><th>Message ID</th><td>&lt;orig@mail.example&gt;</td></tr>
-<tr><th>To:</th><td>Me Work &lt;me@example.com&gt;</td></tr></table>
+<table><tr><th>Message ID</th><td>&lt;orig@mail.example&gt;</td></tr><tr><th>To:</th><td class="toRecipientsSelector">Me Work &lt;me@example.com&gt;</td></tr><tr><th>Subject:</th><td>Ask summary-decoy@example.com</td></tr></table>
 <pre class="raw_message_text" id="raw_message_text">Delivered-To: me@gmail.com
 Received: by 2002:a05 with SMTP id x1;
         Fri, 11 Dec 2026 10:00:00 -0800 (PST)
@@ -288,6 +287,16 @@ describe('parseOriginalMessage', () => {
     const parsed = parseOriginalMessage(PAGE);
     expect(parsed.recipients).not.toContain('decoy@example.com');
     expect(parsed.reply?.references).not.toContain('decoy');
+  });
+
+  it("ignores the page's summary table, whose To row shares a line with the subject", () => {
+    expect(parseOriginalMessage(PAGE).recipients).not.toContain('summary-decoy@example.com');
+  });
+
+  it('reads a message whose first header is To', () => {
+    const page =
+      '<pre id="raw_message_text">To: me@example.com\nMessage-ID: &lt;a@b.example&gt;\n\nBody</pre>';
+    expect(parseOriginalMessage(page).recipients).toEqual(['me@example.com']);
   });
 
   it('does not treat Reply-To or Delivered-To as To', () => {
@@ -481,15 +490,19 @@ function decodeEntities(text: string): string {
   return text.replace(/&(?:lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity] ?? entity);
 }
 
-function throughEndOfHeaders(text: string): string {
-  const start = text.search(/(?:^|>)Message-ID:/im);
-  if (start === -1) return text;
-  const length = text.slice(start).search(/\r?\n\r?\n/);
-  return length === -1 ? text : text.slice(0, start + length);
+function headerBlock(page: string): string {
+  const rawMessageStart = /<pre[^>]*>/i.exec(page);
+  const source = decodeEntities(
+    rawMessageStart ? page.slice(rawMessageStart.index + rawMessageStart[0].length) : page,
+  );
+  const start = source.search(/^Message-ID:/im);
+  if (start === -1) return '';
+  const length = source.slice(start).search(/\r?\n\r?\n/);
+  return length === -1 ? source : source.slice(0, start + length);
 }
 
 function headerValues(headers: string, name: string): string[] {
-  const pattern = new RegExp(`(?:^|>)${name}:[ \\t]*(.+)$`, 'gim');
+  const pattern = new RegExp(`^${name}:[ \\t]*(.+)$`, 'gim');
   return [...headers.matchAll(pattern)].map((match) => match[1] ?? '');
 }
 
@@ -502,7 +515,7 @@ function firstMessageIds(headers: string, name: string): string[] {
 }
 
 export function parseOriginalMessage(page: string): OriginalMessage {
-  const headers = throughEndOfHeaders(decodeEntities(page)).replace(/\r?\n[ \t]+/g, ' ');
+  const headers = headerBlock(page).replace(/\r?\n[ \t]+/g, ' ');
   const addresses = [...headerValues(headers, 'To'), ...headerValues(headers, 'Cc')].flatMap(
     (value) => value.match(ADDRESS) ?? [],
   );
@@ -554,13 +567,9 @@ export function createOriginalMessageLoader(
 - [ ] **Step 5: Run the tests to verify they pass**
 
 Run: `npx vitest run src/gmail`
-Expected: PASS, 22 tests in 3 files.
+Expected: PASS, 24 tests in 3 files.
 
-- [ ] **Step 6: Check the page layout against spike 0.0.8 (open fact 7)**
-
-In the spike report for a reply, `replyTarget.sources[0]` now carries `preTags`, `messageIdOffset`, `firstPreOffset`, `toLines` and `ccLines`. Confirm that `messageIdOffset` is greater than `firstPreOffset` and that `toLines` lists the real recipients. If the page is laid out differently, add a test to `original-message.test.ts` with a fixture shaped like the observed page, make it pass, and record the ruling.
-
-- [ ] **Step 7: Format, check and commit**
+- [ ] **Step 6: Format, check and commit**
 
 ```bash
 npm run format
@@ -589,7 +598,7 @@ cannot change the From address or the threading."
 - Produces:
   - `draftIdOf(root: ParentNode): string | null`
   - `repliedMessageIdOf(root: ParentNode): string | null`
-  - `quotedHtmlOf(root: ParentNode, body: Element): string`
+  - `quotedHtmlOf(root: ParentNode): string`
   - `interface AttachmentScan { attachments: AttachmentRef[]; pendingUploads: number }`
   - `scanAttachments(root: ParentNode): AttachmentScan`
   - `unfinishedRecipientText(root: ParentNode): string | null`
@@ -618,7 +627,9 @@ const UPLOADED_CHIP = `<div class="dL" tabindex="-1"><input name="attach" type="
 
 const FORWARDED_CHIP = `<div class="dL" tabindex="-1"><input name="attach" type="hidden" value="#msg-a:r706_#msg-a:r706_0.2_-1" checked=""><a class="dO" href="https://mail.google.com/mail/u/0/?ui=2&amp;ik=abc123&amp;attid=0.2&amp;permmsgid=msg-f:1883&amp;th=1a24&amp;view=att&amp;disp=safe&amp;realattid=f_2&amp;zw" target="_blank"><div class="vI">Minutes.pdf</div> <div class="vJ">(185K)</div></a> <div role="button" aria-label="Remove attachment" class="vq" tabindex="-1"></div></div>`;
 
-const UPLOADING_CHIP = `<div class="dL" tabindex="-1"><input name="attach" type="hidden" value="pending"><div class="vI">Big.zip</div></div>`;
+const UPLOADING_CHIP = `<div class="dL" tabindex="-1" aria-label="Uploading attachment: Big.pdf. Press delete to cancel"><table cellpadding="0" class="cf ec"><tbody><tr><td class="vW"><span class="dT"><div class="vI">Big.pdf</div> <div class="vJ">(13,431K)</div></span> </td><td class="vW"><div><div><div class="dQ"><div role="progressbar" aria-label="Uploading Big.pdf ..." aria-valuemin="0" aria-valuemax="100" aria-valuenow="19" class="dR" style="width: 19%;"></div></div></div></div></td></tr></tbody></table></div>`;
+
+const SAVED_CHIP_WITHOUT_LINK = `<div class="dL" tabindex="-1" aria-label="Attachment: Big.pdf. Press enter to view the attachment and delete to remove it"><input name="attach" type="hidden" value="#msg-a:r423_#msg-a:r423_null_-1" checked=""><div class="vI">Big.pdf</div> <div class="vJ">(13,431K)</div> <div role="button" aria-label="Remove attachment" class="vq" tabindex="-1" data-tooltip="Remove attachment"></div></div>`;
 
 function compose(html: string): HTMLElement {
   const root = document.createElement('div');
@@ -663,18 +674,12 @@ describe('quotedHtmlOf', () => {
   const QUOTE = '<div class="gmail_quote"><blockquote>Earlier</blockquote></div>';
 
   it('returns the collapsed quote', () => {
-    const root = compose(`${field('uet', QUOTE)}<div class="body"><div>Hi</div></div>`);
-    expect(quotedHtmlOf(root, root.querySelector('.body') as Element)).toBe(QUOTE);
+    expect(quotedHtmlOf(compose(field('uet', QUOTE)))).toBe(QUOTE);
   });
 
-  it('is empty when there is no quote', () => {
-    const root = compose(`${field('uet', '')}<div class="body"><div>Hi</div></div>`);
-    expect(quotedHtmlOf(root, root.querySelector('.body') as Element)).toBe('');
-  });
-
-  it('is empty when the body already holds the quote, so it is not sent twice', () => {
-    const root = compose(`${field('uet', QUOTE)}<div class="body"><div>Hi</div>${QUOTE}</div>`);
-    expect(quotedHtmlOf(root, root.querySelector('.body') as Element)).toBe('');
+  it('is empty when there is no quote, or once Gmail has moved it into the body', () => {
+    expect(quotedHtmlOf(compose(field('uet', '')))).toBe('');
+    expect(quotedHtmlOf(compose(''))).toBe('');
   });
 });
 
@@ -695,14 +700,15 @@ describe('scanAttachments', () => {
     });
   });
 
-  it('counts a chip with no download link as still uploading', () => {
+  it('counts a chip that is still uploading', () => {
     const scan = scanAttachments(compose(UPLOADED_CHIP + UPLOADING_CHIP));
     expect(scan.attachments).toHaveLength(1);
     expect(scan.pendingUploads).toBe(1);
   });
 
-  it('counts a progress bar as still uploading', () => {
-    const scan = scanAttachments(compose('<div><div role="progressbar"></div></div>'));
+  it('counts a saved chip whose download link has not appeared yet', () => {
+    const scan = scanAttachments(compose(SAVED_CHIP_WITHOUT_LINK));
+    expect(scan.attachments).toEqual([]);
     expect(scan.pendingUploads).toBe(1);
   });
 
@@ -792,8 +798,8 @@ export function repliedMessageIdOf(root: ParentNode): string | null {
   return withoutHash(fieldValue(root, 'rm'));
 }
 
-export function quotedHtmlOf(root: ParentNode, body: Element): string {
-  return body.querySelector('.gmail_quote') ? '' : fieldValue(root, 'uet');
+export function quotedHtmlOf(root: ParentNode): string {
+  return fieldValue(root, 'uet');
 }
 
 export function scanAttachments(root: ParentNode): AttachmentScan {
@@ -829,14 +835,9 @@ export function toContacts(contacts: GmailContact[]): Contact[] {
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run src/gmail/compose-fields.test.ts`
-Expected: PASS, 16 tests.
+Expected: PASS, 15 tests.
 
-- [ ] **Step 5: Check the two assumptions against spike 0.0.8 (open facts 1 and 3)**
-
-- Fact 1: in the report taken after expanding the quote, compare `collapsedQuote.length` with `quoteState.bodyHasGmailQuote`. Either answer is handled. If `collapsedQuote.length` is 0 after expanding, note in the ledger that the `gmail_quote` check is a safeguard that never fires in practice.
-- Fact 3: in the upload report, the `eventLog` holds `added` entries and `attachment snapshot` entries taken 0.3, 1.5 and 4 seconds after the file was chosen. Confirm that during the upload either `attachInputs` exceeds `downloadLinks` or `progressBars` is above 0. If neither holds, the uploading chip has a shape this code does not see: add a test with the chip markup from the first `added` entry, extend `scanAttachments` to count it, and record the ruling. Do not go on to Task 5 with an upload that reads as finished.
-
-- [ ] **Step 6: Format, check and commit**
+- [ ] **Step 5: Format, check and commit**
 
 ```bash
 npm run format
@@ -921,7 +922,7 @@ describe('image reader', () => {
 
   it('leaves pictures hosted elsewhere alone', async () => {
     const { reader, fetchBytes } = setup();
-    const html = '<p>a &amp; b<img src="https://example.org/logo.png"></p>';
+    const html = '<p>a &amp; b<img src="https://ci3.googleusercontent.com/mail-sig/AIorK4x"></p>';
     expect(await reader.inline(html)).toBe(html);
     expect(fetchBytes).not.toHaveBeenCalled();
     expect(reader.images()).toEqual([]);
@@ -1091,15 +1092,7 @@ export function createImageReader(
 Run: `npx vitest run src/gmail/inline-images.test.ts`
 Expected: PASS, 11 tests.
 
-- [ ] **Step 5: Check the assumption against spike 0.0.8 (open fact 2)**
-
-In the two reply reports, `bodyImageTags` and `quotedImages.tags` show the real `img` markup, and `inlineImages` and `quotedImages.probes` show whether the content script could download each picture. Three outcomes:
-
-- The sources are `blob:` or `mail.google.com` addresses and `fromPage.status` is 200 with an image content type: nothing to change.
-- A source is `cid:…` with no downloadable address: such a picture cannot be attached. Add a test that a `cid:` source left in the HTML without a matching attachment fails the read with `DraftReadError('an inline image in the quoted text')`, implement it, and record the ruling.
-- `fromPage` fails but `fromBackground` succeeds: the download has to move to the service worker. Stop and report, because that changes `SendPayload`.
-
-- [ ] **Step 6: Format, check and commit**
+- [ ] **Step 5: Format, check and commit**
 
 ```bash
 npm run format
@@ -1652,6 +1645,7 @@ Facts this task relies on, from reading InboxSDK 2.2.37:
 - `ComposeView.send()` clicks Gmail's Send button on the next tick, which raises `presending` again. `sendWithGmail` therefore lets one `presending` pass.
 - `ComposeView.discard()` clicks Gmail's discard button. The spike saw the draft deleted and the window closed.
 - `addComposeNotice()` returns `{ el, destroy }`. If InboxSDK cannot find Gmail's notice area it logs and leaves `el` out of the page, so the handle checks `el.isConnected`.
+- A Show original page with no `Message-ID` is a page ehlo did not understand, not a message without recipients. `originalRecipients` rejects in that case, so the send flow asks the user to check From instead of trusting an empty list.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1820,8 +1814,8 @@ describe('reading a draft', () => {
     expect((await build({ uet: QUOTE }).handle.readDraft()).quotedHtml).toBe(QUOTE);
   });
 
-  it('does not carry the quote twice once it is expanded into the body', async () => {
-    const draft = await build({ uet: QUOTE, body: `<div>Hi</div>${QUOTE}` }).handle.readDraft();
+  it('reads an expanded quote as part of the body', async () => {
+    const draft = await build({ uet: '', body: `<div>Hi</div>${QUOTE}` }).handle.readDraft();
     expect(draft.bodyHtml).toBe(`<div>Hi</div>${QUOTE}`);
     expect(draft.quotedHtml).toBe('');
   });
@@ -1912,6 +1906,12 @@ describe('the original message', () => {
     const failure = failureOf(build({ reply: true }).handle.originalRecipients());
     await vi.advanceTimersByTimeAsync(2000);
     expect((await failure).part).toBe('the original message');
+  });
+
+  it('does not guess the recipients when the original could not be understood', async () => {
+    const built = build({ reply: true, rm: '#msg-f:1' });
+    built.loadOriginal.mockResolvedValue({ recipients: [], reply: null });
+    expect((await failureOf(built.handle.originalRecipients())).part).toBe('the original message');
   });
 
   it('returns the threading headers', async () => {
@@ -2156,7 +2156,7 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
     }));
     const subject = reading('the subject', () => view.getSubject());
     const bodyAsShown = body.innerHTML;
-    const quoteAsStored = quotedHtmlOf(root, body);
+    const quoteAsStored = quotedHtmlOf(root);
     const { attachments, pendingUploads } = scanAttachments(root);
     const draftId = draftIdOf(root);
 
@@ -2198,6 +2198,7 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
         ORIGINAL_MESSAGE_TIMEOUT_MS,
         part,
       );
+      if (original.reply === null) throw new DraftReadError(part);
       return original.recipients;
     },
 
@@ -2279,15 +2280,9 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run src/gmail/compose-handle.test.ts`
-Expected: PASS, 29 tests.
+Expected: PASS, 30 tests.
 
-- [ ] **Step 5: Check the assumptions against spike 0.0.8 (open facts 4, 5 and 9)**
-
-- Fact 4: with "Block schedule: on", choosing Schedule send must not open the date picker, and the report's `sendEvents` must hold `scheduleSendMenuOpening (cancel called)` followed by `scheduleSendMenuOpenCanceled`. If the event never appears, InboxSDK's hook does not work in this Gmail. Then add `src/gmail/schedule-guard.ts`: a capture-phase listener on the compose element for `mousedown`, `mouseup`, `click` and `keydown` (Enter, Space, ArrowDown) on the element matching `[role="button"][aria-haspopup="true"]` whose previous sibling is a `[role="button"]`, raising the same `schedule` request, with jsdom tests for a click, a key press, and a click elsewhere. Wire it in `onSendRequested` in place of `onScheduleMenuOpening`, and record the ruling.
-- Fact 5: "Add notice" must show a pink bar inside the compose window and inside an inline reply, and the event log must say `addComposeNotice connected=true`. "Overlay 5s" must cover the whole compose window. If the overlay log shows a compose element whose `position` is `static` and the overlay did not cover it, the `ehlo-overlay-host` class is doing its job only if the screenshot shows cover; otherwise record what was seen and stop for a decision on where the overlay should attach.
-- Fact 9: `sendEvents` begins with `at open: … rm="…"` and `1s after open: …`. If `rm` is empty at open and filled a second later, the two-second wait in `repliedMessageId` is what makes replies work; note it. If `rm` is still empty after a second on a reply, lengthen `REPLY_TARGET_CHECKS` to cover the delay seen and add that to the ledger.
-
-- [ ] **Step 6: Format, check and commit**
+- [ ] **Step 5: Format, check and commit**
 
 ```bash
 npm run format
@@ -2928,11 +2923,7 @@ export function createLeaveGuard(target: EventTarget): LeaveGuard {
 Run: `npx vitest run src/gmail/compose-watch.test.ts src/gmail/page-banner.test.ts src/gmail/leave-guard.test.ts`
 Expected: PASS, 16 tests in 3 files.
 
-- [ ] **Step 5: Check the assumption against spike 0.0.8 (open fact 8)**
-
-Every spike report carries `composeForms`. With one compose window and one inline reply open, `composeIdInputsOnPage` must equal `composeViewsTracked`. If Gmail keeps extra `composeid` inputs that InboxSDK never reports, compare with `visibleOnes`: if that matches `composeViewsTracked`, change `unclaimedComposeForms` to take an `isVisible(input: Element): boolean` argument, count only visible forms, add a test with a hidden form, pass `(input) => (input.parentElement?.getClientRects().length ?? 0) > 0` from the content script in Task 8, and record the ruling. If neither matches, stop and report: the watch would warn every user.
-
-- [ ] **Step 6: Format, check and commit**
+- [ ] **Step 5: Format, check and commit**
 
 ```bash
 npm run format
@@ -3185,7 +3176,7 @@ Notes for the implementer:
 ]
 ```
 
-Open fact 6: in any spike 0.0.8 report, `blockedInboxSdkRequests.matchesForThisTabInLastFiveMinutes` must be above 0 shortly after Gmail loads. If it is 0, the rule with `initiatorDomains` does not match InboxSDK's requests: remove the `initiatorDomains` line here, which is the form the first round proved, and record the ruling.
+Spike 0.0.8 ran this exact rule: it matched InboxSDK's requests 7 to 19 times per five minutes while InboxSDK kept working.
 
 `manifest.json`:
 
@@ -3391,10 +3382,12 @@ Tick each line only when you saw the expected result yourself.
 21. **Send from Gmail instead.** Trigger 11, then press "Send from Gmail address instead".
     Expected: Gmail sends it. Then, in a new message with the custom address, Send goes
     through ehlo again.
-22. **From row placement.** Look at the From row in a compose window and in an inline reply.
-    Expected: aligned with Gmail's own recipient rows. If it sits low in the inline reply,
-    adjust `.ehlo-from` in `src/gmail/content.css` in DevTools until it lines up, copy the
-    rule back into the file, and rebuild.
+22. **Inline reply.** In an inline reply, look at the From row, then trigger 12 to see an
+    error, then send to see the countdown.
+    Expected: the From row is aligned with Gmail's own recipient rows, the error appears
+    inside the reply box, and the countdown covers the reply box and nothing else. If the
+    From row sits low, adjust `.ehlo-from` in `src/gmail/content.css` in DevTools until it
+    lines up, copy the rule back into the file, and rebuild.
 23. **Second Gmail account.** In a second signed-in account with no addresses configured, open
     a compose window.
     Expected: no From row, and sending works as plain Gmail. Add an address for that account
