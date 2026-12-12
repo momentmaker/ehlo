@@ -1,13 +1,21 @@
 import { buildTestMessage } from '../message/test-message';
-import { createResendProvider } from '../providers/resend';
+import { PROVIDERS, providerLabel } from '../providers/registry';
 import { describeFailure } from '../send/failure-text';
 import { chromeLocalArea } from '../settings/chrome-area';
-import { createIdentity, markDefault, validateIdentity } from '../settings/schema';
+import {
+  createConnection,
+  createIdentity,
+  markDefault,
+  maskKey,
+  pickColor,
+  sameAddress,
+  validateConnection,
+  validateIdentity,
+} from '../settings/schema';
 import { createStore } from '../settings/store';
 import type { Identity } from '../types';
 
 const store = createStore(chromeLocalArea);
-const provider = createResendProvider((input, init) => fetch(input, init));
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -27,35 +35,91 @@ function button(label: string, onClick: () => Promise<void>): HTMLButtonElement 
   return created;
 }
 
-async function renderKeyStatus(): Promise<void> {
-  const hasKey = (await store.getApiKey()) !== null;
-  element('key-status').textContent = hasKey ? 'A key is saved.' : 'No key saved yet.';
+function text(tag: string, content: string, className = ''): HTMLElement {
+  const created = document.createElement(tag);
+  created.textContent = content;
+  created.className = className;
+  return created;
 }
 
 async function sendTest(identity: Identity, status: HTMLElement): Promise<void> {
-  const apiKey = await store.getApiKey();
-  if (apiKey === null) {
-    status.textContent = 'Save a Resend API key first.';
+  const connections = await store.getConnections();
+  const connection = connections.find((candidate) => candidate.id === identity.connectionId);
+  if (!connection || connection.apiKey === '') {
+    status.textContent = 'This address has no API key. Add a connection and choose it.';
     return;
   }
   status.textContent = 'Sending…';
-  const result = await provider.send(buildTestMessage(identity), apiKey, crypto.randomUUID());
+  const provider = PROVIDERS[connection.provider].create((input, init) => fetch(input, init));
+  const result = await provider.send(
+    buildTestMessage(identity),
+    connection.apiKey,
+    crypto.randomUUID(),
+  );
   status.textContent = result.ok
     ? `Sent. Check ${identity.gmailAccount}.`
     : describeFailure(result, identity);
 }
 
+async function renderConnections(): Promise<void> {
+  const [connections, identities] = await Promise.all([
+    store.getConnections(),
+    store.getIdentities(),
+  ]);
+
+  const items = connections.map((connection) => {
+    const item = document.createElement('li');
+    const inUse = identities.some((identity) => identity.connectionId === connection.id);
+    item.append(
+      text(
+        'span',
+        `${connection.label} · ${providerLabel(connection.provider)} · key ${maskKey(connection.apiKey)}`,
+      ),
+      button('Remove', async () => {
+        if (inUse) {
+          element('connection-error').textContent =
+            'An address still sends through this connection. Remove or change that address first.';
+          return;
+        }
+        const current = await store.getConnections();
+        await store.saveConnections(current.filter((entry) => entry.id !== connection.id));
+        element('connection-error').textContent = '';
+        await renderConnections();
+      }),
+    );
+    return item;
+  });
+  element('connection-list').replaceChildren(...items);
+
+  const choices = connections.map((connection) => {
+    const option = document.createElement('option');
+    option.value = connection.id;
+    option.textContent = `${connection.label} (${maskKey(connection.apiKey)})`;
+    return option;
+  });
+  element('identity-connection').replaceChildren(...choices);
+}
+
 async function renderIdentities(): Promise<void> {
-  const identities = await store.getIdentities();
+  const [identities, connections] = await Promise.all([
+    store.getIdentities(),
+    store.getConnections(),
+  ]);
   const items = identities.map((identity) => {
     const item = document.createElement('li');
-    const summary = document.createElement('span');
+    const dot = text('span', '', 'dot');
+    dot.style.background = identity.color;
     const marker = identity.isDefault ? ' (default)' : '';
-    summary.textContent = `${identity.displayName} <${identity.address}> for ${identity.gmailAccount}${marker}`;
-    const status = document.createElement('span');
-    status.className = 'status';
+    const connection = connections.find((candidate) => candidate.id === identity.connectionId);
+    const through = connection ? ` · through ${connection.label}` : ' · no connection';
+    const summary = text(
+      'span',
+      `${identity.displayName} <${identity.address}> for ${identity.gmailAccount}${marker}${through}`,
+    );
+    const status = text('span', '', 'status');
 
     item.append(
+      dot,
       summary,
       button(identity.isDefault ? 'Unset default' : 'Make default', async () => {
         const current = await store.getIdentities();
@@ -67,6 +131,7 @@ async function renderIdentities(): Promise<void> {
         const current = await store.getIdentities();
         await store.saveIdentities(current.filter((entry) => entry.id !== identity.id));
         await renderIdentities();
+        await renderConnections();
       }),
       status,
     );
@@ -81,17 +146,17 @@ async function renderSettings(): Promise<void> {
   element<HTMLInputElement>('settings-blind-copy').checked = settings.blindCopy;
 }
 
-async function saveKey(): Promise<void> {
-  const value = trimmedValue('key-input');
-  if (value === '') return;
-  await store.saveApiKey(value);
-  element<HTMLInputElement>('key-input').value = '';
-  await renderKeyStatus();
-}
+async function addConnection(): Promise<void> {
+  const input = { label: trimmedValue('connection-label'), apiKey: trimmedValue('connection-key') };
+  const problem = validateConnection(input);
+  element('connection-error').textContent = problem ?? '';
+  if (problem !== null) return;
 
-async function removeKey(): Promise<void> {
-  await store.saveApiKey(null);
-  await renderKeyStatus();
+  const existing = await store.getConnections();
+  await store.saveConnections([...existing, createConnection(input, crypto.randomUUID())]);
+  element<HTMLFormElement>('connection-form').reset();
+  await renderConnections();
+  await renderIdentities();
 }
 
 async function addIdentity(): Promise<void> {
@@ -102,14 +167,25 @@ async function addIdentity(): Promise<void> {
     displayName: trimmedValue('identity-name'),
     replyTo: replyTo === '' ? null : replyTo,
   };
+  const connectionId = element<HTMLSelectElement>('identity-connection').value;
   const existing = await store.getIdentities();
-  const problem = validateIdentity(input, existing);
+  const problem =
+    validateIdentity(input, existing) ??
+    (connectionId === '' ? 'Add a connection first, then choose it under "Send through".' : null);
   element('identity-error').textContent = problem ?? '';
   if (problem !== null) return;
 
-  await store.saveIdentities([...existing, createIdentity(input, crypto.randomUUID())]);
+  const colorsInAccount = existing
+    .filter((identity) => sameAddress(identity.gmailAccount, input.gmailAccount))
+    .map((identity) => identity.color);
+  const created = createIdentity(input, crypto.randomUUID(), {
+    connectionId,
+    color: pickColor(colorsInAccount),
+  });
+  await store.saveIdentities([...existing, created]);
   element<HTMLFormElement>('identity-form').reset();
   await renderIdentities();
+  await renderConnections();
 }
 
 async function saveSettings(): Promise<void> {
@@ -128,9 +204,8 @@ function onSubmit(formId: string, handler: () => Promise<void>): void {
   });
 }
 
-onSubmit('key-form', saveKey);
+onSubmit('connection-form', addConnection);
 onSubmit('identity-form', addIdentity);
 onSubmit('settings-form', saveSettings);
-element('key-remove').addEventListener('click', () => void removeKey());
 
-void Promise.all([renderKeyStatus(), renderIdentities(), renderSettings()]);
+void Promise.all([renderConnections(), renderIdentities(), renderSettings()]);

@@ -1,15 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createStore } from '../settings/store';
-import { draftWith, GMAIL, WORK } from '../testing/fixtures';
+import { CONNECTION, draftWith, GMAIL, WORK } from '../testing/fixtures';
 import { memoryArea } from '../testing/memory-area';
-import type { SendPayload, SendResult } from '../types';
+import type { ComposeConfig, SendPayload, SendResult } from '../types';
 import { createRouter } from './router';
 
 const OTHER = { ...WORK, id: 'id-other', gmailAccount: 'other@gmail.com' };
 
 function setup() {
   const store = createStore(
-    memoryArea({ identities: [WORK, OTHER], resendApiKey: 're_secret_key' }),
+    memoryArea({
+      identities: [WORK, OTHER],
+      connections: [{ ...CONNECTION, apiKey: 're_secret_key' }],
+    }),
   );
   const send = vi.fn<(payload: SendPayload) => Promise<SendResult>>(async () => ({
     ok: true,
@@ -26,7 +29,6 @@ describe('router', () => {
     expect(config).toEqual({
       identities: [WORK],
       settings: { undoSeconds: 5, blindCopy: true },
-      hasApiKey: true,
     });
   });
 
@@ -73,5 +75,25 @@ describe('router', () => {
     expect(await route({ type: 'ehlo/recall-from', draftId: 'msg-a:r1' })).toBeNull();
     await route({ type: 'ehlo/remember-from', draftId: 'msg-a:r1', address: 'me@example.com' });
     expect(await route({ type: 'ehlo/recall-from', draftId: 'msg-a:r1' })).toBe('me@example.com');
+  });
+
+  it('marks an address whose connection has no key as not ready', async () => {
+    const { store, route } = setup();
+    await store.saveConnections([{ ...CONNECTION, apiKey: '' }]);
+    const config = (await route({
+      type: 'ehlo/get-compose-config',
+      gmailAccount: GMAIL,
+    })) as ComposeConfig;
+    expect(config.identities.map((identity) => identity.ready)).toEqual([false]);
+  });
+
+  it('marks an address whose connection is gone as not ready, with no provider name', async () => {
+    const { store, route } = setup();
+    await store.saveConnections([]);
+    const config = (await route({
+      type: 'ehlo/get-compose-config',
+      gmailAccount: GMAIL,
+    })) as ComposeConfig;
+    expect(config.identities[0]).toMatchObject({ ready: false, providerLabel: '' });
   });
 });

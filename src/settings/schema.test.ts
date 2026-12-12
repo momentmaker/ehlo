@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Identity } from '../types';
 import {
+  ADDRESS_COLORS,
+  createConnection,
   createIdentity,
   DEFAULT_SETTINGS,
   isValidAddress,
   markDefault,
+  maskKey,
   normalizeSettings,
+  pickColor,
   sameAddress,
+  validateConnection,
   validateIdentity,
 } from './schema';
 
@@ -18,7 +23,10 @@ const input = {
 };
 
 function identity(overrides: Partial<Identity> = {}): Identity {
-  return { ...createIdentity(input, 'id-1'), ...overrides };
+  return {
+    ...createIdentity(input, 'id-1', { connectionId: 'c1', color: ADDRESS_COLORS[0] as string }),
+    ...overrides,
+  };
 }
 
 describe('isValidAddress', () => {
@@ -131,5 +139,57 @@ describe('markDefault', () => {
   it('returns the list unchanged for an unknown id', () => {
     const list = [identity({ id: 'a' })];
     expect(markDefault(list, 'missing', true)).toEqual(list);
+  });
+});
+
+describe('createIdentity', () => {
+  it('carries the connection and the colour it was given', () => {
+    expect(createIdentity(input, 'id-9', { connectionId: 'c2', color: '#d93025' })).toEqual({
+      id: 'id-9',
+      ...input,
+      isDefault: false,
+      connectionId: 'c2',
+      color: '#d93025',
+    });
+  });
+});
+
+describe('pickColor', () => {
+  it('offers eight distinct colours', () => {
+    expect(new Set(ADDRESS_COLORS).size).toBe(8);
+  });
+
+  it('gives the first colour nobody uses', () => {
+    expect(pickColor([])).toBe(ADDRESS_COLORS[0]);
+    expect(pickColor([ADDRESS_COLORS[0] as string, ADDRESS_COLORS[2] as string])).toBe(
+      ADDRESS_COLORS[1],
+    );
+  });
+
+  it('starts over when every colour is used', () => {
+    expect(pickColor([...ADDRESS_COLORS])).toBe(ADDRESS_COLORS[0]);
+    expect(pickColor([...ADDRESS_COLORS, ADDRESS_COLORS[0] as string])).toBe(ADDRESS_COLORS[1]);
+  });
+});
+
+describe('connections', () => {
+  it('needs a key', () => {
+    expect(validateConnection({ label: 'Work', apiKey: '   ' })).toBe('Enter an API key.');
+    expect(validateConnection({ label: '', apiKey: 're_abc' })).toBeNull();
+  });
+
+  it('is created for Resend, trimmed, with a label that falls back to the provider', () => {
+    expect(createConnection({ label: '  ', apiKey: ' re_abc ' }, 'c1')).toEqual({
+      id: 'c1',
+      provider: 'resend',
+      label: 'Resend',
+      apiKey: 're_abc',
+    });
+    expect(createConnection({ label: ' Work ', apiKey: 're_abc' }, 'c2').label).toBe('Work');
+  });
+
+  it('shows only the end of a key', () => {
+    expect(maskKey('re_1234567890abcd')).toBe('…abcd');
+    expect(maskKey('abc')).toBe('…');
   });
 });

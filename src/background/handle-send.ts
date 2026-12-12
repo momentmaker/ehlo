@@ -7,28 +7,34 @@ import type {
   AttachmentRef,
   OutgoingAttachment,
   OutgoingMessage,
+  ProviderName,
   SendPayload,
   SendResult,
 } from '../types';
 
 export interface SendDeps {
   store: Store;
-  provider: Provider;
+  providerFor(name: ProviderName): Provider;
   fetchAttachment(ref: AttachmentRef): Promise<OutgoingAttachment>;
 }
 
 export async function handleSend(payload: SendPayload, deps: SendDeps): Promise<SendResult> {
-  const [identities, settings, apiKey] = await Promise.all([
+  const [identities, connections, settings] = await Promise.all([
     deps.store.getIdentities(),
+    deps.store.getConnections(),
     deps.store.getSettings(),
-    deps.store.getApiKey(),
   ]);
   const identity = identities.find(
     (candidate) =>
       candidate.id === payload.identityId &&
       sameAddress(candidate.gmailAccount, payload.gmailAccount),
   );
-  if (!identity || apiKey === null) return { ok: false, kind: 'not_configured', detail: '' };
+  const connection = identity
+    ? connections.find((candidate) => candidate.id === identity.connectionId)
+    : undefined;
+  if (!identity || !connection || connection.apiKey === '') {
+    return { ok: false, kind: 'not_configured', detail: '' };
+  }
 
   let attachments: OutgoingAttachment[];
   try {
@@ -59,7 +65,9 @@ export async function handleSend(payload: SendPayload, deps: SendDeps): Promise<
     throw error;
   }
 
-  const result = await deps.provider.send(message, apiKey, payload.idempotencyKey);
+  const result = await deps
+    .providerFor(connection.provider)
+    .send(message, connection.apiKey, payload.idempotencyKey);
   if (result.ok && payload.draft.draftId !== null) {
     await deps.store.recordSentDraft(payload.draft.draftId);
   }

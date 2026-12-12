@@ -1,5 +1,5 @@
 import '@inboxsdk/core/background.js';
-import { createResendProvider } from '../providers/resend';
+import { PROVIDERS } from '../providers/registry';
 import { chromeLocalArea } from '../settings/chrome-area';
 import { createStore } from '../settings/store';
 import { createAttachmentFetcher } from './attachments';
@@ -10,11 +10,16 @@ import { readIk } from './read-ik';
 import { createRouter } from './router';
 
 const store = createStore(chromeLocalArea);
-const provider = createResendProvider((input, init) => fetch(input, init));
-const fetchAttachment = createAttachmentFetcher((input, init) => fetch(input, init));
+const fetchFromWorker: typeof fetch = (input, init) => fetch(input, init);
+const fetchAttachment = createAttachmentFetcher(fetchFromWorker);
 const route = createRouter({
   store,
-  send: (payload) => handleSend(payload, { store, provider, fetchAttachment }),
+  send: (payload) =>
+    handleSend(payload, {
+      store,
+      providerFor: (name) => PROVIDERS[name].create(fetchFromWorker),
+      fetchAttachment,
+    }),
   readIk,
 });
 

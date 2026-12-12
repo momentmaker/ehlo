@@ -50,7 +50,7 @@ describe('describeFailure', () => {
 
   it('explains missing configuration', () => {
     expect(text('not_configured')).toBe(
-      "This address or the Resend key is no longer set up in ehlo's options.",
+      "This address or its key is no longer set up in ehlo's options.",
     );
   });
 });

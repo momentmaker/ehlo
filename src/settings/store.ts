@@ -1,5 +1,5 @@
-import type { Identity, Settings } from '../types';
-import { normalizeSettings } from './schema';
+import type { Connection, Identity, Settings } from '../types';
+import { LEGACY_CONNECTION_ID, normalizeSettings, pickColor, sameAddress } from './schema';
 
 export interface KeyValueArea {
   get(keys: string[]): Promise<Record<string, unknown>>;
@@ -16,6 +16,48 @@ export function createStore(area: KeyValueArea) {
     return (await area.get([key]))[key];
   }
 
+  let conversion: Promise<void> | null = null;
+
+  async function convertLegacyData(): Promise<void> {
+    const stored = await area.get(['resendApiKey', 'connections', 'identities']);
+    const legacyKey = typeof stored.resendApiKey === 'string' ? stored.resendApiKey : '';
+    const connections = Array.isArray(stored.connections)
+      ? (stored.connections as Connection[])
+      : [];
+    const identities = Array.isArray(stored.identities)
+      ? (stored.identities as (Omit<Identity, 'connectionId' | 'color'> & Partial<Identity>)[])
+      : [];
+    const incomplete = identities.some(
+      (identity) => identity.connectionId === undefined || identity.color === undefined,
+    );
+    if (legacyKey === '' && !incomplete) return;
+
+    const converted: Connection[] =
+      legacyKey !== '' && connections.length === 0
+        ? [{ id: LEGACY_CONNECTION_ID, provider: 'resend', label: 'Resend', apiKey: legacyKey }]
+        : connections;
+    const fallbackConnection = converted[0]?.id ?? '';
+
+    const completed: Identity[] = [];
+    for (const identity of identities) {
+      const usedInAccount = completed
+        .filter((other) => sameAddress(other.gmailAccount, identity.gmailAccount))
+        .map((other) => other.color);
+      completed.push({
+        ...identity,
+        connectionId: identity.connectionId ?? fallbackConnection,
+        color: identity.color ?? pickColor(usedInAccount),
+      });
+    }
+
+    await area.set({ connections: converted, identities: completed, resendApiKey: '' });
+  }
+
+  function converted(): Promise<void> {
+    conversion ??= convertLegacyData();
+    return conversion;
+  }
+
   async function sentDraftIds(): Promise<string[]> {
     const stored = await read('sentDraftIds');
     return Array.isArray(stored) ? (stored as string[]) : [];
@@ -28,6 +70,7 @@ export function createStore(area: KeyValueArea) {
 
   return {
     async getIdentities(): Promise<Identity[]> {
+      await converted();
       const stored = await read('identities');
       return Array.isArray(stored) ? (stored as Identity[]) : [];
     },
@@ -44,13 +87,14 @@ export function createStore(area: KeyValueArea) {
       return area.set({ settings: normalizeSettings(settings) });
     },
 
-    async getApiKey(): Promise<string | null> {
-      const stored = await read('resendApiKey');
-      return typeof stored === 'string' && stored !== '' ? stored : null;
+    async getConnections(): Promise<Connection[]> {
+      await converted();
+      const stored = await read('connections');
+      return Array.isArray(stored) ? (stored as Connection[]) : [];
     },
 
-    saveApiKey(apiKey: string | null): Promise<void> {
-      return area.set({ resendApiKey: apiKey ?? '' });
+    saveConnections(connections: Connection[]): Promise<void> {
+      return area.set({ connections });
     },
 
     async wasDraftSent(draftId: string): Promise<boolean> {

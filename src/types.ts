@@ -1,3 +1,12 @@
+export type ProviderName = 'resend';
+
+export interface Connection {
+  id: string;
+  provider: ProviderName;
+  label: string;
+  apiKey: string;
+}
+
 export interface Identity {
   id: string;
   gmailAccount: string;
@@ -5,6 +14,18 @@ export interface Identity {
   displayName: string;
   replyTo: string | null;
   isDefault: boolean;
+  connectionId: string;
+  color: string;
+}
+
+export interface ComposeIdentity extends Identity {
+  providerLabel: string;
+  ready: boolean;
+}
+
+export interface GmailAlias {
+  address: string;
+  name: string;
 }
 
 export interface Settings {
@@ -97,7 +118,6 @@ export interface SendPayload {
 }
 
 export interface ComposeConfig {
-  identities: Identity[];
+  identities: ComposeIdentity[];
   settings: Settings;
-  hasApiKey: boolean;
 }

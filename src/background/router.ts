@@ -1,3 +1,4 @@
+import { providerLabel } from '../providers/registry';
 import { sameAddress } from '../settings/schema';
 import type { Store } from '../settings/store';
 import type { ComposeConfig, SendPayload, SendResult } from '../types';
@@ -21,17 +22,25 @@ export function createRouter(
   return async (request, context = NO_TAB) => {
     switch (request.type) {
       case 'ehlo/get-compose-config': {
-        const [identities, settings, apiKey] = await Promise.all([
+        const [identities, connections, settings] = await Promise.all([
           deps.store.getIdentities(),
+          deps.store.getConnections(),
           deps.store.getSettings(),
-          deps.store.getApiKey(),
         ]);
         const config: ComposeConfig = {
-          identities: identities.filter((identity) =>
-            sameAddress(identity.gmailAccount, request.gmailAccount),
-          ),
+          identities: identities
+            .filter((identity) => sameAddress(identity.gmailAccount, request.gmailAccount))
+            .map((identity) => {
+              const connection = connections.find(
+                (candidate) => candidate.id === identity.connectionId,
+              );
+              return {
+                ...identity,
+                providerLabel: connection ? providerLabel(connection.provider) : '',
+                ready: connection !== undefined && connection.apiKey !== '',
+              };
+            }),
           settings,
-          hasApiKey: apiKey !== null,
         };
         return config;
       }

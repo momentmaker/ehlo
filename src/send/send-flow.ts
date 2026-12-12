@@ -59,7 +59,6 @@ interface UncertainAttempt {
 const NO_IDENTITIES: ComposeConfig = {
   identities: [],
   settings: { undoSeconds: 0, blindCopy: false },
-  hasApiKey: false,
 };
 
 function fingerprintOf(draft: Draft, identityId: string, reply: ReplyContext | null): string {
@@ -269,7 +268,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     if (!isCurrent(mine)) return;
 
     const problem = validateDraft(draft, {
-      hasApiKey: config.hasApiKey,
+      hasApiKey: config.identities.some((current) => current.id === identity.id && current.ready),
       alreadySent,
       blindCopy: config.settings.blindCopy,
     });

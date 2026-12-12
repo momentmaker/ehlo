@@ -23,6 +23,6 @@ export function describeFailure(failure: SendFailure, identity: Identity): strin
     case 'invalid_draft':
       return `ehlo could not assemble this message, so nothing was sent. ${failure.detail}`;
     case 'not_configured':
-      return "This address or the Resend key is no longer set up in ehlo's options.";
+      return "This address or its key is no longer set up in ehlo's options.";
   }
 }

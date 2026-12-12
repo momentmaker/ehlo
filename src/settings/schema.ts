@@ -1,7 +1,46 @@
-import type { Identity, Settings } from '../types';
+import type { Connection, Identity, Settings } from '../types';
 
 export const DEFAULT_SETTINGS: Settings = { undoSeconds: 5, blindCopy: true };
 export const MAX_UNDO_SECONDS = 30;
+
+export const ADDRESS_COLORS = [
+  '#1a73e8',
+  '#d93025',
+  '#188038',
+  '#e37400',
+  '#9334e6',
+  '#12b5cb',
+  '#e52592',
+  '#795548',
+] as const;
+export const LEGACY_CONNECTION_ID = 'legacy';
+
+export interface ConnectionInput {
+  label: string;
+  apiKey: string;
+}
+
+export function pickColor(used: string[]): string {
+  const free = ADDRESS_COLORS.find((color) => !used.includes(color));
+  return free ?? (ADDRESS_COLORS[used.length % ADDRESS_COLORS.length] as string);
+}
+
+export function validateConnection(input: ConnectionInput): string | null {
+  return input.apiKey.trim() === '' ? 'Enter an API key.' : null;
+}
+
+export function createConnection(input: ConnectionInput, id: string): Connection {
+  return {
+    id,
+    provider: 'resend',
+    label: input.label.trim() || 'Resend',
+    apiKey: input.apiKey.trim(),
+  };
+}
+
+export function maskKey(apiKey: string): string {
+  return apiKey.length > 4 ? `…${apiKey.slice(-4)}` : '…';
+}
 
 const ADDRESS_PATTERN = /^[^\s@<>",;:()[\]\\]+@[^\s@<>",;:()[\]\\]+\.[^\s@<>",;:()[\]\\.]+$/;
 
@@ -57,8 +96,12 @@ export function validateIdentity(input: IdentityInput, existing: Identity[]): st
   return null;
 }
 
-export function createIdentity(input: IdentityInput, id: string): Identity {
-  return { id, ...input, isDefault: false };
+export function createIdentity(
+  input: IdentityInput,
+  id: string,
+  link: { connectionId: string; color: string },
+): Identity {
+  return { id, ...input, isDefault: false, ...link };
 }
 
 export function markDefault(identities: Identity[], id: string, isDefault: boolean): Identity[] {

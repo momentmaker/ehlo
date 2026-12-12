@@ -20,7 +20,7 @@ export function validateDraft(draft: Draft, context: DraftContext): DraftProblem
   if (!context.hasApiKey) {
     return {
       kind: 'no_api_key',
-      message: "Add your Resend API key in ehlo's options before sending.",
+      message: "This address has no API key in ehlo's options yet. Add one before sending.",
     };
   }
   if (draft.to.length === 0) {

@@ -402,7 +402,7 @@ Requests to Resend and attachment downloads each have a two-minute time limit.
 | `too_large` | "Attachments total more than 25 MB, so nothing was sent." |
 | `attachment_read` | "ehlo could not download an attachment from Gmail, so nothing was sent." followed by which file and why, with "Send from Gmail address instead" |
 | `invalid_draft` | "ehlo could not assemble this message, so nothing was sent." followed by the detail |
-| `not_configured` | "This address or the Resend key is no longer set up in ehlo's options." |
+| `not_configured` | "This address or its key is no longer set up in ehlo's options." |
 
 ## 8. Privacy
 

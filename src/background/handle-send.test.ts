@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MAX_ATTACHMENT_BYTES } from '../message/size';
 import type { Provider } from '../providers/provider';
 import { createStore } from '../settings/store';
-import { draftWith, GMAIL, WORK } from '../testing/fixtures';
+import { CONNECTION, draftWith, GMAIL, WORK } from '../testing/fixtures';
 import { memoryArea } from '../testing/memory-area';
 import type { AttachmentRef, Draft, OutgoingAttachment, SendPayload } from '../types';
 import { handleSend } from './handle-send';
@@ -13,11 +13,12 @@ function setup() {
   const store = createStore(
     memoryArea({
       identities: [WORK],
-      resendApiKey: 're_key',
+      connections: [CONNECTION],
       settings: { undoSeconds: 5, blindCopy: true },
     }),
   );
   const send = vi.fn<Provider['send']>(async () => ({ ok: true, providerId: 're_1' }));
+  const providerFor = vi.fn(() => ({ send }));
   const fetchAttachment = vi.fn<(ref: AttachmentRef) => Promise<OutgoingAttachment>>(
     async (ref) => ({
       filename: ref.filename,
@@ -26,7 +27,13 @@ function setup() {
       contentId: null,
     }),
   );
-  return { store, send, fetchAttachment, deps: { store, provider: { send }, fetchAttachment } };
+  return {
+    store,
+    send,
+    providerFor,
+    fetchAttachment,
+    deps: { store, providerFor, fetchAttachment },
+  };
 }
 
 function payloadFor(draft: Draft = draftWith(), gmailAccount = GMAIL): SendPayload {
@@ -40,7 +47,7 @@ describe('handleSend', () => {
     expect(result).toEqual({ ok: true, providerId: 're_1' });
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({ from: 'Me Example <me@example.com>', bcc: [GMAIL] }),
-      're_key',
+      CONNECTION.apiKey,
       'key-1',
     );
   });
@@ -83,9 +90,31 @@ describe('handleSend', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('refuses to send without a stored key', async () => {
+  it('refuses to send when the address has no connection', async () => {
     const { store, send, deps } = setup();
-    await store.saveApiKey(null);
+    await store.saveConnections([]);
+    expect(await handleSend(payloadFor(), deps)).toMatchObject({ kind: 'not_configured' });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('refuses to send when the connection has no key', async () => {
+    const { store, send, deps } = setup();
+    await store.saveConnections([{ ...CONNECTION, apiKey: '' }]);
+    expect(await handleSend(payloadFor(), deps)).toMatchObject({ kind: 'not_configured' });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("uses the key of the address's own connection", async () => {
+    const { store, send, providerFor, deps } = setup();
+    await store.saveConnections([{ ...CONNECTION, id: 'c0', apiKey: 're_other' }, CONNECTION]);
+    await handleSend(payloadFor(), deps);
+    expect(send.mock.calls[0]?.[1]).toBe(CONNECTION.apiKey);
+    expect(providerFor).toHaveBeenCalledWith('resend');
+  });
+
+  it("never falls back to another connection's key", async () => {
+    const { store, send, deps } = setup();
+    await store.saveConnections([{ ...CONNECTION, id: 'c0', apiKey: 're_other' }]);
     expect(await handleSend(payloadFor(), deps)).toMatchObject({ kind: 'not_configured' });
     expect(send).not.toHaveBeenCalled();
   });

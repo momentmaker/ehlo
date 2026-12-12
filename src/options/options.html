@@ -10,20 +10,24 @@
       <h1>ehlo</h1>
 
       <section>
-        <h2>Resend API key</h2>
+        <h2>Connections</h2>
         <p>
-          Create a key with "Sending access" limited to your domain. It is stored only in this
-          browser.
+          A connection is a Resend API key. Create each key with "Sending access" limited to one
+          domain. Keys are stored only in this browser.
         </p>
-        <p id="key-status" class="status"></p>
-        <form id="key-form">
+        <ul id="connection-list"></ul>
+        <form id="connection-form">
+          <label>
+            Label (optional)
+            <input id="connection-label" type="text" placeholder="yourdomain.com" />
+          </label>
           <label>
             API key
-            <input id="key-input" type="password" autocomplete="off" placeholder="re_..." />
+            <input id="connection-key" type="password" autocomplete="off" placeholder="re_..." />
           </label>
-          <button type="submit">Save key</button>
-          <button type="button" id="key-remove">Remove key</button>
+          <button type="submit">Add connection</button>
         </form>
+        <p id="connection-error" class="status" role="alert"></p>
       </section>
 
       <section>
@@ -45,6 +49,10 @@
           <label>
             Reply-to (optional)
             <input id="identity-reply-to" type="email" />
+          </label>
+          <label>
+            Send through
+            <select id="identity-connection"></select>
           </label>
           <button type="submit">Add address</button>
         </form>

@@ -67,3 +67,16 @@ li {
   min-height: 1.5em;
   color: #5f6368;
 }
+
+select {
+  width: 338px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}

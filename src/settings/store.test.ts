@@ -1,24 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { CONNECTION, WORK } from '../testing/fixtures';
 import { memoryArea } from '../testing/memory-area';
-import { createIdentity, DEFAULT_SETTINGS } from './schema';
+import { ADDRESS_COLORS, DEFAULT_SETTINGS, LEGACY_CONNECTION_ID } from './schema';
 import { createStore, MAX_REMEMBERED_FROM, MAX_SENT_DRAFT_IDS } from './store';
 
-const WORK = createIdentity(
-  {
-    gmailAccount: 'me@gmail.com',
-    address: 'me@example.com',
-    displayName: 'Me Example',
-    replyTo: null,
-  },
-  'id-work',
-);
-
 describe('store', () => {
-  it('starts with no identities, default settings and no key', async () => {
+  it('starts with no identities, default settings and no connections', async () => {
     const store = createStore(memoryArea());
     expect(await store.getIdentities()).toEqual([]);
     expect(await store.getSettings()).toEqual(DEFAULT_SETTINGS);
-    expect(await store.getApiKey()).toBeNull();
+    expect(await store.getConnections()).toEqual([]);
+  });
+
+  it('round-trips connections', async () => {
+    const store = createStore(memoryArea());
+    await store.saveConnections([CONNECTION]);
+    expect(await store.getConnections()).toEqual([CONNECTION]);
   });
 
   it('round-trips identities', async () => {
@@ -36,14 +33,6 @@ describe('store', () => {
   it('normalises corrupt stored settings on the way out', async () => {
     const store = createStore(memoryArea({ settings: 'garbage' }));
     expect(await store.getSettings()).toEqual(DEFAULT_SETTINGS);
-  });
-
-  it('saves and removes the API key', async () => {
-    const store = createStore(memoryArea());
-    await store.saveApiKey('re_key');
-    expect(await store.getApiKey()).toBe('re_key');
-    await store.saveApiKey(null);
-    expect(await store.getApiKey()).toBeNull();
   });
 
   it('remembers a sent draft', async () => {
@@ -79,5 +68,74 @@ describe('store', () => {
     }
     expect(await store.recallFrom('r0')).toBeNull();
     expect(await store.recallFrom(`r${MAX_REMEMBERED_FROM}`)).toBe('me@example.com');
+  });
+
+  describe('an install from before connections', () => {
+    const OLD_WORK = {
+      id: 'id-work',
+      gmailAccount: 'me@gmail.com',
+      address: 'me@example.com',
+      displayName: 'Me Example',
+      replyTo: null,
+      isDefault: false,
+    };
+    const OLD_SIDE = { ...OLD_WORK, id: 'id-side', address: 'side@example.com' };
+    const OLD_OTHER = { ...OLD_WORK, id: 'id-other', gmailAccount: 'other@gmail.com' };
+
+    function legacyArea() {
+      return memoryArea({
+        resendApiKey: 're_old_key',
+        identities: [OLD_WORK, OLD_SIDE, OLD_OTHER],
+      });
+    }
+
+    it('gets one connection made from the old key', async () => {
+      const store = createStore(legacyArea());
+      expect(await store.getConnections()).toEqual([
+        { id: LEGACY_CONNECTION_ID, provider: 'resend', label: 'Resend', apiKey: 're_old_key' },
+      ]);
+    });
+
+    it('points every address at that connection and gives each a colour of its account', async () => {
+      const identities = await createStore(legacyArea()).getIdentities();
+      expect(identities.map((identity) => identity.connectionId)).toEqual([
+        LEGACY_CONNECTION_ID,
+        LEGACY_CONNECTION_ID,
+        LEGACY_CONNECTION_ID,
+      ]);
+      expect(identities.map((identity) => identity.color)).toEqual([
+        ADDRESS_COLORS[0],
+        ADDRESS_COLORS[1],
+        ADDRESS_COLORS[0],
+      ]);
+    });
+
+    it('removes the key from its old place', async () => {
+      const area = legacyArea();
+      await createStore(area).getConnections();
+      expect((await area.get(['resendApiKey'])).resendApiKey).toBe('');
+    });
+
+    it('ends up the same when two contexts convert at once', async () => {
+      const area = legacyArea();
+      const [first, second] = await Promise.all([
+        createStore(area).getConnections(),
+        createStore(area).getConnections(),
+      ]);
+      expect(first).toEqual(second);
+      expect(await createStore(area).getConnections()).toHaveLength(1);
+    });
+
+    it('leaves addresses without a connection when there was no key', async () => {
+      const store = createStore(memoryArea({ identities: [OLD_WORK] }));
+      expect((await store.getIdentities())[0]?.connectionId).toBe('');
+      expect(await store.getConnections()).toEqual([]);
+    });
+
+    it('does not touch an install that already has connections', async () => {
+      const store = createStore(memoryArea({ connections: [CONNECTION], identities: [WORK] }));
+      expect(await store.getConnections()).toEqual([CONNECTION]);
+      expect(await store.getIdentities()).toEqual([WORK]);
+    });
   });
 });

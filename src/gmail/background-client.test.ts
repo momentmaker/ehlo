@@ -17,7 +17,6 @@ describe('background client', () => {
     const config = {
       identities: [],
       settings: { undoSeconds: 5, blindCopy: true },
-      hasApiKey: true,
     };
     const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: config }));
     expect(await client.loadConfig('me@gmail.com')).toEqual(config);

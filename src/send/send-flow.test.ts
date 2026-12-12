@@ -119,7 +119,6 @@ interface SetupOptions {
 const DEFAULT_CONFIG: ComposeConfig = {
   identities: [WORK],
   settings: { undoSeconds: 5, blindCopy: true },
-  hasApiKey: true,
 };
 
 function build(options: SetupOptions = {}) {
@@ -437,9 +436,11 @@ describe('problems before sending', () => {
     expect(countdown.started).toHaveLength(1);
   });
 
-  it('stops when no Resend key is configured', async () => {
-    const { compose, countdown } = await sendAsWork({ config: { hasApiKey: false } });
-    expect(compose.state.error?.message).toContain('Resend API key');
+  it('stops when the address has no key', async () => {
+    const { compose, countdown } = await sendAsWork({
+      config: { identities: [{ ...WORK, ready: false }] },
+    });
+    expect(compose.state.error?.message).toContain('no API key');
     expect(countdown.started).toHaveLength(0);
   });
 });
@@ -604,12 +605,12 @@ describe('loading', () => {
     expect(compose.state.error).toBeNull();
   });
 
-  it('picks up a Resend key added after the window opened', async () => {
+  it('picks up a key added after the window opened', async () => {
     let loads = 0;
     const { compose, countdown } = await sendAsWork({
       loadConfig: async () => {
         loads += 1;
-        return { ...DEFAULT_CONFIG, hasApiKey: loads > 1 };
+        return { ...DEFAULT_CONFIG, identities: [{ ...WORK, ready: loads > 1 }] };
       },
     });
     expect(compose.state.error).toBeNull();
