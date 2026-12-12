@@ -6,10 +6,19 @@ import type { BackgroundRequest } from './protocol';
 export interface RouterDeps {
   store: Store;
   send(payload: SendPayload): Promise<SendResult>;
+  readIk(tabId: number): Promise<string | null>;
 }
 
-export function createRouter(deps: RouterDeps): (request: BackgroundRequest) => Promise<unknown> {
-  return async (request) => {
+export interface RequestContext {
+  tabId: number | null;
+}
+
+const NO_TAB: RequestContext = { tabId: null };
+
+export function createRouter(
+  deps: RouterDeps,
+): (request: BackgroundRequest, context?: RequestContext) => Promise<unknown> {
+  return async (request, context = NO_TAB) => {
     switch (request.type) {
       case 'ehlo/get-compose-config': {
         const [identities, settings, apiKey] = await Promise.all([
@@ -30,6 +39,8 @@ export function createRouter(deps: RouterDeps): (request: BackgroundRequest) => 
         return deps.store.wasDraftSent(request.draftId);
       case 'ehlo/send':
         return deps.send(request.payload);
+      case 'ehlo/read-ik':
+        return context.tabId === null ? null : deps.readIk(context.tabId);
     }
   };
 }

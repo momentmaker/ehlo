@@ -1,0 +1,36 @@
+import type { BackgroundReply, BackgroundRequest } from '../background/protocol';
+import type { ComposeConfig, SendPayload, SendResult } from '../types';
+
+export type SendToBackground = (request: BackgroundRequest) => Promise<BackgroundReply | undefined>;
+
+export interface BackgroundClient {
+  loadConfig(gmailAccount: string): Promise<ComposeConfig>;
+  wasDraftSent(draftId: string): Promise<boolean>;
+  send(payload: SendPayload): Promise<SendResult>;
+  readIk(): Promise<string | null>;
+}
+
+export function createBackgroundClient(
+  sendToBackground: SendToBackground,
+  onContextLost: () => void,
+): BackgroundClient {
+  async function ask<T>(request: BackgroundRequest): Promise<T> {
+    let reply: BackgroundReply | undefined;
+    try {
+      reply = await sendToBackground(request);
+    } catch (error) {
+      if (/context invalidated/i.test(String(error))) onContextLost();
+      throw error;
+    }
+    if (reply === undefined) throw new Error('ehlo did not answer');
+    if (reply.status === 'error') throw new Error(reply.error);
+    return reply.value as T;
+  }
+
+  return {
+    loadConfig: (gmailAccount) => ask({ type: 'ehlo/get-compose-config', gmailAccount }),
+    wasDraftSent: (draftId) => ask({ type: 'ehlo/was-draft-sent', draftId }),
+    send: (payload) => ask({ type: 'ehlo/send', payload }),
+    readIk: () => ask({ type: 'ehlo/read-ik' }),
+  };
+}

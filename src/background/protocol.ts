@@ -3,7 +3,8 @@ import type { SendPayload } from '../types';
 export type BackgroundRequest =
   | { type: 'ehlo/get-compose-config'; gmailAccount: string }
   | { type: 'ehlo/was-draft-sent'; draftId: string }
-  | { type: 'ehlo/send'; payload: SendPayload };
+  | { type: 'ehlo/send'; payload: SendPayload }
+  | { type: 'ehlo/read-ik' };
 
 export type BackgroundReply = { status: 'ok'; value: unknown } | { status: 'error'; error: string };
 
@@ -11,6 +12,7 @@ const REQUEST_TYPES: ReadonlySet<unknown> = new Set([
   'ehlo/get-compose-config',
   'ehlo/was-draft-sent',
   'ehlo/send',
+  'ehlo/read-ik',
 ]);
 
 export function isBackgroundRequest(value: unknown): value is BackgroundRequest {

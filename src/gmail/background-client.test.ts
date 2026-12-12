@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { BackgroundReply, BackgroundRequest } from '../background/protocol';
+import { createBackgroundClient } from './background-client';
+
+function setup(answer: (request: BackgroundRequest) => Promise<BackgroundReply | undefined>) {
+  const sendToBackground = vi.fn(answer);
+  const onContextLost = vi.fn();
+  return {
+    sendToBackground,
+    onContextLost,
+    client: createBackgroundClient(sendToBackground, onContextLost),
+  };
+}
+
+describe('background client', () => {
+  it('asks for the compose config of an account', async () => {
+    const config = {
+      identities: [],
+      settings: { undoSeconds: 5, blindCopy: true },
+      hasApiKey: true,
+    };
+    const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: config }));
+    expect(await client.loadConfig('me@gmail.com')).toEqual(config);
+    expect(sendToBackground).toHaveBeenCalledWith({
+      type: 'ehlo/get-compose-config',
+      gmailAccount: 'me@gmail.com',
+    });
+  });
+
+  it('asks whether a draft was sent', async () => {
+    const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: true }));
+    expect(await client.wasDraftSent('msg-a:r1')).toBe(true);
+    expect(sendToBackground).toHaveBeenCalledWith({
+      type: 'ehlo/was-draft-sent',
+      draftId: 'msg-a:r1',
+    });
+  });
+
+  it('asks for the account key', async () => {
+    const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: 'abc123' }));
+    expect(await client.readIk()).toBe('abc123');
+    expect(sendToBackground).toHaveBeenCalledWith({ type: 'ehlo/read-ik' });
+  });
+
+  it('turns an error reply into a failure', async () => {
+    const { client, onContextLost } = setup(async () => ({ status: 'error', error: 'boom' }));
+    await expect(client.readIk()).rejects.toThrow('boom');
+    expect(onContextLost).not.toHaveBeenCalled();
+  });
+
+  it('fails when nothing answered', async () => {
+    const { client } = setup(async () => undefined);
+    await expect(client.readIk()).rejects.toThrow('did not answer');
+  });
+
+  it('reports that the extension was reloaded under the page', async () => {
+    const { client, onContextLost } = setup(async () => {
+      throw new Error('Extension context invalidated.');
+    });
+    await expect(client.readIk()).rejects.toThrow('invalidated');
+    expect(onContextLost).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not blame a reload for another kind of failure', async () => {
+    const { client, onContextLost } = setup(async () => {
+      throw new Error('The message port closed before a response was received.');
+    });
+    await expect(client.readIk()).rejects.toThrow('message port');
+    expect(onContextLost).not.toHaveBeenCalled();
+  });
+});

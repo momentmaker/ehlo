@@ -15,7 +15,8 @@ function setup() {
     ok: true,
     providerId: 're_1',
   }));
-  return { store, send, route: createRouter({ store, send }) };
+  const readIk = vi.fn<(tabId: number) => Promise<string | null>>(async () => 'abc123');
+  return { store, send, readIk, route: createRouter({ store, send, readIk }) };
 }
 
 describe('router', () => {
@@ -53,5 +54,17 @@ describe('router', () => {
     };
     expect(await route({ type: 'ehlo/send', payload })).toEqual({ ok: true, providerId: 're_1' });
     expect(send).toHaveBeenCalledWith(payload);
+  });
+
+  it('reads the account key in the tab that asked', async () => {
+    const { route, readIk } = setup();
+    expect(await route({ type: 'ehlo/read-ik' }, { tabId: 7 })).toBe('abc123');
+    expect(readIk).toHaveBeenCalledWith(7);
+  });
+
+  it('has no account key for a sender that is not a tab', async () => {
+    const { route, readIk } = setup();
+    expect(await route({ type: 'ehlo/read-ik' })).toBeNull();
+    expect(readIk).not.toHaveBeenCalled();
   });
 });
