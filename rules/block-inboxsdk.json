@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||inboxsdk.com",
+      "initiatorDomains": ["mail.google.com"],
+      "resourceTypes": ["xmlhttprequest", "ping", "image", "script", "other"]
+    }
+  }
+]

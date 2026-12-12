@@ -213,6 +213,18 @@ describe('From control', () => {
     expect(compose.state.fromControl?.selected).toBe(GMAIL);
   });
 
+  it('does not read the original message when the account has no identities', async () => {
+    const loadOriginalRecipients = vi.fn(async (): Promise<string[]> => []);
+    await setup({
+      config: { identities: [] },
+      prepare: (fake) => {
+        fake.state.isReply = true;
+        fake.state.loadOriginalRecipients = loadOriginalRecipients;
+      },
+    });
+    expect(loadOriginalRecipients).not.toHaveBeenCalled();
+  });
+
   it('is not shown when the account has no identities', async () => {
     const { compose } = await setup({ config: { identities: [] } });
     expect(compose.state.fromControl).toBeNull();

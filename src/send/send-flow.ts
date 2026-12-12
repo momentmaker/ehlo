@@ -369,6 +369,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
 
     selected = pickInitialFrom({ identities: config.identities, gmailAccount, originalRecipients });
     renderFromControl();
+    if (config.identities.length === 0) return;
 
     compose.originalRecipients().then(
       (recipients) => {

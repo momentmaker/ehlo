@@ -4,8 +4,23 @@
   "version": "0.1.0",
   "description": "Send from your own domain in Gmail, through your own Resend account.",
   "minimum_chrome_version": "116",
-  "permissions": ["storage"],
-  "host_permissions": ["https://api.resend.com/*"],
+  "permissions": ["storage", "scripting", "declarativeNetRequest"],
+  "host_permissions": [
+    "https://mail.google.com/*",
+    "https://mail-attachment.googleusercontent.com/*",
+    "https://api.resend.com/*"
+  ],
   "background": { "service_worker": "background.js" },
-  "options_ui": { "page": "options.html", "open_in_tab": true }
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["https://mail.google.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [{ "id": "block_inboxsdk", "enabled": true, "path": "block-inboxsdk.json" }]
+  }
 }
