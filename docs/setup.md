@@ -77,13 +77,19 @@ says how it is sent:
   While such an address is selected, a small "as you@yourdomain.com" marker sits beside the
   Send button.
 - **Gmail · may end Jan 2027**: an address Gmail still sends for you today but may stop
-  sending in January. **Set up** next to it moves it to ehlo.
+  sending in January. **Set up** next to it opens ehlo's options with the address filled in.
+  The domain still has to be verified in Resend and have a key, as in steps 1 and 2.
 
 When you reply to a message that was sent to one of your own addresses, that address is
 selected for you. An address that is in both Gmail and ehlo is listed once, and ehlo sends it.
 
-A compose window that still shows Gmail's own plain From row, or none at all, is one ehlo is
-not attached to. It sends through Gmail.
+A compose window that shows Gmail's own plain From row instead of ehlo's is one ehlo is not
+attached to. It sends through Gmail. Whenever Gmail is the one sending, ehlo first checks that
+Gmail is set to the address the From control shows, and stops the send if it is not.
+
+If Gmail still has an address that ehlo does not, a notice at the lower left of Gmail offers to
+set it up. **Dismiss** hides it until Gmail is reloaded, and **Don't show again** hides it for
+good.
 
 Three things differ from sending with Gmail:
 
@@ -123,14 +129,14 @@ Gmail.
 
 ## If something goes wrong
 
-| What you see                           | What to do                                                                                                 |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| No From row                            | Reload Gmail. Check that the address in the options is listed under the Gmail account you are signed in to |
-| A red banner saying ehlo is not active | Reload the Gmail tab. Until you do, that window sends from your Gmail address                              |
-| "Resend rejected the API key"          | Paste the key again in the options. Check that it was not deleted in Resend                                |
-| "Resend says … is not verified"        | Finish step 1. The domain must show as verified in Resend                                                  |
-| "Could not reach Resend"               | Check your connection and press Retry. ehlo will not send the message twice                                |
-| "ehlo could not read …"                | Nothing was sent. Try again, or use "Send from Gmail address instead"                                      |
+| What you see                           | What to do                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No From row                            | Reload Gmail. Check that the address in the options is listed under the Gmail account you are signed in to                                        |
+| A red banner saying ehlo is not active | Reload the Gmail tab. Until you do, that window sends from your Gmail address                                                                     |
+| "Resend rejected the API key"          | In the options, under Connections, type the new key beside the connection and press **Replace key**. Check that the key was not deleted in Resend |
+| "Resend says … is not verified"        | Finish step 1. The domain must show as verified in Resend                                                                                         |
+| "Could not reach Resend"               | Check your connection and press Retry. ehlo will not send the message twice                                                                       |
+| "ehlo could not read …"                | Nothing was sent. Try again, or use the "Send through Gmail as … instead" button, which names the address Gmail will use                          |
 
 ## What leaves your browser
 

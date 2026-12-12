@@ -175,13 +175,16 @@ Each time a compose window opens, the content script tells the service worker wh
 Gmail lists for that account (address and name). The service worker stores the latest list per
 account.
 
-If an account has an alias on a domain other than `gmail.com` or `googlemail.com` that is not
-an ehlo address, and the date is before 1 February 2027, Gmail shows one notice:
+If an account has aliases on a domain other than `gmail.com` or `googlemail.com` that are not
+ehlo addresses, and the date is before 1 February 2027, Gmail shows one notice naming all of
+them, at the lower left where it cannot cover a Send button:
 
 > Gmail may stop sending as you@yourdomain.com in January 2027. Set it up in ehlo to keep using it.
-> [Set up] [Dismiss]
+> [Set up] [Don't show again] [Dismiss]
 
-Dismissing it is remembered per account and address, for good.
+"Set up" opens the options and puts the notice away until Gmail is reloaded. "Dismiss" does
+the same without opening anything. "Don't show again" is remembered per account and address,
+for good.
 
 ### 3.9 Connections
 
@@ -190,7 +193,10 @@ Several addresses can share one.
 
 - Adding an address offers the existing connections and "a new key".
 - A connection's key is shown only as its last four characters.
-- A connection that an address still uses cannot be removed.
+- A connection that an address still uses cannot be removed. That is checked against what is
+  stored at the moment of removal, not what the page showed when it was drawn.
+- A connection's key can be replaced, and an address can be switched to another connection,
+  without removing and re-adding anything.
 - An install that has the single key of the base spec is converted once: one connection is
   created from that key, labelled `Resend`, and every address is pointed at it.
 
@@ -253,6 +259,9 @@ gets the label `Sent as <address>`. The card says in one line where to import it
 | An address's connection has no key, or the connection is gone | Send is refused with "This address or its key is no longer set up in ehlo's options." |
 | The signature block cannot be found or changed | The signature is left as it is. Sending is unaffected |
 | The DNS service does not answer | The check shows "could not check", and nothing stored changes |
+| Gmail is about to send, and its own From is not the address the control shows | The send is stopped, the control is changed to what Gmail is set to, and a message names both addresses. This is checked at every Send that Gmail would carry out, so it does not depend on ehlo having tracked every change |
+| The selected ehlo address was removed in the options while its window was open | Nothing is sent. The control and the chip change to what Gmail will use, and a message says the address is no longer set up |
+| ehlo's From control cannot be placed in the window at all | ehlo stands down for that window: Gmail's own From row is left visible, a message says the window sends through Gmail, and ehlo intercepts nothing there |
 
 Every fail-closed rule of the base spec is unchanged.
 

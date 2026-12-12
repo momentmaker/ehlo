@@ -86,6 +86,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   let uncertain: UncertainAttempt | null = null;
   let loadingNoticeShown = false;
   let pendingSubject: string | null = null;
+  let controlShown = false;
 
   function selectedIdentity(): ComposeIdentity | undefined {
     return config.identities.find((identity) => sameAddress(identity.address, selected));
@@ -106,7 +107,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   }
 
   function applySelection(): void {
-    if (config.identities.length === 0) return;
+    if (config.identities.length === 0 && !controlShown) return;
     const identity = selectedIdentity();
     if (!identity) {
       compose.showSendingAs(null);
@@ -143,28 +144,59 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     renderFromControl();
   }
 
-  function renderFromControl(): void {
-    if (config.identities.length === 0) return;
-    entries = buildFromEntries({
+  function currentEntries(): FromEntry[] {
+    return buildFromEntries({
       gmailAccount,
       identities: config.identities,
       gmailAliases: compose.gmailFromChoices(),
       now: deps.now(),
     });
-    compose.showFromControl(entries, selected, {
-      onChange: chooseFrom,
-      onSetup: (address) => {
-        const entry = findEntry(entries, address);
-        if (entry) deps.openSetup({ address: entry.address, name: entry.name });
-      },
-    });
+  }
+
+  function standDown(): void {
+    config = NO_IDENTITIES;
+    controlShown = false;
+    selected = gmailAccount;
+    compose.showSendingAs(null);
+    compose.showError(
+      'ehlo could not show its From control in this window, so this window sends through Gmail.',
+      [],
+    );
+  }
+
+  function renderFromControl(): boolean {
+    if (config.identities.length === 0 && !controlShown) return true;
+    entries = currentEntries();
+    try {
+      compose.showFromControl(entries, selected, {
+        onChange: chooseFrom,
+        onSetup: (address) => {
+          const entry = findEntry(entries, address);
+          if (entry) deps.openSetup({ address: entry.address, name: entry.name });
+        },
+      });
+    } catch {
+      standDown();
+      return false;
+    }
+    controlShown = true;
+    return true;
   }
 
   function followGmail(address: string): void {
     if (closed || state === 'loading' || selectedIdentity()) return;
     const entry = findEntry(entries, address);
-    if (!entry || entry.route !== 'gmail' || sameAddress(entry.address, selected)) return;
+    if (!entry || sameAddress(entry.address, selected)) return;
     selected = entry.address;
+    applySelection();
+    renderFromControl();
+  }
+
+  function showWhatGmailUses(): void {
+    const gmailIsOn = compose.gmailFrom();
+    entries = currentEntries();
+    selected = findEntry(entries, gmailIsOn)?.address ?? gmailIsOn;
+    applySelection();
     renderFromControl();
   }
 
@@ -321,6 +353,15 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       if (!isCurrent(mine)) return;
     }
 
+    if (!config.identities.some((current) => current.id === identity.id)) {
+      showWhatGmailUses();
+      stop(
+        `${identity.address} is no longer set up in ehlo's options, so nothing was sent. From now shows ${selected}, which Gmail sends.`,
+        [],
+      );
+      return;
+    }
+
     let draft: Draft;
     try {
       draft = await compose.readDraft();
@@ -424,6 +465,11 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       return;
     }
 
+    if (controlShown && !renderFromControl()) {
+      request.cancel();
+      return;
+    }
+
     if (fromNeedsChecking()) {
       request.cancel();
       fromConfirmed = true;
@@ -446,6 +492,20 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       }
       void beginCustomSend(identity, { confirmedResend: false, withoutThreading: false });
       return;
+    }
+
+    if (controlShown) {
+      const gmailIsOn = compose.gmailFrom();
+      if (!sameAddress(gmailIsOn, selected)) {
+        request.cancel();
+        const shown = selected;
+        showWhatGmailUses();
+        compose.showError(
+          `From showed ${shown}, but Gmail was set to send from ${gmailIsOn}. From now shows the address that will be used. Check it, then press Send again.`,
+          [],
+        );
+        return;
+      }
     }
 
     const intended = addressedIdentity();
@@ -500,12 +560,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     if (config.identities.length === 0) return;
 
     gmailFromAtOpen = compose.gmailFrom();
-    entries = buildFromEntries({
-      gmailAccount,
-      identities: config.identities,
-      gmailAliases: compose.gmailFromChoices(),
-      now: deps.now(),
-    });
+    entries = currentEntries();
     const rememberedEntry = findEntry(entries, remembered);
     if (rememberedEntry) {
       selected = rememberedEntry.address;
@@ -513,8 +568,8 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     } else {
       selected = startingAddress();
     }
+    if (!renderFromControl()) return;
     applySelection();
-    renderFromControl();
 
     compose.originalRecipients().then(
       (recipients) => {

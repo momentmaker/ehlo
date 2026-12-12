@@ -14,6 +14,7 @@ export function createSendingChip(host: HTMLElement): SendingChip {
 
   const element = doc.createElement('div');
   element.className = 'ehlo-chip';
+  element.setAttribute('role', 'note');
   const dot = doc.createElement('span');
   dot.className = 'ehlo-dot';
   const label = doc.createElement('span');

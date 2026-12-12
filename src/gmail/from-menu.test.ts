@@ -186,4 +186,36 @@ describe('From menu', () => {
     menu.close();
     expect(list()).toBeNull();
   });
+
+  it('tells a screen reader which address is selected', () => {
+    const { button } = setup(WORK_ENTRY.address);
+    expect(button.getAttribute('aria-label')).toBe('Send from: Me Example <me@example.com>');
+  });
+
+  it('names the list and ties it to the button', () => {
+    const { button } = setup();
+    button.click();
+    expect(list()?.getAttribute('aria-label')).toBe('Send from');
+    expect(button.getAttribute('aria-controls')).toBe(list()?.id);
+    expect(list()?.id).not.toBe('');
+  });
+
+  it('reaches Set up from the keyboard', () => {
+    const { button, onChange } = setup();
+    button.click();
+    press(list() as HTMLElement, 'End');
+    press(list() as HTMLElement, 'Tab');
+    const setUp = options()[2]?.querySelector('.ehlo-setup') as HTMLButtonElement;
+    expect(document.activeElement).toBe(setUp);
+    expect(list()).not.toBeNull();
+    press(setUp, 'Enter');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('closes on Tab when the entry has nothing more to reach', () => {
+    const { button } = setup();
+    button.click();
+    press(list() as HTMLElement, 'Tab');
+    expect(list()).toBeNull();
+  });
 });

@@ -4,11 +4,14 @@ import { describeFailure } from '../send/failure-text';
 import { aliasesAwaitingSetup, entryLabel } from '../send/from-entries';
 import { chromeLocalArea } from '../settings/chrome-area';
 import {
+  connectionInUse,
   createConnection,
   createIdentity,
   markDefault,
   maskKey,
   pickColor,
+  replaceConnectionKey,
+  repointIdentity,
   sameAddress,
   validateConnection,
   validateIdentity,
@@ -65,21 +68,33 @@ async function sendTest(identity: Identity, status: HTMLElement): Promise<void> 
 }
 
 async function renderConnections(): Promise<void> {
-  const [connections, identities] = await Promise.all([
-    store.getConnections(),
-    store.getIdentities(),
-  ]);
+  const connections = await store.getConnections();
 
   const items = connections.map((connection) => {
     const item = document.createElement('li');
-    const inUse = identities.some((identity) => identity.connectionId === connection.id);
+    const newKey = document.createElement('input');
+    newKey.type = 'password';
+    newKey.autocomplete = 'off';
+    newKey.placeholder = 'New key';
+    newKey.setAttribute('aria-label', `New key for ${connection.label}`);
     item.append(
       text(
         'span',
         `${connection.label} · ${providerLabel(connection.provider)} · key ${maskKey(connection.apiKey)}`,
       ),
+      newKey,
+      button('Replace key', async () => {
+        if (newKey.value.trim() === '') {
+          element('connection-error').textContent = 'Enter the new key first.';
+          return;
+        }
+        const current = await store.getConnections();
+        await store.saveConnections(replaceConnectionKey(current, connection.id, newKey.value));
+        element('connection-error').textContent = '';
+        await renderConnections();
+      }),
       button('Remove', async () => {
-        if (inUse) {
+        if (connectionInUse(await store.getIdentities(), connection.id)) {
           element('connection-error').textContent =
             'An address still sends through this connection. Remove or change that address first.';
           return;
@@ -113,17 +128,41 @@ async function renderIdentities(): Promise<void> {
     const dot = text('span', '', 'dot');
     dot.style.background = identity.color;
     const marker = identity.isDefault ? ' (default)' : '';
-    const connection = connections.find((candidate) => candidate.id === identity.connectionId);
-    const through = connection ? ` · through ${connection.label}` : ' · no connection';
     const summary = text(
       'span',
-      `${identity.displayName} <${identity.address}> for ${identity.gmailAccount}${marker}${through}`,
+      `${identity.displayName} <${identity.address}> for ${identity.gmailAccount}${marker}`,
     );
     const status = text('span', '', 'status');
+
+    const through = document.createElement('select');
+    through.setAttribute('aria-label', `Connection for ${identity.address}`);
+    const known = connections.some((candidate) => candidate.id === identity.connectionId);
+    if (!known) {
+      const none = document.createElement('option');
+      none.value = '';
+      none.textContent = 'No connection: choose one';
+      through.append(none);
+    }
+    for (const connection of connections) {
+      const option = document.createElement('option');
+      option.value = connection.id;
+      option.textContent = `through ${connection.label} (${maskKey(connection.apiKey)})`;
+      through.append(option);
+    }
+    through.value = known ? identity.connectionId : '';
+    through.addEventListener('change', () => {
+      void (async () => {
+        if (through.value === '') return;
+        const current = await store.getIdentities();
+        await store.saveIdentities(repointIdentity(current, identity.id, through.value));
+        await renderIdentities();
+      })();
+    });
 
     item.append(
       dot,
       summary,
+      through,
       button(identity.isDefault ? 'Unset default' : 'Make default', async () => {
         const current = await store.getIdentities();
         await store.saveIdentities(markDefault(current, identity.id, !identity.isDefault));
@@ -208,10 +247,15 @@ async function addIdentity(): Promise<void> {
     replyTo: replyTo === '' ? null : replyTo,
   };
   const connectionId = element<HTMLSelectElement>('identity-connection').value;
-  const existing = await store.getIdentities();
+  const [existing, connections] = await Promise.all([
+    store.getIdentities(),
+    store.getConnections(),
+  ]);
   const problem =
     validateIdentity(input, existing) ??
-    (connectionId === '' ? 'Add a connection first, then choose it under "Send through".' : null);
+    (connections.some((connection) => connection.id === connectionId)
+      ? null
+      : 'Add a connection first, then choose it under "Send through".');
   element('identity-error').textContent = problem ?? '';
   if (problem !== null) return;
 

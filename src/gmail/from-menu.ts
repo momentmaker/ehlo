@@ -30,7 +30,6 @@ export function createFromMenu(doc: Document): FromMenu {
   button.className = 'ehlo-from-button';
   button.setAttribute('aria-haspopup', 'listbox');
   button.setAttribute('aria-expanded', 'false');
-  button.setAttribute('aria-label', 'Send from');
 
   const dot = doc.createElement('span');
   dot.className = 'ehlo-dot';
@@ -45,8 +44,11 @@ export function createFromMenu(doc: Document): FromMenu {
 
   const list = doc.createElement('div');
   list.className = 'ehlo-from-list';
+  list.id = `ehlo-from-${menuId}`;
   list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Send from');
   list.tabIndex = -1;
+  button.setAttribute('aria-controls', list.id);
 
   let entries: FromEntry[] = [];
   let selected = '';
@@ -150,6 +152,7 @@ export function createFromMenu(doc: Document): FromMenu {
     const current = entries.find((entry) => entry.address === selected);
     dot.style.backgroundColor = current?.color ?? GMAIL_DOT;
     label.textContent = current ? entryLabel(current) : selected;
+    button.setAttribute('aria-label', `Send from: ${label.textContent}`);
     list.replaceChildren(...entries.map(optionFor));
     if (isOpen()) markActive();
   }
@@ -167,6 +170,13 @@ export function createFromMenu(doc: Document): FromMenu {
 
   list.addEventListener('keydown', (event) => {
     event.stopPropagation();
+    const setUp = list.children[active]?.querySelector<HTMLElement>('.ehlo-setup') ?? null;
+    if (event.target === setUp && event.key !== 'Escape' && event.key !== 'Tab') return;
+    if (event.key === 'Tab' && setUp !== null && event.target !== setUp) {
+      event.preventDefault();
+      setUp.focus();
+      return;
+    }
     const last = entries.length - 1;
     if (event.key === 'ArrowDown') active = active === last ? 0 : active + 1;
     else if (event.key === 'ArrowUp') active = active === 0 ? last : active - 1;

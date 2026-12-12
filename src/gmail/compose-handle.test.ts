@@ -531,3 +531,27 @@ describe("Gmail's own From", () => {
     expect(heard).toEqual(['Old@Elsewhere.org']);
   });
 });
+
+describe('keeping the From control on screen', () => {
+  it('puts the row back when Gmail has dropped it from its table', () => {
+    const { handle, root } = build({ table: true });
+    handle.showFromControl(ENTRIES, GMAIL, NO_HANDLERS);
+    root.querySelector('.ehlo-from-row')?.remove();
+    handle.showFromControl(ENTRIES, GMAIL, NO_HANDLERS);
+    expect(root.querySelectorAll('.ehlo-from-row')).toHaveLength(1);
+    expect(root.querySelectorAll('.ehlo-from-button')).toHaveLength(1);
+  });
+});
+
+describe('when the From control has nowhere to go', () => {
+  it('says so instead of hiding Gmail’s own From row', () => {
+    const { handle, root, view } = build();
+    view.addRecipientRow = () => {
+      throw new Error('no recipient rows');
+    };
+    expect(() => handle.showFromControl(ENTRIES, GMAIL, NO_HANDLERS)).toThrow(
+      'From control could not be placed',
+    );
+    expect(root.classList.contains('ehlo-compose')).toBe(false);
+  });
+});

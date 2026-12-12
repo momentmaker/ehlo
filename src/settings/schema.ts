@@ -134,3 +134,27 @@ export function cleanAliases(value: unknown): GmailAlias[] {
   }
   return cleaned;
 }
+
+export function replaceConnectionKey(
+  connections: Connection[],
+  id: string,
+  apiKey: string,
+): Connection[] {
+  return connections.map((connection) =>
+    connection.id === id ? { ...connection, apiKey: apiKey.trim() } : connection,
+  );
+}
+
+export function repointIdentity(
+  identities: Identity[],
+  id: string,
+  connectionId: string,
+): Identity[] {
+  return identities.map((identity) =>
+    identity.id === id ? { ...identity, connectionId } : identity,
+  );
+}
+
+export function connectionInUse(identities: Identity[], connectionId: string): boolean {
+  return identities.some((identity) => identity.connectionId === connectionId);
+}

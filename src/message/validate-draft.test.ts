@@ -47,4 +47,10 @@ describe('validateDraft', () => {
       message: 'This draft was already sent through ehlo.',
     });
   });
+
+  it('says the address or its key is no longer set up, as the send failure does', () => {
+    expect(validateDraft(draftWith(), { ...ready, hasApiKey: false })?.message).toBe(
+      "This address or its key is no longer set up in ehlo's options.",
+    );
+  });
 });

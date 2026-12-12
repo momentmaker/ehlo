@@ -219,11 +219,17 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
     },
 
     showFromControl(entries, selected, handlers) {
-      if (fromMenu === null) {
-        fromMenu = createFromMenu(root.ownerDocument);
+      fromMenu ??= createFromMenu(root.ownerDocument);
+      if (!fromMenu.element.isConnected) {
+        root.querySelector('.ehlo-from-row')?.remove();
         if (placeFromRow(root, fromMenu.element) === null) {
-          view.addRecipientRow({ labelText: 'From', el: fromMenu.element });
+          try {
+            view.addRecipientRow({ labelText: 'From', el: fromMenu.element });
+          } catch {
+            root.classList.remove('ehlo-compose');
+          }
         }
+        if (!fromMenu.element.isConnected) throw new Error('From control could not be placed');
         root.classList.add('ehlo-compose');
       }
       fromMenu.update(entries, selected, handlers);

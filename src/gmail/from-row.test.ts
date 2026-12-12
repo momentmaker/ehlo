@@ -75,4 +75,11 @@ describe('placeFromRow', () => {
     expect(placeFromRow(root, content())).toBeNull();
     expect(root.querySelector('.ehlo-from-row')).toBeNull();
   });
+
+  it("goes beside Gmail's From row even when that row sits in another part of the table", () => {
+    const root = document.createElement('div');
+    root.innerHTML = `<table class="GS"><tbody>${TO_ROW}</tbody><tbody>${GMAIL_FROM_ROW}</tbody></table>`;
+    expect(placeFromRow(root, content())).not.toBeNull();
+    expect(root.querySelector('.ehlo-from-row')?.nextElementSibling?.className).toBe('bzf zm');
+  });
 });

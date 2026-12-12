@@ -62,9 +62,11 @@ Tick each line only when you saw the expected result yourself.
     Expected: back to editing, nothing sent. Send again works.
 14. **Typing during the countdown.** Press Send, then try to type in the body.
     Expected: nothing is typed.
-15. **Wrong key.** Save the key `re_invalid` in the options, send.
+15. **Wrong key.** In the options, under Connections, type `re_invalid` beside the connection
+    and press **Replace key**. Send.
     Expected: "Resend rejected the API key. Check it in ehlo's options." The draft is intact.
-    Restore the key. Press Send again without reopening the window: it sends.
+    Put the real key back the same way. Press Send again without reopening the window: it
+    sends.
 16. **Offline.** Turn the network off in DevTools, send.
     Expected: "Could not reach Resend…" with Retry. Turn the network on, press Retry: exactly
     one message arrives.
@@ -83,8 +85,9 @@ Tick each line only when you saw the expected result yourself.
     to the Gmail address, Send.
     Expected: "This conversation was sent to … Send from Gmail anyway?" Cancel keeps the
     draft. "Send from Gmail" sends from Gmail.
-21. **Send from Gmail instead.** Trigger 11, then press "Send from Gmail address instead".
-    Expected: Gmail sends it. Then, in a new message with the custom address, Send goes
+21. **Send through Gmail instead.** Trigger 11, then press the "Send through Gmail as …
+    instead" button.
+    Expected: Gmail sends it, from the address the button names. Then, in a new message with the custom address, Send goes
     through ehlo again.
 22. **Inline reply.** In an inline reply, look at the From row, then trigger 12 to see an
     error, then send to see the countdown.
@@ -95,7 +98,8 @@ Tick each line only when you saw the expected result yourself.
 23. **Second Gmail account.** In a second signed-in account with no addresses configured, open
     a compose window.
     Expected: no From row, and sending works as plain Gmail. Add an address for that account
-    in the options, reopen compose: the From row lists only that account's addresses.
+    in the options, reopen compose: the From control lists that account's Gmail address, its
+    ehlo address, and no address belonging to the first account.
 24. **Popped-out compose.** Shift-click Compose to open it in its own window.
     Expected: either the From row appears and sending works, or within about ten seconds a
     red banner says ehlo is not active. A window with neither is a failure.
@@ -193,3 +197,20 @@ Tick each line only when you saw the expected result yourself.
     options.
     Expected: one connection labelled "Resend", and every address listed as sending through
     it.
+49. **Removing an address under an open window.** Select the ehlo address in a compose window.
+    In the options, remove that address. Back in the window, press Send.
+    Expected: nothing is sent, a message says the address is no longer set up, and From and
+    the chip change to what Gmail will use. Only a second Send goes out, through Gmail.
+50. **Gmail's From changed behind ehlo.** With a Gmail entry selected, open DevTools, run
+    `document.querySelector('.ehlo-compose').classList.remove('ehlo-compose')` to bring Gmail's
+    own From row back, and pick a different address there. Press Send.
+    Expected: either ehlo's control already follows the change, or the send is stopped with a
+    message naming both addresses. Never a send from an address ehlo's control does not show.
+51. **Where notices sit.** Send a message through ehlo with a second compose window open.
+    Expected: the green "Sent as …" notice is at the lower left, not over a Send button.
+52. **Caret and drafts.** Open a compose window in an account whose default is an ehlo address
+    and close it untouched.
+    Expected: the caret starts in To as usual, and no draft is left in Drafts.
+53. **Changing a key and a connection.** Replace a connection's key, and switch an address to
+    another connection with the list beside it.
+    Expected: both take effect on the next Send, and the address keeps its colour and default.

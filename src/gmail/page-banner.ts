@@ -1,8 +1,13 @@
 export type BannerKind = 'problem' | 'info';
 
+export interface BannerAction {
+  label: string;
+  run(): void;
+}
+
 export interface BannerOptions {
   kind?: BannerKind;
-  action?: { label: string; run(): void };
+  actions?: BannerAction[];
   onDismiss?: () => void;
 }
 
@@ -14,7 +19,7 @@ export interface PageBanner {
 interface Row {
   element: HTMLElement;
   text: HTMLElement;
-  action: HTMLButtonElement;
+  actions: HTMLElement;
   options: BannerOptions;
 }
 
@@ -44,11 +49,11 @@ export function createPageBanner(doc: Document): PageBanner {
     element.setAttribute('role', 'alert');
 
     const text = doc.createElement('span');
-    const action = button('');
+    const actions = doc.createElement('span');
+    actions.className = 'ehlo-banner-actions';
     const dismiss = button('Dismiss');
-    const row: Row = { element, text, action, options: {} };
+    const row: Row = { element, text, actions, options: {} };
 
-    action.addEventListener('click', () => row.options.action?.run());
     dismiss.addEventListener('click', () => {
       dismissed.set(key, text.textContent ?? '');
       const onDismiss = row.options.onDismiss;
@@ -56,7 +61,7 @@ export function createPageBanner(doc: Document): PageBanner {
       onDismiss?.();
     });
 
-    element.append(text, action, dismiss);
+    element.append(text, actions, dismiss);
     container.append(element);
     if (!container.isConnected) doc.body.append(container);
     rows.set(key, row);
@@ -70,12 +75,14 @@ export function createPageBanner(doc: Document): PageBanner {
       row.options = options;
       row.text.textContent = message;
       row.element.classList.toggle('ehlo-banner-info', options.kind === 'info');
-      if (options.action) {
-        row.action.textContent = options.action.label;
-        if (!row.action.isConnected) row.text.after(row.action);
-      } else {
-        row.action.remove();
-      }
+      row.element.setAttribute('role', options.kind === 'info' ? 'status' : 'alert');
+      row.actions.replaceChildren(
+        ...(options.actions ?? []).map((action) => {
+          const created = button(action.label);
+          created.addEventListener('click', () => action.run());
+          return created;
+        }),
+      );
     },
     hide(key) {
       dismissed.delete(key);

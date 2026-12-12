@@ -1,5 +1,5 @@
 import * as InboxSDK from '@inboxsdk/core';
-import { aliasNudges } from '../send/alias-nudges';
+import { aliasNudge } from '../send/alias-nudges';
 import { startCountdown } from '../send/countdown';
 import { createSendFlow } from '../send/send-flow';
 import type { PageNotice } from '../send/send-flow';
@@ -47,29 +47,46 @@ function start(): void {
     return (error) => console.warn(`ehlo: could not ${what}`, error);
   }
 
-  function showNudges(gmailAccount: string): void {
-    if (pageConfig === null) return;
-    const nudges = aliasNudges({
+  let nudgeSetAside = false;
+
+  function showNudge(gmailAccount: string): void {
+    if (pageConfig === null || nudgeSetAside) return;
+    const config = pageConfig;
+    const nudge = aliasNudge({
       gmailAccount,
-      addresses: pageConfig.identities.map((identity) => identity.address),
+      addresses: config.identities.map((identity) => identity.address),
       gmailAliases: aliasesSeen,
-      dismissed: pageConfig.dismissedNudges,
+      dismissed: config.dismissedNudges,
       now: Date.now(),
     });
-    for (const nudge of nudges) {
-      banner.show(`nudge:${nudge.key}`, nudge.text, {
-        kind: 'info',
-        action: {
+    if (nudge === null) return;
+    const first = nudge.aliases[0];
+
+    banner.show('nudge', nudge.text, {
+      kind: 'info',
+      actions: [
+        {
           label: 'Set up',
           run: () => {
-            client.openSetup({ gmailAccount, ...nudge.alias }).catch(warn('open the options page'));
+            nudgeSetAside = true;
+            banner.hide('nudge');
+            if (first) {
+              client.openSetup({ gmailAccount, ...first }).catch(warn('open the options page'));
+            }
           },
         },
-        onDismiss: () => {
-          client.dismissNudge(nudge.key).catch(warn('remember the dismissed notice'));
+        {
+          label: "Don't show again",
+          run: () => {
+            banner.hide('nudge');
+            config.dismissedNudges.push(...nudge.keys);
+            for (const key of nudge.keys) {
+              client.dismissNudge(key).catch(warn('remember the dismissed notice'));
+            }
+          },
         },
-      });
-    }
+      ],
+    });
   }
 
   function noteAliases(gmailAccount: string, aliases: GmailAlias[]): void {
@@ -78,7 +95,7 @@ function start(): void {
     aliasesReported = serialized;
     aliasesSeen = aliases;
     client.reportAliases(gmailAccount, aliases).catch(warn('report Gmail’s aliases'));
-    showNudges(gmailAccount);
+    showNudge(gmailAccount);
   }
 
   async function readIk(): Promise<string | null> {
@@ -120,7 +137,7 @@ function start(): void {
         (config) => {
           accountUsesEhlo = config.identities.length > 0;
           pageConfig = config;
-          showNudges(gmailAccount);
+          showNudge(gmailAccount);
         },
         () => undefined,
       );
@@ -144,7 +161,7 @@ function start(): void {
           claimed.delete(element);
         });
 
-        void createSendFlow({
+        createSendFlow({
           compose,
           gmailAccount,
           loadConfig: () => client.loadConfig(gmailAccount),
@@ -166,7 +183,12 @@ function start(): void {
           openSetup: (alias) => {
             client.openSetup({ gmailAccount, ...alias }).catch(warn('open the options page'));
           },
-        }).start();
+        })
+          .start()
+          .catch((error: unknown) => {
+            claimed.delete(element);
+            console.error('ehlo: could not start in a compose window', error);
+          });
       });
     },
     (error: unknown) => {

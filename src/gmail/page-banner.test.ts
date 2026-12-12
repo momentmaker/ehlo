@@ -74,7 +74,9 @@ describe('page banner', () => {
 
   it('can carry an action', () => {
     const run = vi.fn();
-    createPageBanner(document).show('nudge', 'Set it up?', { action: { label: 'Set up', run } });
+    createPageBanner(document).show('nudge', 'Set it up?', {
+      actions: [{ label: 'Set up', run }],
+    });
     const buttons = [...(rows()[0]?.querySelectorAll('button') ?? [])];
     expect(buttons.map((button) => button.textContent)).toEqual(['Set up', 'Dismiss']);
     buttons[0]?.click();
@@ -83,7 +85,7 @@ describe('page banner', () => {
 
   it('drops the action when the same row is shown again without one', () => {
     const banner = createPageBanner(document);
-    banner.show('nudge', 'Set it up?', { action: { label: 'Set up', run: () => undefined } });
+    banner.show('nudge', 'Set it up?', { actions: [{ label: 'Set up', run: () => undefined }] });
     banner.show('nudge', 'Never mind');
     expect(rows()[0]?.querySelectorAll('button')).toHaveLength(1);
   });
@@ -93,5 +95,30 @@ describe('page banner', () => {
     createPageBanner(document).show('nudge', 'Set it up?', { onDismiss });
     dismiss(0);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('can carry two actions, in order, before Dismiss', () => {
+    const never = vi.fn();
+    createPageBanner(document).show('nudge', 'Set it up?', {
+      actions: [
+        { label: 'Set up', run: () => undefined },
+        { label: "Don't show again", run: never },
+      ],
+    });
+    const buttons = [...(rows()[0]?.querySelectorAll('button') ?? [])];
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Set up',
+      "Don't show again",
+      'Dismiss',
+    ]);
+    buttons[1]?.click();
+    expect(never).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces a confirmation politely and a problem at once', () => {
+    const banner = createPageBanner(document);
+    banner.show('sent', 'Sent.', { kind: 'info' });
+    banner.show('unsent', 'Not sent.');
+    expect(rows().map((row) => row.getAttribute('role'))).toEqual(['status', 'alert']);
   });
 });

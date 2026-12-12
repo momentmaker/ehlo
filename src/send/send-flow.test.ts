@@ -475,7 +475,7 @@ describe('problems before sending', () => {
     const { compose, countdown } = await sendAsWork({
       config: { identities: [{ ...WORK, ready: false }] },
     });
-    expect(compose.state.error?.message).toContain('no API key');
+    expect(compose.state.error?.message).toContain('no longer set up');
     expect(countdown.started).toHaveLength(0);
   });
 });
@@ -1014,5 +1014,120 @@ describe('one From control', () => {
     compose.state.fromControl?.onSetup(OLD.address);
     expect(openSetup).toHaveBeenCalledWith({ address: OLD.address, name: 'Me Old' });
     expect(compose.state.fromControl?.selected).toBe(GMAIL);
+  });
+});
+
+describe('what Gmail would really send', () => {
+  const ME: GmailAlias = { address: GMAIL, name: 'Me' };
+  const WORK_IN_GMAIL: GmailAlias = { address: WORK.address, name: 'Me Example' };
+  const OLD: GmailAlias = { address: 'old@elsewhere.org', name: 'Me Old' };
+
+  function gmailOffers(aliases: GmailAlias[]): SetupOptions {
+    return {
+      prepare: (fake) => {
+        fake.state.gmailAliases = aliases;
+      },
+    };
+  }
+
+  it('resets From and says so when the selected address was removed from the options', async () => {
+    let loads = 0;
+    const { compose, countdown } = await sendAsWork({
+      loadConfig: async () => {
+        loads += 1;
+        return { ...DEFAULT_CONFIG, identities: loads > 1 ? [] : [WORK] };
+      },
+    });
+    expect(countdown.started).toHaveLength(0);
+    expect(compose.state.error?.message).toContain(`${WORK.address} is no longer set up`);
+    expect(compose.state.fromControl?.selected).toBe(GMAIL);
+    expect(compose.state.sendingAs).toBeNull();
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+
+  it('hands a removed address back to Gmail when Gmail still has it as an alias', async () => {
+    let loads = 0;
+    const { compose } = await sendAsWork({
+      prepare: (fake) => {
+        fake.state.gmailAliases = [ME, WORK_IN_GMAIL];
+      },
+      loadConfig: async () => {
+        loads += 1;
+        return { ...DEFAULT_CONFIG, identities: loads > 1 ? [] : [WORK] };
+      },
+    });
+    expect(compose.state.fromControl?.selected).toBe(WORK.address);
+    expect(
+      compose.state.fromControl?.entries.find((entry) => entry.address === WORK.address)?.route,
+    ).toBe('gmail');
+    expect(compose.state.sendingAs).toBeNull();
+  });
+
+  it('stops Gmail from sending from an address the control does not show', async () => {
+    const { compose } = await setup(gmailOffers([ME, OLD]));
+    compose.state.gmailFrom = OLD.address;
+    const first = pressSend(compose);
+    expect(first.cancel).toHaveBeenCalledTimes(1);
+    expect(compose.state.error?.message).toContain(GMAIL);
+    expect(compose.state.error?.message).toContain(OLD.address);
+    expect(compose.state.fromControl?.selected).toBe(OLD.address);
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+
+  it('applies the same check to Schedule send', async () => {
+    const { compose } = await setup(gmailOffers([ME, OLD]));
+    compose.state.gmailFrom = OLD.address;
+    expect(pressSend(compose, 'schedule').cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not check an account that has no ehlo address', async () => {
+    const { compose } = await setup({ config: { identities: [] }, ...gmailOffers([ME, OLD]) });
+    compose.state.gmailFrom = OLD.address;
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+
+  it('selects the ehlo entry when Gmail itself moves to an address ehlo has', async () => {
+    const { compose } = await setup(gmailOffers([ME, WORK_IN_GMAIL]));
+    compose.state.gmailFrom = WORK.address;
+    compose.state.gmailFromHandler?.(WORK.address);
+    expect(compose.state.fromControl?.selected).toBe(WORK.address);
+    expect(compose.state.sendingAs?.address).toBe(WORK.address);
+    expect(pressSend(compose).cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the From control again at Send, in case Gmail dropped it', async () => {
+    const { compose } = await setup();
+    compose.state.fromControl = null;
+    pressSend(compose);
+    expect(compose.state.fromControl).not.toBeNull();
+  });
+});
+
+describe('when the From control cannot be shown', () => {
+  function refusingControl(fake: FakeCompose): void {
+    fake.handle.showFromControl = () => {
+      throw new Error('From control could not be placed');
+    };
+  }
+
+  it('stands down for that window and says Gmail will send', async () => {
+    const { compose } = await setup({
+      config: { identities: [{ ...WORK, isDefault: true }] },
+      prepare: refusingControl,
+    });
+    expect(compose.state.error?.message).toContain('sends through Gmail');
+    expect(compose.state.gmailFromRequests).toEqual([]);
+    expect(compose.state.sendingAs).toBeNull();
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+
+  it('stops the send and stands down when the control is lost later', async () => {
+    const { compose } = await setup();
+    chooseFrom(compose, WORK.address);
+    refusingControl(compose);
+    expect(pressSend(compose).cancel).toHaveBeenCalledTimes(1);
+    expect(compose.state.error?.message).toContain('sends through Gmail');
+    expect(compose.state.sendingAs).toBeNull();
+    expect(pressSend(compose).cancel).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,7 @@ import type { Identity } from '../types';
 import {
   ADDRESS_COLORS,
   cleanAliases,
+  connectionInUse,
   createConnection,
   createIdentity,
   DEFAULT_SETTINGS,
@@ -12,6 +13,8 @@ import {
   maskKey,
   normalizeSettings,
   pickColor,
+  replaceConnectionKey,
+  repointIdentity,
   sameAddress,
   validateConnection,
   validateIdentity,
@@ -228,5 +231,33 @@ describe('cleanAliases', () => {
       name: '',
     }));
     expect(cleanAliases(many)).toHaveLength(MAX_STORED_ALIASES);
+  });
+});
+
+describe('changing what is already set up', () => {
+  const connections = [
+    { id: 'c1', provider: 'resend' as const, label: 'One', apiKey: 're_one' },
+    { id: 'c2', provider: 'resend' as const, label: 'Two', apiKey: 're_two' },
+  ];
+
+  it('replaces the key of one connection and leaves the rest', () => {
+    expect(replaceConnectionKey(connections, 'c2', '  re_new  ')).toEqual([
+      connections[0],
+      { ...connections[1], apiKey: 're_new' },
+    ]);
+  });
+
+  it('points one address at another connection, keeping its colour and default', () => {
+    const first = identity({ id: 'a', isDefault: true, color: '#d93025' });
+    const second = identity({ id: 'b' });
+    expect(repointIdentity([first, second], 'a', 'c2')).toEqual([
+      { ...first, connectionId: 'c2' },
+      second,
+    ]);
+  });
+
+  it('knows whether an address still uses a connection', () => {
+    expect(connectionInUse([identity({ connectionId: 'c1' })], 'c1')).toBe(true);
+    expect(connectionInUse([identity({ connectionId: 'c1' })], 'c2')).toBe(false);
   });
 });
