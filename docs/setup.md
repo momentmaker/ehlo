@@ -53,25 +53,37 @@ tells you to remove one.
 ## 4. Tell ehlo about your address
 
 1. On ehlo's card at `chrome://extensions`, open **Details → Extension options**.
-2. Paste the Resend key and save.
-3. Add an address: the Gmail account it belongs to, the address on your domain, the name
-   recipients should see, and optionally a reply-to address. Mark it as default if new
-   messages should start with it.
+2. Under **Connections**, paste the Resend key and press **Add connection**. Give it a label
+   if you will have more than one, for example the domain it is limited to.
+3. Under **Sending addresses**, add an address: the Gmail account it belongs to, the address
+   on your domain, the name recipients should see, optionally a reply-to address, and the
+   connection to send it through. If ehlo has already seen the address in Gmail's own "Send
+   mail as" list, it is offered above the form: press **Set up** and the fields are filled in.
 4. Press **Send test message**. A message from your address should arrive in Gmail within a
    few seconds.
 
+A second domain needs its own key, because a key with "Sending access" is limited to one
+domain. Add another connection for it and choose that connection for the addresses on that
+domain.
+
 ## 5. Use it
 
-Reload Gmail. Every compose window now has a **From** row listing your Gmail address and the
-addresses you added.
+Reload Gmail. Compose windows now have one **From** control. It lists your Gmail address, the
+addresses you added to ehlo, and any other address Gmail itself can still send as. Each entry
+says how it is sent:
 
-- Choose your own address and press Send. ehlo sends the message through Resend. For a few
-  seconds you can cancel.
-- Choose your Gmail address and Gmail sends the message itself, exactly as before.
-- When you reply to a message that was sent to your own address, ehlo selects that address
-  for you.
-- A compose window with no From row is one ehlo is not attached to. It sends from your Gmail
-  address.
+- **Gmail**: Gmail sends the message itself, exactly as before.
+- **ehlo · Resend**: ehlo sends the message through Resend. For a few seconds you can cancel.
+  While such an address is selected, a small "as you@yourdomain.com" marker sits beside the
+  Send button.
+- **Gmail · may end Jan 2027**: an address Gmail still sends for you today but may stop
+  sending in January. **Set up** next to it moves it to ehlo.
+
+When you reply to a message that was sent to one of your own addresses, that address is
+selected for you. An address that is in both Gmail and ehlo is listed once, and ehlo sends it.
+
+A compose window that still shows Gmail's own plain From row, or none at all, is one ehlo is
+not attached to. It sends through Gmail.
 
 Three things differ from sending with Gmail:
 
@@ -82,9 +94,6 @@ Three things differ from sending with Gmail:
   draft, and Gmail announces that as "Draft discarded". ehlo shows its own green "Sent as …"
   notice next to it. Do not press Undo: the message has already gone.
 - **The message is not in Gmail's Sent folder.** See the next section.
-
-Until January 2027 Gmail may still show its own "From" choice above ehlo's row. ehlo's row is
-the one that decides whether ehlo sends the message.
 
 ## Keeping a copy of what you send
 

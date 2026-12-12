@@ -7,8 +7,10 @@ Gmail page can show that it still reads it correctly.
 ## Before you start
 
 - `npm run build`, then load `dist/` at `chrome://extensions` (Load unpacked) and reload Gmail.
-- In ehlo's options: a Resend key, one custom address for this Gmail account, undo set to 5
-  seconds, blind copy on.
+- In ehlo's options: a connection with a Resend key, one custom address for this Gmail account
+  using it, undo set to 5 seconds, blind copy on.
+- If you can, a Gmail account that still has the same address under Gmail's own "Send mail
+  as". Items 37 to 44 need it; the others do not.
 - A second mailbox at another provider that you can read. Below it is called "the outside
   mailbox".
 
@@ -148,3 +150,46 @@ Tick each line only when you saw the expected result yourself.
     sent now arrives once. Remove the second copy afterwards.
 36. **Cc and Bcc.** Send with one address each in To, Cc and Bcc.
     Expected: all three receive it, and the Bcc address is not visible to the others.
+
+## One From control
+
+37. **One row.** Open a compose window in an account that has the address both in Gmail's
+    "Send mail as" and in ehlo.
+    Expected: a single From row, lined up with To. It shows your Gmail address or your custom
+    address, with a coloured dot for the custom one.
+38. **The list.** Open the control.
+    Expected: the Gmail address marked "Gmail", the custom address once, marked
+    "ehlo · Resend". Arrow keys move, Enter chooses, Escape closes.
+39. **Who sends.** Send one message with the Gmail entry and one with the ehlo entry.
+    Expected: the first is in Gmail's Sent folder. The second arrives from the custom address
+    and is not in Sent, and its copy arrives in the inbox.
+40. **The chip.** Select the ehlo entry.
+    Expected: "as <address>" beside the Send button, level with it, not covering any button.
+    It disappears when the Gmail entry is selected. Check a compose window, an inline reply,
+    and a compose window narrowed as far as it goes.
+41. **Nothing moves.** With the chip showing and an error showing (trigger item 12), check the
+    bottom of the window.
+    Expected: the Send button is fully in view.
+42. **Collapsing.** Click into the message body.
+    Expected: the address area collapses the way it does in plain Gmail, with no stray
+    "Recipients" line beside an open To row.
+43. **Reply.** Reply to a message that was sent to the custom address.
+    Expected: the ehlo entry is selected without your doing anything.
+44. **Fallback keeps your address.** With the ehlo entry selected, trigger item 11.
+    Expected: the button reads "Send through Gmail as <custom address> instead". Pressing it
+    sends through Gmail from the custom address, not from the Gmail address.
+45. **An account without the alias.** Do 37 to 40 in an account where the address exists only
+    in ehlo.
+    Expected: the same single row. The fallback button names the Gmail address.
+46. **A Gmail-only alias.** If the account has an alias ehlo does not have, open the control.
+    Expected: it is listed last, marked "Gmail · may end Jan 2027", with "Set up". Choosing it
+    sends through Gmail from that alias. "Set up" opens ehlo's options with the address filled
+    in. A notice at the bottom of Gmail offers the same, once, and stays away after Dismiss.
+47. **Two keys.** Add a second connection and an address on a second domain that uses it.
+    Send from each address.
+    Expected: both arrive. Remove the second connection's key in Resend and send again from
+    that address: Resend's rejection is shown, and the first address still works.
+48. **An install from before connections.** Only if you have one: after updating, open the
+    options.
+    Expected: one connection labelled "Resend", and every address listed as sending through
+    it.
