@@ -69,6 +69,25 @@ A throwaway extension (`spike/`, to be deleted) was run against a live Gmail acc
 
 InboxSDK loads with a registered app ID. It shows a warning banner with an unregistered one.
 
+A second round on 2026-12-12 (spike 0.0.5) added:
+
+| Need | Result | Mechanism |
+| --- | --- | --- |
+| Block InboxSDK's reporting | Works | A static `declarativeNetRequest` rule blocking `||inboxsdk.com`. InboxSDK still reached ready and still detected compose windows. The requests blocked were `api.inboxsdk.com/api/v2/events/oauth` and `/api/v2/errors` |
+| Forward | Works | InboxSDK reports `isReply()` and `isForward()` both true. `rm` names the forwarded message. The forwarded content is in the body HTML (`gmail_quote gmail_quote_container`) and `uet` is empty |
+| Forwarded attachments | Works | One chip per file, each holding `input[name="attach"]` and `a[href*="view=att"]` pointing at the original message. All five in the test downloaded in full from both the page and the service worker |
+| A finished upload | Works | Same chip shape. The link's first child element holds the file name. A 6.9 MB PDF downloaded in full |
+| Draft ID before the first save | Works | Hidden input `draft` is filled as soon as the compose window opens. InboxSDK's `getCurrentDraftID` is null until Gmail saves, so the form field is the source |
+| `rm` against InboxSDK's message IDs | Works | `rm` is `#msg-f:<decimal>`, and the decimal is the legacy hexadecimal message ID |
+| Size of the header fetch | Works | The Show original page was 38 KB for a 5.8 MB message. The raw download is the whole message, so only Show original is used |
+
+Reading InboxSDK's bundle (2.2.37) also settled two things without Gmail:
+
+- An app ID is not a credential. It is `sdk_<name>_<first 10 hex digits of sha1(name)>` with a
+  name of 5 to 15 characters, and InboxSDK checks it locally.
+- InboxSDK has its own hook for Schedule send: `scheduleSendMenuOpening`, with `cancel()`,
+  raised on Enter on the "More send options" button and on a click of the Schedule send item.
+
 ## 4. Behaviour
 
 ### 4.1 From control
@@ -125,7 +144,7 @@ blocks and explains. Sending from Gmail instead is always a button the user pres
 | Custom address selected and a required read fails (body, recipients, attachment bytes, inline image bytes) | Block. Show which read failed. Offer "Send from Gmail address instead" |
 | Reply, and the threading headers cannot be read | Block. Offer "Send without threading" and "Send from Gmail address instead" |
 | Resend rejects the message or the network fails | Keep the draft open with the error. Offer Retry |
-| Custom address selected and the user opens Gmail's "More send options" menu, which holds Schedule send | Block the menu from opening. Explain that Schedule send is not supported for custom addresses and that choosing the Gmail address in From allows it |
+| Custom address selected and the user chooses Schedule send from Gmail's "More send options" menu | Block it before the schedule dialog opens. Explain that Schedule send is not supported for custom addresses and that choosing the Gmail address in From allows it |
 | InboxSDK fails to load or finds no compose window | No From control appears. A banner on the Gmail page says ehlo is not active and that mail will go out from the Gmail address |
 | From is the Gmail address, on a reply to a thread addressed to a custom address | Ask before sending: "This conversation was sent to `<address>`. Send from Gmail anyway?" |
 | A reply where ehlo does not yet know, or could not read, who the original message was sent to, and the user has not picked From themselves | Block the first Send and ask the user to check the From address. The next Send goes ahead with whatever From shows |
@@ -191,6 +210,31 @@ address added in the options page takes effect without reopening the compose win
 attachment bytes.
 
 The interface itself lives in `send/`, with its consumer. `gmail/` implements it.
+
+How `gmail/` answers, decided after the second spike round:
+
+- `isReply()` is true whenever `rm` names a message, so it covers forwards. A forward carries
+  the same threading headers as a reply, which keeps the blind copy in the original
+  conversation.
+- `originalRecipients()` and `replyContext()` share one fetch of the original message's Show
+  original page, cached per message: the `To` and `Cc` headers give the recipients, and
+  `Message-ID`, `In-Reply-To` and `References` give the threading. This works when the
+  conversation is not on screen, which InboxSDK's `MessageView` does not.
+- The draft ID comes from the hidden input `draft`.
+- A send request of kind `send` comes from InboxSDK's `presending`, and one of kind `schedule`
+  from its `scheduleSendMenuOpening`.
+- `sendWithGmail()` calls InboxSDK's `send()`, which clicks Gmail's Send button and so raises
+  `presending` again. `gmail/` lets exactly that one event through and drops the permission
+  after a moment if no event came, so a later Send cannot slip past ehlo.
+- Reading the same unchanged draft twice returns identical data, because the retry rule in
+  section 6 compares drafts.
+- `readDraft` refuses when a recipient field still holds text that is not yet an address chip.
+  Gmail turns that text into a recipient as it sends, and ehlo has stopped Gmail's send, so
+  the address would otherwise be dropped without a word.
+- Inline images are any `img` in the body or the collapsed quote whose source is a `blob:` URL
+  or a URL on `mail.google.com`. Each is downloaded in the content script and sent as an
+  inline attachment. One that cannot be downloaded fails the read. The outgoing HTML never
+  contains a Gmail URL, which would be broken for the recipient and would disclose `ik`.
 
 ### 5.2 `message/`
 
@@ -281,11 +325,14 @@ are passed to the service worker base64-encoded.
 ### 5.7 Permissions
 
 ```
-permissions:       storage, scripting
+permissions:       storage, scripting, declarativeNetRequest
 host_permissions:  https://mail.google.com/*
                    https://mail-attachment.googleusercontent.com/*
                    https://api.resend.com/*
 ```
+
+`declarativeNetRequest` is there only for the one static rule that blocks InboxSDK's reporting
+(section 8).
 
 ## 6. Message assembly
 
@@ -344,6 +391,21 @@ What leaves the browser:
 
 Nothing else. No analytics, no remote configuration owned by the project.
 
+The block rule was confirmed on 2026-12-12 (section 3). The shipped rule is limited to requests
+made from `mail.google.com`, so it does not interfere with InboxSDK's own website.
+
+### InboxSDK app ID
+
+The app ID is committed to the source as a constant. It is not a secret: it ships in clear
+text inside every copy of the extension, anyone can compute a valid one (section 3), and with
+the block rule in place it is never sent anywhere. Injecting it at build time would only make
+the published build differ from what the source produces, which works against the audit
+story. A production ID with an ehlo name is registered before the first release and replaces
+the spike's ID in that one constant.
+
+The secrets a release pipeline does need are the Chrome Web Store publishing credentials.
+Those live in the CI provider's secret store and never in the repository.
+
 ## 9. Testing
 
 Unit tests (Vitest), no browser needed:
@@ -383,7 +445,9 @@ These are known unknowns with a planned check, not gaps in the design.
 1. **Blind copy threading.** Run `spike/bcc-test.sh`, reply from the outside mailbox, and
    confirm the reply joins the blind copy's conversation in Gmail. If it does not, the copy
    still exists but as a separate conversation, and the setup guide must say so.
-2. **InboxSDK reporting.** Confirm the block rule works without breaking InboxSDK (section 8).
+2. **InboxSDK reporting.** Settled 2026-12-12: the block rule works and InboxSDK keeps
+   working. Still to confirm with spike 0.0.6: the rule still matches once it is limited to
+   requests made from `mail.google.com`.
 3. **`ComposeView.discard()`.** Settled 2026-12-11: it fires `discard` then `destroy`, closes
    the compose window, and the draft is gone from Drafts.
 4. **Schedule send.** Settled 2026-12-11: Schedule send does **not** reach the `presending`
@@ -393,14 +457,31 @@ These are known unknowns with a planned check, not gaps in the design.
    cancels when a custom address is selected. The button observed is
    `div[role="button"][aria-haspopup="true"]` with `aria-label="More send options"`, inside
    the send-button container `div.dC`. The label is English-only, so the match must not rely
-   on it alone. Still to confirm in Plan 2: which event opens the menu (click, mousedown or
-   keydown), so the right one is intercepted.
+   on it alone. InboxSDK turned out to have a hook for exactly this,
+   `scheduleSendMenuOpening` (section 3), which the first spike did not listen for. Still to
+   confirm with spike 0.0.6: that it fires in live Gmail and that `cancel()` stops the
+   schedule dialog. If it does not, `gmail/` intercepts the button itself.
 5. **`addRecipientRow`.** Settled 2026-12-11: the row renders in a compose window, directly
    under Gmail's own From row, and in an inline reply. In the inline reply it sits slightly
    too low, which Plan 2 corrects with styling.
 6. **After the cutoff.** Once Gmail removes third-party Send as, re-run the manual checklist:
    the compose form's fields may change.
 7. **The name.** Check `ehlo` against the Chrome Web Store, domains and trademarks.
+8. **Expanded quote.** With spike 0.0.6: after the user expands the quoted text in a reply,
+   is the quote in the body only, or in both the body and `uet`? If both, `gmail/` must not
+   append `uet` when the body already holds the quote.
+9. **Pictures in quoted text.** With spike 0.0.6: what an inline picture in a quoted or
+   forwarded message looks like in the body and in `uet`, and whether the content script can
+   download it.
+10. **An upload in progress.** With spike 0.0.6: what the attachment chip looks like before
+    its download link exists, so `pendingUploads` counts the right thing.
+11. **Where ehlo's messages appear.** With spike 0.0.6: whether InboxSDK's `addComposeNotice`
+    and an overlay placed inside the compose element render properly in a compose window and
+    in an inline reply.
+12. **Long uploads from the service worker.** Chrome may stop a service worker whose `fetch`
+    has not answered within 30 seconds. A message with large attachments on a slow connection
+    could hit that. The manual checklist sends a 20 MB attachment. If it fails, the upload
+    moves to an offscreen document.
 
 ## 12. Later
 
