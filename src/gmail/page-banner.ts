@@ -1,13 +1,21 @@
 export type BannerKind = 'problem' | 'info';
 
+export interface BannerOptions {
+  kind?: BannerKind;
+  action?: { label: string; run(): void };
+  onDismiss?: () => void;
+}
+
 export interface PageBanner {
-  show(key: string, message: string, kind?: BannerKind): void;
+  show(key: string, message: string, options?: BannerOptions): void;
   hide(key: string): void;
 }
 
 interface Row {
   element: HTMLElement;
   text: HTMLElement;
+  action: HTMLButtonElement;
+  options: BannerOptions;
 }
 
 export function createPageBanner(doc: Document): PageBanner {
@@ -15,6 +23,14 @@ export function createPageBanner(doc: Document): PageBanner {
   container.className = 'ehlo-banners';
   const rows = new Map<string, Row>();
   const dismissed = new Map<string, string>();
+
+  function button(label: string): HTMLButtonElement {
+    const created = doc.createElement('button');
+    created.type = 'button';
+    created.className = 'ehlo-button';
+    created.textContent = label;
+    return created;
+  }
 
   function remove(key: string): void {
     rows.get(key)?.element.remove();
@@ -28,30 +44,38 @@ export function createPageBanner(doc: Document): PageBanner {
     element.setAttribute('role', 'alert');
 
     const text = doc.createElement('span');
-    const dismiss = doc.createElement('button');
-    dismiss.type = 'button';
-    dismiss.className = 'ehlo-button';
-    dismiss.textContent = 'Dismiss';
+    const action = button('');
+    const dismiss = button('Dismiss');
+    const row: Row = { element, text, action, options: {} };
+
+    action.addEventListener('click', () => row.options.action?.run());
     dismiss.addEventListener('click', () => {
       dismissed.set(key, text.textContent ?? '');
+      const onDismiss = row.options.onDismiss;
       remove(key);
+      onDismiss?.();
     });
 
-    element.append(text, dismiss);
+    element.append(text, action, dismiss);
     container.append(element);
     if (!container.isConnected) doc.body.append(container);
-
-    const row = { element, text };
     rows.set(key, row);
     return row;
   }
 
   return {
-    show(key, message, kind = 'problem') {
+    show(key, message, options = {}) {
       if (dismissed.get(key) === message) return;
       const row = rows.get(key) ?? addRow(key);
+      row.options = options;
       row.text.textContent = message;
-      row.element.classList.toggle('ehlo-banner-info', kind === 'info');
+      row.element.classList.toggle('ehlo-banner-info', options.kind === 'info');
+      if (options.action) {
+        row.action.textContent = options.action.label;
+        if (!row.action.isConnected) row.text.after(row.action);
+      } else {
+        row.action.remove();
+      }
     },
     hide(key) {
       dismissed.delete(key);

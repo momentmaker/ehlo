@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPageBanner } from './page-banner';
 
 afterEach(() => {
@@ -15,7 +15,8 @@ function texts(): (string | null | undefined)[] {
 }
 
 function dismiss(index: number): void {
-  (rows()[index]?.querySelector('button') as HTMLButtonElement).click();
+  const buttons = rows()[index]?.querySelectorAll('button');
+  (buttons?.[buttons.length - 1] as HTMLButtonElement).click();
 }
 
 describe('page banner', () => {
@@ -61,7 +62,7 @@ describe('page banner', () => {
 
   it('marks a confirmation differently from a problem', () => {
     const banner = createPageBanner(document);
-    banner.show('sent', 'Sent as me@example.com.', 'info');
+    banner.show('sent', 'Sent as me@example.com.', { kind: 'info' });
     banner.show('unsent', 'Not sent.');
     expect(rows().map((row) => row.classList.contains('ehlo-banner-info'))).toEqual([true, false]);
   });
@@ -69,5 +70,28 @@ describe('page banner', () => {
   it('shows markup in a message as text', () => {
     createPageBanner(document).show('unsent', 'ehlo did not send "<img src=x>"');
     expect(document.querySelector('img')).toBeNull();
+  });
+
+  it('can carry an action', () => {
+    const run = vi.fn();
+    createPageBanner(document).show('nudge', 'Set it up?', { action: { label: 'Set up', run } });
+    const buttons = [...(rows()[0]?.querySelectorAll('button') ?? [])];
+    expect(buttons.map((button) => button.textContent)).toEqual(['Set up', 'Dismiss']);
+    buttons[0]?.click();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the action when the same row is shown again without one', () => {
+    const banner = createPageBanner(document);
+    banner.show('nudge', 'Set it up?', { action: { label: 'Set up', run: () => undefined } });
+    banner.show('nudge', 'Never mind');
+    expect(rows()[0]?.querySelectorAll('button')).toHaveLength(1);
+  });
+
+  it('tells its owner when the user dismisses it', () => {
+    const onDismiss = vi.fn();
+    createPageBanner(document).show('nudge', 'Set it up?', { onDismiss });
+    dismiss(0);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

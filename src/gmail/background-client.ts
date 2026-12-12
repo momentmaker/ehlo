@@ -1,6 +1,6 @@
 import type { BackgroundReply, BackgroundRequest } from '../background/protocol';
 import type { SetupRequest } from '../settings/setup-link';
-import type { ComposeConfig, SendPayload, SendResult } from '../types';
+import type { ComposeConfig, GmailAlias, SendPayload, SendResult } from '../types';
 
 export type SendToBackground = (request: BackgroundRequest) => Promise<BackgroundReply | undefined>;
 
@@ -12,6 +12,8 @@ export interface BackgroundClient {
   rememberFrom(draftId: string, address: string): Promise<void>;
   recallFrom(draftId: string): Promise<string | null>;
   openSetup(request: SetupRequest): Promise<void>;
+  reportAliases(gmailAccount: string, aliases: GmailAlias[]): Promise<void>;
+  dismissNudge(key: string): Promise<void>;
 }
 
 export function createBackgroundClient(
@@ -39,5 +41,8 @@ export function createBackgroundClient(
     rememberFrom: (draftId, address) => ask({ type: 'ehlo/remember-from', draftId, address }),
     recallFrom: (draftId) => ask({ type: 'ehlo/recall-from', draftId }),
     openSetup: (request) => ask({ type: 'ehlo/open-setup', ...request }),
+    reportAliases: (gmailAccount, aliases) =>
+      ask({ type: 'ehlo/report-aliases', gmailAccount, aliases }),
+    dismissNudge: (key) => ask({ type: 'ehlo/dismiss-nudge', key }),
   };
 }

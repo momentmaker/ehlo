@@ -17,6 +17,7 @@ describe('background client', () => {
     const config = {
       identities: [],
       settings: { undoSeconds: 5, blindCopy: true },
+      dismissedNudges: [],
     };
     const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: config }));
     expect(await client.loadConfig('me@gmail.com')).toEqual(config);
@@ -99,5 +100,17 @@ describe('background client', () => {
       address: 'old@elsewhere.org',
       name: 'Me',
     });
+  });
+
+  it('reports aliases and dismissed nudges', async () => {
+    const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: undefined }));
+    await client.reportAliases('me@gmail.com', [{ address: 'a@example.com', name: 'A' }]);
+    expect(sendToBackground).toHaveBeenLastCalledWith({
+      type: 'ehlo/report-aliases',
+      gmailAccount: 'me@gmail.com',
+      aliases: [{ address: 'a@example.com', name: 'A' }],
+    });
+    await client.dismissNudge('k');
+    expect(sendToBackground).toHaveBeenLastCalledWith({ type: 'ehlo/dismiss-nudge', key: 'k' });
   });
 });

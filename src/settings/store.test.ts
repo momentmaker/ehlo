@@ -138,4 +138,23 @@ describe('store', () => {
       expect(await store.getIdentities()).toEqual([WORK]);
     });
   });
+
+  it('keeps the latest aliases seen for each Gmail account', async () => {
+    const store = createStore(memoryArea());
+    await store.saveGmailAliases('Me@gmail.com', [{ address: 'a@example.com', name: 'A' }]);
+    await store.saveGmailAliases('other@gmail.com', [{ address: 'b@example.com', name: 'B' }]);
+    await store.saveGmailAliases('me@gmail.com', [{ address: 'c@example.com', name: 'C' }]);
+    expect(await store.getGmailAliases()).toEqual({
+      'me@gmail.com': [{ address: 'c@example.com', name: 'C' }],
+      'other@gmail.com': [{ address: 'b@example.com', name: 'B' }],
+    });
+  });
+
+  it('remembers dismissed nudges once each', async () => {
+    const store = createStore(memoryArea());
+    expect(await store.getDismissedNudges()).toEqual([]);
+    await store.dismissNudge('me@gmail.com|a@example.com');
+    await store.dismissNudge('me@gmail.com|a@example.com');
+    expect(await store.getDismissedNudges()).toEqual(['me@gmail.com|a@example.com']);
+  });
 });

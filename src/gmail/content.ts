@@ -1,7 +1,9 @@
 import * as InboxSDK from '@inboxsdk/core';
+import { aliasNudges } from '../send/alias-nudges';
 import { startCountdown } from '../send/countdown';
 import { createSendFlow } from '../send/send-flow';
 import type { PageNotice } from '../send/send-flow';
+import type { ComposeConfig, GmailAlias } from '../types';
 import { createBackgroundClient } from './background-client';
 import { draftIdOf } from './compose-fields';
 import { createComposeHandle } from './compose-handle';
@@ -37,6 +39,47 @@ function start(): void {
   let accountUsesEhlo = true;
   let accountKey: string | null = null;
   let noticesShown = 0;
+  let pageConfig: ComposeConfig | null = null;
+  let aliasesSeen: GmailAlias[] = [];
+  let aliasesReported = '';
+
+  function warn(what: string): (error: unknown) => void {
+    return (error) => console.warn(`ehlo: could not ${what}`, error);
+  }
+
+  function showNudges(gmailAccount: string): void {
+    if (pageConfig === null) return;
+    const nudges = aliasNudges({
+      gmailAccount,
+      addresses: pageConfig.identities.map((identity) => identity.address),
+      gmailAliases: aliasesSeen,
+      dismissed: pageConfig.dismissedNudges,
+      now: Date.now(),
+    });
+    for (const nudge of nudges) {
+      banner.show(`nudge:${nudge.key}`, nudge.text, {
+        kind: 'info',
+        action: {
+          label: 'Set up',
+          run: () => {
+            client.openSetup({ gmailAccount, ...nudge.alias }).catch(warn('open the options page'));
+          },
+        },
+        onDismiss: () => {
+          client.dismissNudge(nudge.key).catch(warn('remember the dismissed notice'));
+        },
+      });
+    }
+  }
+
+  function noteAliases(gmailAccount: string, aliases: GmailAlias[]): void {
+    const serialized = JSON.stringify(aliases);
+    if (serialized === aliasesReported) return;
+    aliasesReported = serialized;
+    aliasesSeen = aliases;
+    client.reportAliases(gmailAccount, aliases).catch(warn('report Gmail’s aliases'));
+    showNudges(gmailAccount);
+  }
 
   async function readIk(): Promise<string | null> {
     accountKey ??= await client.readIk();
@@ -50,7 +93,7 @@ function start(): void {
       banner.show(key, notice.text);
       return;
     }
-    banner.show(key, notice.text, 'info');
+    banner.show(key, notice.text, { kind: 'info' });
     setTimeout(() => banner.hide(key), SENT_NOTICE_MS);
   }
 
@@ -76,6 +119,8 @@ function start(): void {
       client.loadConfig(gmailAccount).then(
         (config) => {
           accountUsesEhlo = config.identities.length > 0;
+          pageConfig = config;
+          showNudges(gmailAccount);
         },
         () => undefined,
       );
@@ -94,6 +139,7 @@ function start(): void {
           setBusy: (busy) => leaveGuard.set(owner, busy),
         });
         claimed.add(element);
+        noteAliases(gmailAccount, compose.gmailFromChoices());
         composeView.on('destroy', () => {
           claimed.delete(element);
         });
@@ -113,16 +159,12 @@ function start(): void {
           rememberFrom: (address) => {
             const draftId = draftIdOf(element);
             if (draftId === null) return;
-            client.rememberFrom(draftId, address).catch((error: unknown) => {
-              console.warn('ehlo: could not remember the From choice', error);
-            });
+            client.rememberFrom(draftId, address).catch(warn('remember the From choice'));
           },
           notify,
           now: () => Date.now(),
           openSetup: (alias) => {
-            client.openSetup({ gmailAccount, ...alias }).catch((error: unknown) => {
-              console.warn('ehlo: could not open the options page', error);
-            });
+            client.openSetup({ gmailAccount, ...alias }).catch(warn('open the options page'));
           },
         }).start();
       });

@@ -150,6 +150,7 @@ interface SetupOptions {
 const DEFAULT_CONFIG: ComposeConfig = {
   identities: [WORK],
   settings: { undoSeconds: 5, blindCopy: true },
+  dismissedNudges: [],
 };
 
 function build(options: SetupOptions = {}) {

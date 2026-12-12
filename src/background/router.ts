@@ -1,5 +1,5 @@
 import { providerLabel } from '../providers/registry';
-import { sameAddress } from '../settings/schema';
+import { cleanAliases, isValidAddress, sameAddress } from '../settings/schema';
 import { setupFragment } from '../settings/setup-link';
 import type { Store } from '../settings/store';
 import type { ComposeConfig, SendPayload, SendResult } from '../types';
@@ -24,10 +24,11 @@ export function createRouter(
   return async (request, context = NO_TAB) => {
     switch (request.type) {
       case 'ehlo/get-compose-config': {
-        const [identities, connections, settings] = await Promise.all([
+        const [identities, connections, settings, dismissedNudges] = await Promise.all([
           deps.store.getIdentities(),
           deps.store.getConnections(),
           deps.store.getSettings(),
+          deps.store.getDismissedNudges(),
         ]);
         const config: ComposeConfig = {
           identities: identities
@@ -43,6 +44,7 @@ export function createRouter(
               };
             }),
           settings,
+          dismissedNudges,
         };
         return config;
       }
@@ -58,6 +60,11 @@ export function createRouter(
         return deps.store.recallFrom(request.draftId);
       case 'ehlo/open-setup':
         return deps.openOptions(setupFragment(request));
+      case 'ehlo/report-aliases':
+        if (!isValidAddress(request.gmailAccount)) return undefined;
+        return deps.store.saveGmailAliases(request.gmailAccount, cleanAliases(request.aliases));
+      case 'ehlo/dismiss-nudge':
+        return deps.store.dismissNudge(request.key);
     }
   };
 }

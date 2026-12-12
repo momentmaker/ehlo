@@ -1,4 +1,4 @@
-import type { Connection, Identity, Settings } from '../types';
+import type { Connection, GmailAlias, Identity, Settings } from '../types';
 import { LEGACY_CONNECTION_ID, normalizeSettings, pickColor, sameAddress } from './schema';
 
 export interface KeyValueArea {
@@ -8,6 +8,7 @@ export interface KeyValueArea {
 
 export const MAX_SENT_DRAFT_IDS = 50;
 export const MAX_REMEMBERED_FROM = 50;
+export const MAX_DISMISSED_NUDGES = 200;
 
 type FromChoice = [draftId: string, address: string];
 
@@ -115,6 +116,35 @@ export function createStore(area: KeyValueArea) {
       const others = (await fromChoices()).filter(([id]) => id !== draftId);
       const kept: FromChoice[] = [...others, [draftId, address]];
       await area.set({ fromByDraft: kept.slice(-MAX_REMEMBERED_FROM) });
+    },
+
+    async getGmailAliases(): Promise<Record<string, GmailAlias[]>> {
+      const stored = await read('gmailAliases');
+      return typeof stored === 'object' && stored !== null
+        ? (stored as Record<string, GmailAlias[]>)
+        : {};
+    },
+
+    async saveGmailAliases(gmailAccount: string, aliases: GmailAlias[]): Promise<void> {
+      const stored = await read('gmailAliases');
+      const byAccount =
+        typeof stored === 'object' && stored !== null
+          ? (stored as Record<string, GmailAlias[]>)
+          : {};
+      await area.set({ gmailAliases: { ...byAccount, [gmailAccount.toLowerCase()]: aliases } });
+    },
+
+    async getDismissedNudges(): Promise<string[]> {
+      const stored = await read('dismissedNudges');
+      return Array.isArray(stored) ? (stored as string[]) : [];
+    },
+
+    async dismissNudge(key: string): Promise<void> {
+      const stored = await read('dismissedNudges');
+      const others = (Array.isArray(stored) ? (stored as string[]) : []).filter(
+        (entry) => entry !== key,
+      );
+      await area.set({ dismissedNudges: [...others, key].slice(-MAX_DISMISSED_NUDGES) });
     },
   };
 }

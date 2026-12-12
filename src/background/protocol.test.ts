@@ -31,4 +31,15 @@ describe('isBackgroundRequest', () => {
       }),
     ).toBe(true);
   });
+
+  it('accepts the requests about Gmail aliases', () => {
+    expect(
+      isBackgroundRequest({
+        type: 'ehlo/report-aliases',
+        gmailAccount: 'me@gmail.com',
+        aliases: [],
+      }),
+    ).toBe(true);
+    expect(isBackgroundRequest({ type: 'ehlo/dismiss-nudge', key: 'k' })).toBe(true);
+  });
 });

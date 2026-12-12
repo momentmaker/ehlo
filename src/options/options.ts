@@ -1,6 +1,7 @@
 import { buildTestMessage } from '../message/test-message';
 import { PROVIDERS, providerLabel } from '../providers/registry';
 import { describeFailure } from '../send/failure-text';
+import { aliasesAwaitingSetup, entryLabel } from '../send/from-entries';
 import { chromeLocalArea } from '../settings/chrome-area';
 import {
   createConnection,
@@ -12,6 +13,8 @@ import {
   validateConnection,
   validateIdentity,
 } from '../settings/schema';
+import { parseSetupFragment } from '../settings/setup-link';
+import type { SetupRequest } from '../settings/setup-link';
 import { createStore } from '../settings/store';
 import type { Identity } from '../types';
 
@@ -132,6 +135,7 @@ async function renderIdentities(): Promise<void> {
         await store.saveIdentities(current.filter((entry) => entry.id !== identity.id));
         await renderIdentities();
         await renderConnections();
+        await renderFoundInGmail();
       }),
       status,
     );
@@ -144,6 +148,42 @@ async function renderSettings(): Promise<void> {
   const settings = await store.getSettings();
   element<HTMLInputElement>('settings-undo').value = String(settings.undoSeconds);
   element<HTMLInputElement>('settings-blind-copy').checked = settings.blindCopy;
+}
+
+function fillAddressForm(request: SetupRequest): void {
+  element<HTMLInputElement>('identity-gmail').value = request.gmailAccount;
+  element<HTMLInputElement>('identity-address').value = request.address;
+  element<HTMLInputElement>('identity-name').value = request.name;
+  element('identity-error').textContent = '';
+  element<HTMLSelectElement>('identity-connection').focus();
+}
+
+async function renderFoundInGmail(): Promise<void> {
+  const [aliasesByAccount, identities] = await Promise.all([
+    store.getGmailAliases(),
+    store.getIdentities(),
+  ]);
+  const items = Object.entries(aliasesByAccount).flatMap(([gmailAccount, gmailAliases]) =>
+    aliasesAwaitingSetup({
+      gmailAccount,
+      addresses: identities
+        .filter((identity) => sameAddress(identity.gmailAccount, gmailAccount))
+        .map((identity) => identity.address),
+      gmailAliases,
+      now: Date.now(),
+    }).map((alias) => {
+      const item = document.createElement('li');
+      item.append(
+        text(
+          'span',
+          `${entryLabel(alias)} · found in Gmail for ${gmailAccount} · Gmail may stop sending it in January 2027`,
+        ),
+        button('Set up', async () => fillAddressForm({ gmailAccount, ...alias })),
+      );
+      return item;
+    }),
+  );
+  element('found-in-gmail').replaceChildren(...items);
 }
 
 async function addConnection(): Promise<void> {
@@ -186,6 +226,7 @@ async function addIdentity(): Promise<void> {
   element<HTMLFormElement>('identity-form').reset();
   await renderIdentities();
   await renderConnections();
+  await renderFoundInGmail();
 }
 
 async function saveSettings(): Promise<void> {
@@ -208,4 +249,12 @@ onSubmit('connection-form', addConnection);
 onSubmit('identity-form', addIdentity);
 onSubmit('settings-form', saveSettings);
 
-void Promise.all([renderConnections(), renderIdentities(), renderSettings()]);
+void Promise.all([
+  renderConnections(),
+  renderIdentities(),
+  renderSettings(),
+  renderFoundInGmail(),
+]).then(() => {
+  const request = parseSetupFragment(location.hash);
+  if (request) fillAddressForm(request);
+});

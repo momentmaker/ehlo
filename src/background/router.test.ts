@@ -36,6 +36,7 @@ describe('router', () => {
     expect(config).toEqual({
       identities: [WORK],
       settings: { undoSeconds: 5, blindCopy: true },
+      dismissedNudges: [],
     });
   });
 
@@ -115,5 +116,37 @@ describe('router', () => {
     expect(openOptions).toHaveBeenCalledWith(
       '#setup=1&account=me%40gmail.com&address=old%40elsewhere.org&name=Me+Old',
     );
+  });
+
+  it('stores the aliases a page reports, cleaned', async () => {
+    const { store, route } = setup();
+    await route({
+      type: 'ehlo/report-aliases',
+      gmailAccount: GMAIL,
+      aliases: [{ address: 'a@example.com', name: 'A' }, { address: 'junk' }, 'junk'],
+    });
+    expect(await store.getGmailAliases()).toEqual({
+      [GMAIL]: [{ address: 'a@example.com', name: 'A' }],
+    });
+  });
+
+  it('ignores aliases reported for something that is not a Gmail account address', async () => {
+    const { store, route } = setup();
+    await route({
+      type: 'ehlo/report-aliases',
+      gmailAccount: 'not an address',
+      aliases: [{ address: 'a@example.com', name: 'A' }],
+    });
+    expect(await store.getGmailAliases()).toEqual({});
+  });
+
+  it('records a dismissed nudge and reports it with the config', async () => {
+    const { route } = setup();
+    await route({ type: 'ehlo/dismiss-nudge', key: 'me@gmail.com|a@example.com' });
+    const config = (await route({
+      type: 'ehlo/get-compose-config',
+      gmailAccount: GMAIL,
+    })) as ComposeConfig;
+    expect(config.dismissedNudges).toEqual(['me@gmail.com|a@example.com']);
   });
 });

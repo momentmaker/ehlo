@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Identity } from '../types';
 import {
   ADDRESS_COLORS,
+  cleanAliases,
   createConnection,
   createIdentity,
   DEFAULT_SETTINGS,
   isValidAddress,
   markDefault,
+  MAX_STORED_ALIASES,
   maskKey,
   normalizeSettings,
   pickColor,
@@ -191,5 +193,40 @@ describe('connections', () => {
   it('shows only the end of a key', () => {
     expect(maskKey('re_1234567890abcd')).toBe('…abcd');
     expect(maskKey('abc')).toBe('…');
+  });
+});
+
+describe('cleanAliases', () => {
+  it('keeps well-formed aliases, trimming names', () => {
+    expect(cleanAliases([{ address: 'a@example.com', name: '  Ann  ' }])).toEqual([
+      { address: 'a@example.com', name: 'Ann' },
+    ]);
+  });
+
+  it.each([
+    null,
+    'text',
+    42,
+    {},
+    [null],
+    [{ address: 'not an address', name: 'x' }],
+    [{ name: 'x' }],
+  ])('keeps nothing of %j', (value) => {
+    expect(cleanAliases(value)).toEqual([]);
+  });
+
+  it('treats a missing or odd name as empty and cuts a very long one', () => {
+    expect(cleanAliases([{ address: 'a@example.com', name: 7 }])[0]?.name).toBe('');
+    expect(
+      cleanAliases([{ address: 'a@example.com', name: 'x'.repeat(500) }])[0]?.name,
+    ).toHaveLength(100);
+  });
+
+  it('keeps a bounded number', () => {
+    const many = Array.from({ length: 5000 }, (_, index) => ({
+      address: `a${index}@example.com`,
+      name: '',
+    }));
+    expect(cleanAliases(many)).toHaveLength(MAX_STORED_ALIASES);
   });
 });

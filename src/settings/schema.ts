@@ -1,4 +1,4 @@
-import type { Connection, Identity, Settings } from '../types';
+import type { Connection, GmailAlias, Identity, Settings } from '../types';
 
 export const DEFAULT_SETTINGS: Settings = { undoSeconds: 5, blindCopy: true };
 export const MAX_UNDO_SECONDS = 30;
@@ -114,4 +114,23 @@ export function markDefault(identities: Identity[], id: string, isDefault: boole
     }
     return identity;
   });
+}
+
+export const MAX_STORED_ALIASES = 50;
+const MAX_ALIAS_NAME = 100;
+
+export function cleanAliases(value: unknown): GmailAlias[] {
+  if (!Array.isArray(value)) return [];
+  const cleaned: GmailAlias[] = [];
+  for (const item of value as unknown[]) {
+    if (cleaned.length === MAX_STORED_ALIASES) break;
+    if (typeof item !== 'object' || item === null) continue;
+    const { address, name } = item as { address?: unknown; name?: unknown };
+    if (typeof address !== 'string' || !isValidAddress(address)) continue;
+    cleaned.push({
+      address,
+      name: typeof name === 'string' ? name.trim().slice(0, MAX_ALIAS_NAME) : '',
+    });
+  }
+  return cleaned;
 }

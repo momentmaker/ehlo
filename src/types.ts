@@ -120,4 +120,5 @@ export interface SendPayload {
 export interface ComposeConfig {
   identities: ComposeIdentity[];
   settings: Settings;
+  dismissedNudges: string[];
 }
