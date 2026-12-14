@@ -92,6 +92,7 @@ function how(site: SiteConfig): string {
   return `<section class="band" id="how">
 <h2>How it works</h2>
 <p class="lead">Three steps, once.</p>
+<p class="receiving muted">ehlo only sends. Replies reach Gmail through your domain's email forwarding, which you already have if you used "Send mail as". ${guideLink(site, '/guide/#before-you-start-replies-have-to-reach-you', 'Check that first')}</p>
 <ol class="steps" role="list">
 <li><h3>Verify your domain in Resend</h3><p>Add a few DNS records, so that Resend may send for your domain and receivers can check that it does.</p>${guideLink(site, '/guide/#1-verify-your-domain-in-resend', 'Step 1 in the guide')}</li>
 <li><h3>Make a key that can only send</h3><p>A Resend key limited to sending from your domain. It stays in your browser and is never given to Gmail's page.</p>${guideLink(site, '/guide/#2-create-a-key-that-can-only-send', 'Step 2 in the guide')}</li>

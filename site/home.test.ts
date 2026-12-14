@@ -243,12 +243,21 @@ describe('homePage', () => {
     expect(block?.textContent).toContain('never to ask for your key');
   });
 
+  it('says before the steps that replies need forwarding, and where to check it', () => {
+    const note = home().querySelector('#how .receiving');
+    expect(note?.textContent).toContain('ehlo only sends');
+    expect(note?.querySelector('a')?.getAttribute('href')).toBe(
+      '/guide/#before-you-start-replies-have-to-reach-you',
+    );
+  });
+
   it('counts a press on any link to the guide', () => {
     const named = [...home().querySelectorAll('a[href^="/guide/"]')].map((a) =>
       a.getAttribute('data-count'),
     );
     expect(named).toEqual([
       'install pressed',
+      'guide opened',
       'guide opened',
       'guide opened',
       'guide opened',

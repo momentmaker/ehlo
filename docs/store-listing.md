@@ -1,0 +1,132 @@
+# Chrome Web Store listing
+
+What to enter in the developer dashboard when ehlo is submitted. The short description on the
+listing is taken from `description` in `manifest.json`.
+
+## Store listing
+
+**Name:** ehlo
+
+**Category:** Communication
+
+**Language:** English
+
+**Description:**
+
+```
+Keep sending from your own address in Gmail.
+
+In January 2027 Gmail removes "Send mail as" for addresses Google does not host. If you write
+from you@yourdomain.com inside Gmail today, that stops. ehlo puts the choice back: one From
+control in Gmail's compose window. Pick your own address, press Send as you always have, and
+ehlo hands the message to your own Resend account, which sends it for your domain.
+
+What you get
+• One From control that lists your Gmail address and your own addresses, and says how each is sent
+• A few seconds to cancel every send
+• A signature per address, swapped in when you choose it
+• A copy of everything you send, kept in Gmail under "Sent with ehlo"
+• A color per address, so you see which one a message leaves as
+• A check of your domain's mail records (DKIM, SPF, DMARC) with plain advice for each gap
+• Several Gmail accounts, several domains
+
+What it takes
+• Your own domain, with access to its DNS settings
+• A free Resend account and a key limited to sending
+• About fifteen minutes, once. The guide walks through it: https://ehlo.orchurate.com/guide/
+
+What it does not do
+• It only sends. Receiving mail for your domain in Gmail keeps working through the forwarding
+  you already have.
+• It does not work in the Gmail mobile apps or in other browsers.
+
+Private by construction
+• No server of ours: the message goes from your browser to Resend, with your key
+• No Google sign-in, no account, no analytics in the extension
+• Your key stays in your browser and is never given to Gmail's page
+• Open source under the MIT license: https://github.com/momentmaker/ehlo
+
+If ehlo cannot read something, it does not send and it does not fall back to your Gmail
+address. It tells you what failed.
+```
+
+**Homepage:** <https://ehlo.orchurate.com>
+
+**Support:** <https://github.com/momentmaker/ehlo/issues>
+
+## Pictures
+
+- **Icon:** `icons/icon-128.png`
+- **Screenshots**, 1280 by 800, taken in real Gmail with example addresses on screen:
+  1. A compose window with the From list open, showing a Gmail address and two of your own
+  2. The countdown, "Sending as … in 5s", with Cancel
+  3. The "Sent as …" notice and the "Sent with ehlo" entry in the sidebar
+  4. The options page with an address card, its health chips and an open domain check
+  5. The address form with a signature and its preview
+- **Small promo tile**, 440 by 280: the logo, the word `ehlo`, and "Keep your own address in
+  Gmail's From." on the site's paper color. `assets/share.svg` is the same design at another
+  size.
+
+## Privacy practices
+
+**Single purpose:**
+
+```
+ehlo lets a person keep sending email from an address on their own domain inside Gmail. It adds
+a From control to Gmail's compose window and, when one of the person's own addresses is chosen,
+sends the message through the person's own Resend account instead of through Gmail.
+```
+
+**Why each permission is needed:**
+
+| Permission                                             | Justification                                                                                                                                               |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                              | Keeps the person's addresses, signatures, settings and Resend API key in the extension's own storage on their computer. Nothing is synced or sent anywhere. |
+| `scripting`                                            | Reads one value from Gmail's page (which Gmail account the tab is signed in to) and loads the bundled library that finds Gmail's compose windows.           |
+| `declarativeNetRequest`                                | A static rule that blocks the bundled InboxSDK library's usage reports to its maker, so that using ehlo reports nothing to anyone.                          |
+| Host `https://mail.google.com/*`                       | Gmail itself. The content script adds the From control to compose windows and reads the message the person is about to send.                                |
+| Host `https://mail-attachment.googleusercontent.com/*` | Where Gmail keeps attachments. The service worker downloads the attachments of the message being sent, so they can be included.                             |
+| Host `https://api.resend.com/*`                        | Resend's API. The message is posted there with the person's own key, so that Resend delivers it for their domain.                                           |
+
+**Remote code:** No. All code is in the package, including the InboxSDK library and its page
+script (`pageWorld.js`).
+
+**Data use.** The project receives nothing: there is no server, no account and no analytics in
+the extension. The dashboard still asks what the extension handles, and the careful answer is:
+
+- **Personal communications:** yes. The content of a message the person sends from their own
+  address is sent to Resend, under the person's own account and key, in order to deliver it.
+- **Authentication information:** yes. The person's Resend API key is stored on their computer
+  and sent only to Resend, to authorize their own sends.
+- Everything else: no.
+
+Certify all three statements: the data is not sold, not used or transferred for purposes
+unrelated to the single purpose, and not used to determine creditworthiness or for lending.
+
+**Privacy policy:** <https://ehlo.orchurate.com/privacy/>
+
+## Notes for the reviewer
+
+```
+ehlo runs on mail.google.com. To see it work end to end you need a Gmail account, a domain you
+control, and a free Resend account (https://resend.com) with that domain verified.
+
+1. Open the extension's options (toolbar icon, "Set up your first address").
+2. Add an address on the domain, the name to show, and a Resend API key with "Sending access".
+3. Press "Send test" on the address's card. A message from that address arrives in Gmail.
+4. Reload Gmail and open a compose window. The From control lists the Gmail address and the
+   address just added. Choose the added one and press Send: a five-second countdown with
+   Cancel is shown, then a "Sent as …" notice.
+
+Without a Resend key the From control and the options page can still be looked at; sending
+from an own address then stops with a message that says a key is missing.
+
+A demo of the same interface, built from the extension's own code, runs at
+https://ehlo.orchurate.com and needs no account. The setup guide is at
+https://ehlo.orchurate.com/guide/ and the source at https://github.com/momentmaker/ehlo.
+```
+
+## After the listing is public
+
+Put its address into `storeUrl` in `site/config.ts`. The site's install button then reads "Add
+to Chrome" and opens the store. Update section 3 of `docs/setup.md` to lead with the store.

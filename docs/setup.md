@@ -4,10 +4,17 @@ ehlo lets you send from your own domain inside Gmail by handing the message to y
 [Resend](https://resend.com) account. This guide takes about fifteen minutes. You need access
 to your domain's DNS settings.
 
-ehlo only sends. Receiving mail for your domain in Gmail keeps working the way it does today,
-through whatever forwards `you@yourdomain.com` to your Gmail address (your registrar's email
-forwarding, Cloudflare Email Routing, ImprovMX and similar). If mail to your domain does not
-reach Gmail yet, set that up first.
+## Before you start: replies have to reach you
+
+ehlo only sends. A reply to a message you sent goes to `you@yourdomain.com`, and it reaches
+Gmail only if something forwards that address to your Gmail address: your registrar's email
+forwarding, [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/),
+[ImprovMX](https://improvmx.com) and similar. If you used Gmail's "Send mail as" before, you
+already have this, and nothing about it changes.
+
+To check, send a message to `you@yourdomain.com` from another mailbox. If it does not arrive in
+Gmail, set up forwarding first. Without it you could send from your address and never see the
+answers.
 
 ## 1. Verify your domain in Resend
 
@@ -160,7 +167,8 @@ In a compose window:
 Gmail's Sent folder only holds mail that Gmail sent. So that you still have a copy, ehlo adds
 a hidden recipient to every message it sends: your Gmail address with `+ehlo` in it, for
 example `you+ehlo@gmail.com`. Gmail delivers that to your own mailbox. The copy arrives in the
-same mailbox as the rest of your mail.
+same mailbox as the rest of your mail. Replies you receive join the same conversation as the
+copy.
 
 To see those copies, use any of:
 

@@ -596,3 +596,9 @@
     display: none;
   }
 }
+
+.receiving {
+  max-width: 44em;
+  margin-top: 12px;
+  font-size: 15px;
+}

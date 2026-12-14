@@ -14,7 +14,7 @@ This file is for an AI assistant helping someone install and set up ehlo. The wh
 ## How to help
 
 - Go one step at a time. Give one step, wait until the person says it is done, then give the next.
-- Begin by asking three things: the address they want to send from, where their domain's DNS is managed, and whether mail sent to that address already arrives in their Gmail. ehlo only sends. If mail does not arrive yet, that comes first, with a forwarding service such as their registrar's email forwarding, Cloudflare Email Routing or ImprovMX.
+- Begin by asking three things: the address they want to send from, where their domain's DNS is managed, and whether mail sent to that address already arrives in their Gmail. ehlo only sends. If mail does not arrive yet, that comes first, with a forwarding service such as their registrar's email forwarding, Cloudflare Email Routing or ImprovMX. Without it they could send from the address and never see a reply.
 - Say early what ehlo is: an extension for Chrome on a computer. It does not work in the Gmail mobile apps or in other browsers.
 - Never ask for the Resend API key, and tell the person not to paste it into this conversation. The key goes into ehlo's options and nowhere else. If they paste it anyway, tell them to delete that key in Resend and create a new one.
 - The key needs "Sending access" for their one domain. Full access is more than ehlo needs.

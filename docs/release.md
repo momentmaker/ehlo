@@ -7,14 +7,13 @@
 2. **Version.** Set the same version in `manifest.json` and `package.json`.
 3. **Checks.** `npm run check` must pass.
 4. **Manual checklist.** Run every item in `docs/manual-test.md` against the build you are
-   about to publish. Item 30 decides one sentence in `docs/setup.md`. Under "Keeping a copy
-   of what you send", after "The copy arrives in the same mailbox as the rest of your mail.", add whichever is true:
-   - "Replies you receive join the same conversation as the copy."
-   - "Replies you receive appear as a separate conversation, so search for the subject to see
-     both."
+   about to publish. Item 30 was settled on 2026-12-14: replies join the same conversation as
+   the copy, and `docs/setup.md` says so under "Keeping a copy of what you send". If a later
+   run of item 30 shows otherwise, change that sentence.
 5. **Package.** `npm run package` writes `ehlo-<version>.zip`.
 6. **Publish.** Tag the commit `v<version>` and attach the zip to a GitHub release.
 7. **Chrome Web Store.** Upload the same zip. The store listing uses `icons/icon-128.png` and needs a privacy disclosure: the text under "What leaves your browser" in `docs/setup.md` is the disclosure.
+   Everything to enter in the dashboard is written out in `docs/store-listing.md`.
    The privacy policy address the listing asks for is <https://ehlo.orchurate.com/privacy/>.
    Once the listing is public, put its address in `storeUrl` in `site/config.ts`: the site's
    install button then reads "Add to Chrome" and opens the store.
