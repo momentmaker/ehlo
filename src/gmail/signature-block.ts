@@ -14,6 +14,9 @@ const QUOTE = '.gmail_quote';
 const NOT_THE_USERS_TEXT = `${BLOCK}, ${QUOTE}, .gmail_signature_prefix`;
 const ELEMENT = 1;
 const TEXT = 3;
+// Gmail reports a change of From within a moment. A report that comes later belongs to some
+// other change, and what the block holds by then may be the user's own edit.
+const REPORT_WINDOW_MS = 2_000;
 
 export interface SignatureBlockDeps {
   body(): HTMLElement;
@@ -21,6 +24,7 @@ export interface SignatureBlockDeps {
   gmailFrom(): string;
   // Gmail put this signature, cleaned, in a message for this address.
   onGmailSignature(address: string, html: string): void;
+  now(): number;
 }
 
 // No method throws: a signature that cannot be changed is left as it is.
@@ -77,6 +81,7 @@ export function createSignatureBlock(deps: SignatureBlockDeps): SignatureBlock {
   let added: { block: HTMLElement; spacer: HTMLElement } | null = null;
   let opened = false;
   let keyBeforeGmailActed: string | null = null;
+  let gmailActedAt = 0;
 
   const isEhlos = (key: string): boolean => key === lastPut || ehlos.has(key);
   const isGmails = (key: string): boolean => gmailPutHere.has(key) || gmails.has(key);
@@ -205,11 +210,12 @@ export function createSignatureBlock(deps: SignatureBlockDeps): SignatureBlock {
       const was = attempt('read the signature', () => keyOf(ownBlock(deps.body())));
       act();
       keyBeforeGmailActed = was;
+      gmailActedAt = deps.now();
       if (was !== null) attempt('read the signature', () => noteIfGmailChanged(was));
     },
 
     gmailActed() {
-      const was = keyBeforeGmailActed;
+      const was = deps.now() - gmailActedAt <= REPORT_WINDOW_MS ? keyBeforeGmailActed : null;
       keyBeforeGmailActed = null;
       if (was !== null) attempt('read the signature', () => noteIfGmailChanged(was));
     },

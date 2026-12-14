@@ -26,11 +26,13 @@ function build(bodyHtml: string, known: Partial<KnownSignatures> = {}) {
   body.innerHTML = bodyHtml;
   document.body.append(body);
   let gmailFrom = GMAIL;
+  let clock = 0;
   const onGmailSignature = vi.fn<(address: string, html: string) => void>();
   const signature = createSignatureBlock({
     body: () => body,
     gmailFrom: () => gmailFrom,
     onGmailSignature,
+    now: () => clock,
   });
   signature.know({ ehlo: [WORK, OTHER], gmail: [], ...known });
   const own = (): HTMLElement | null =>
@@ -51,6 +53,9 @@ function build(bodyHtml: string, known: Partial<KnownSignatures> = {}) {
     // What Gmail does in an account with one signature for every address.
     gmailNowSendsFrom: (address: string) => {
       gmailFrom = address;
+    },
+    later: (milliseconds: number) => {
+      clock += milliseconds;
     },
   };
 }
@@ -361,6 +366,19 @@ describe('learning what Gmail uses', () => {
     expect(onGmailSignature).toHaveBeenCalledTimes(1);
   });
 
+  it('pays no attention to a report that comes long after the change it started', () => {
+    const { signature, own, onGmailSignature, later } = build(EMPTY_LINE + block(FROM_GMAIL));
+    signature.set(WORK);
+    signature.whileGmailActs(() => undefined);
+    const edited = '<div>Ada at Work, written by hand</div>';
+    (own() as HTMLElement).innerHTML = edited;
+    later(5_000);
+    signature.gmailActed();
+    signature.set(OTHER);
+    expect(own()?.innerHTML).toBe(edited);
+    expect(onGmailSignature).toHaveBeenCalledTimes(1);
+  });
+
   it('pays no attention to a change of From it did not start', () => {
     const { signature, own, onGmailSignature } = build(EMPTY_LINE + block(FROM_GMAIL));
     (own() as HTMLElement).innerHTML = '<div>Typed by hand</div>';
@@ -389,6 +407,7 @@ describe('staying out of the way', () => {
       },
       gmailFrom: () => GMAIL,
       onGmailSignature: () => undefined,
+      now: () => 0,
     });
     const act = vi.fn();
     expect(() => {

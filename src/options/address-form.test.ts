@@ -121,6 +121,19 @@ describe('addressForm', () => {
     expect(shown.hidden).toBe(true);
   });
 
+  it('leaves the shown signature alone while something else is typed', () => {
+    const form = addressForm(model({ values: { ...VALUES, signatureHtml: '<div>Ada</div>' } }), {
+      onSubmit: async () => null,
+      onCancel: () => undefined,
+    });
+    const shown = form.querySelector('.preview-signature') as HTMLElement;
+    const drawn = shown.firstChild;
+    type(form, 'Name recipients see', 'Ada Lovelace');
+    expect(shown.firstChild).toBe(drawn);
+    writeSignature(form, '<div>Ada Lovelace</div>');
+    expect(shown.innerHTML).toBe('<div>Ada Lovelace</div>');
+  });
+
   it('offers the signature Gmail has for the account and address that are typed', () => {
     const form = addressForm(
       model({

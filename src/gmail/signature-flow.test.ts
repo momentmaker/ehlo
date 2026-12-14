@@ -44,6 +44,7 @@ async function open(page: Page) {
     body: () => body,
     gmailFrom: () => gmailFrom,
     onGmailSignature: reported,
+    now: () => 0,
   });
   let fromChanged: (address: string) => void = () => undefined;
   let choose: (address: string) => void = () => undefined;

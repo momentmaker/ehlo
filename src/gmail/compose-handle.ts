@@ -90,6 +90,7 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
     body: () => view.getBodyElement(),
     gmailFrom,
     onGmailSignature: deps.reportGmailSignature,
+    now: () => Date.now(),
   });
   view.onFromContactChanged(() => signature.gmailActed());
   let fromMenu: FromMenu | null = null;

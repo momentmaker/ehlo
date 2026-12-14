@@ -109,6 +109,7 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
   const preview = el('p', { class: 'preview muted small' });
   const signature = signatureEditor(values.signatureHtml);
   const previewSignature = el('div', { class: 'preview-signature' });
+  let shownSignature: string | null = null;
   const error = el('p', { class: 'error', attrs: { role: 'alert' } });
   const submit = el('button', {
     class: 'btn primary',
@@ -143,7 +144,10 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
     const gmailHas =
       model.gmailSignatures[gmailAccount.value.trim().toLowerCase()]?.[from.toLowerCase()];
     signature.offer(gmailHas ?? null);
+    // Redrawn only when it changed, so that typing in another field does not reload its pictures.
     const shown = signature.html();
+    if (shown === shownSignature) return;
+    shownSignature = shown;
     previewSignature.replaceChildren(signatureFragment(shown, document));
     previewSignature.hidden = shown === '';
   }
