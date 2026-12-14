@@ -1,0 +1,56 @@
+import type { SiteConfig } from './config';
+import { escapeHtml } from './html';
+import { layout, type Page } from './layout';
+import { notFoundPage } from './not-found';
+
+export { SITE } from './config';
+
+export interface SiteInput {
+  site: SiteConfig;
+}
+
+export interface SiteFile {
+  path: string;
+  content: string;
+}
+
+// Every file the pages load. The build script puts them in place and stops if one is missing.
+export const STATIC_PATHS = [
+  '/assets/ehlo.css',
+  '/assets/site.css',
+  '/favicon.svg',
+  '/icon-32.png',
+  '/share.png',
+];
+
+export function sitePages(): Page[] {
+  return [notFoundPage()];
+}
+
+function filePath(path: string): string {
+  return path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1);
+}
+
+function sitemap(pages: Page[], site: SiteConfig): string {
+  const urls = pages
+    .filter((page) => !page.unlisted)
+    .map((page) => `<url><loc>${escapeHtml(`${site.origin}${page.path}`)}</loc></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join('\n')}
+</urlset>
+`;
+}
+
+export function siteFiles(input: SiteInput): SiteFile[] {
+  const pages = sitePages();
+  return [
+    ...pages.map((page) => ({ path: filePath(page.path), content: layout(page, input.site) })),
+    { path: 'CNAME', content: `${new URL(input.site.origin).hostname}\n` },
+    {
+      path: 'robots.txt',
+      content: `User-agent: *\nAllow: /\nSitemap: ${input.site.origin}/sitemap.xml\n`,
+    },
+    { path: 'sitemap.xml', content: sitemap(pages, input.site) },
+  ];
+}

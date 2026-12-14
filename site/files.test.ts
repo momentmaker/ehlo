@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { SITE } from './config';
+import { siteFiles, STATIC_PATHS, type SiteInput } from './files';
+import { contentSecurityPolicy } from './policy';
+
+const INPUT: SiteInput = { site: SITE };
+const files = siteFiles(INPUT);
+const pages = files.filter((file) => file.path.endsWith('.html'));
+
+function parse(html: string): Document {
+  return new DOMParser().parseFromString(html, 'text/html');
+}
+
+function fileContent(path: string): string | undefined {
+  return files.find((file) => file.path === path)?.content;
+}
+
+describe('siteFiles', () => {
+  it('makes every file of the site', () => {
+    expect(files.map((file) => file.path)).toEqual([
+      '404.html',
+      'CNAME',
+      'robots.txt',
+      'sitemap.xml',
+    ]);
+  });
+
+  it('names the domain the site lives at', () => {
+    expect(fileContent('CNAME')).toBe('ehlo.orchurate.com\n');
+  });
+
+  it('points search engines at the list of pages', () => {
+    expect(fileContent('robots.txt')).toBe(
+      'User-agent: *\nAllow: /\nSitemap: https://ehlo.orchurate.com/sitemap.xml\n',
+    );
+  });
+
+  it('leaves the 404 page out of the list of pages', () => {
+    expect(fileContent('sitemap.xml')).not.toContain('404');
+  });
+});
+
+describe.each(pages)('$path', ({ content }) => {
+  const doc = parse(content);
+
+  it('has a title, a description and one main heading', () => {
+    expect(doc.title).not.toBe('');
+    expect(doc.querySelector('meta[name="description"]')?.getAttribute('content')).toBeTruthy();
+    expect(doc.querySelectorAll('h1')).toHaveLength(1);
+  });
+
+  it('carries the policy', () => {
+    expect(
+      doc.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content'),
+    ).toBe(contentSecurityPolicy(SITE));
+  });
+
+  it('loads only files the build makes, and the counter', () => {
+    const loaded = [
+      ...doc.querySelectorAll('script[src], img[src], link[rel="stylesheet"], link[rel="icon"]'),
+    ].map((element) => element.getAttribute('src') ?? element.getAttribute('href') ?? '');
+    for (const address of loaded)
+      expect(address === SITE.umamiScriptUrl || STATIC_PATHS.includes(address), address).toBe(true);
+  });
+
+  it('has nothing inline that the policy would block', () => {
+    expect(doc.querySelectorAll('style, [style], script:not([src])')).toHaveLength(0);
+    const handlers = [...doc.querySelectorAll('*')].flatMap((element) =>
+      element.getAttributeNames().filter((name) => name.startsWith('on')),
+    );
+    expect(handlers).toEqual([]);
+  });
+});

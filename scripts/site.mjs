@@ -1,0 +1,49 @@
+import { build } from 'esbuild';
+import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import process from 'node:process';
+import { pathToFileURL } from 'node:url';
+
+const OUT = 'dist-site';
+const PAGES_BUNDLE = 'node_modules/.cache/ehlo-site/files.mjs';
+
+await rm(OUT, { recursive: true, force: true });
+await mkdir(`${OUT}/assets`, { recursive: true });
+
+// The pages are written in TypeScript that shares code with the extension, so that code is
+// bundled for Node first and then asked for the files.
+await build({
+  entryPoints: ['site/files.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  outfile: PAGES_BUNDLE,
+  logLevel: 'warning',
+});
+const { siteFiles, SITE, STATIC_PATHS } = await import(pathToFileURL(PAGES_BUNDLE).href);
+
+const files = siteFiles({
+  setup: await readFile('docs/setup.md', 'utf8'),
+  cloudflare: await readFile('docs/dns-cloudflare.md', 'utf8'),
+  manifest: JSON.parse(await readFile('manifest.json', 'utf8')),
+  now: Date.now(),
+  site: SITE,
+});
+for (const file of files) {
+  const target = join(OUT, file.path);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, file.content);
+}
+
+await cp('src/ui/ehlo.css', `${OUT}/assets/ehlo.css`);
+await cp('site/site.css', `${OUT}/assets/site.css`);
+await cp('assets/icon.svg', `${OUT}/favicon.svg`);
+await cp('icons/icon-32.png', `${OUT}/icon-32.png`);
+await cp('site/static/share.png', `${OUT}/share.png`);
+
+for (const path of STATIC_PATHS) {
+  await access(join(OUT, path)).catch(() => {
+    throw new Error(`The pages load ${path}, and the build did not make it.`);
+  });
+}
+process.stdout.write(`${files.length} files written to ${OUT}/\n`);
