@@ -27,6 +27,8 @@ export const STATIC_PATHS = [
   '/assets/ehlo.css',
   '/assets/site.css',
   '/assets/site.js',
+  '/assets/home.css',
+  '/assets/home.js',
   '/favicon.svg',
   '/icon-32.png',
   '/share.png',

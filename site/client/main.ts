@@ -1,6 +1,11 @@
 import { onOwnCalendar } from '../dates';
 import { countPresses } from './count';
 import { showDateState } from './date-state';
+import { motionAllowed } from './motion';
+
+// Styles that hide something until an effect reveals it are written under .alive, so a page
+// without scripts, and a visitor who asked for less motion, see everything from the start.
+document.documentElement.classList.add(motionAllowed(window) ? 'alive' : 'still');
 
 declare global {
   interface Window {

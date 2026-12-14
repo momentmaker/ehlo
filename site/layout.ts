@@ -8,6 +8,9 @@ export interface Page {
   description: string;
   /** HTML made by the site's own templates. Nothing a visitor typed ever reaches it. */
   body: string;
+  /** Root-absolute paths, loaded after the files every page shares. */
+  styles?: string[];
+  scripts?: string[];
   unlisted?: boolean;
 }
 
@@ -64,6 +67,12 @@ export function layout(page: Page, site: SiteConfig): string {
   const listing = page.unlisted
     ? '<meta name="robots" content="noindex">'
     : `<link rel="canonical" href="${url}">`;
+  const styles = (page.styles ?? [])
+    .map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`)
+    .join('\n');
+  const scripts = (page.scripts ?? [])
+    .map((src) => `<script defer src="${escapeHtml(src)}"></script>`)
+    .join('\n');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -84,6 +93,7 @@ ${listing}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/ehlo.css">
 <link rel="stylesheet" href="/assets/site.css">
+${styles}
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -93,6 +103,7 @@ ${page.body}
 </main>
 ${footer(site)}
 <script defer src="/assets/site.js"></script>
+${scripts}
 ${umamiScript(site)}
 </body>
 </html>

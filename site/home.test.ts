@@ -40,6 +40,12 @@ describe('homePage', () => {
     expect(page.title).toBe("ehlo: keep your own address in Gmail's From");
   });
 
+  it('brings its own stylesheet and script', () => {
+    const page = homePage({ now: MOMENTS.before, manifest, site: COUNTED });
+    expect(page.styles).toEqual(['/assets/home.css']);
+    expect(page.scripts).toEqual(['/assets/home.js']);
+  });
+
   it('describes itself in the tense of the day it was built', () => {
     const description = (state: DateState) =>
       homePage({ now: MOMENTS[state], manifest, site: COUNTED }).description;

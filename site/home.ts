@@ -165,6 +165,8 @@ export function homePage(input: HomeInput): Page {
     path: '/',
     title: "ehlo: keep your own address in Gmail's From",
     description,
+    styles: ['/assets/home.css'],
+    scripts: ['/assets/home.js'],
     body: [
       hero(current, input.site),
       changing(current),

@@ -139,6 +139,19 @@ describe('layout', () => {
     expect(scripts(render())).toEqual(['/assets/site.js', 'https://stats.example/script.js']);
   });
 
+  it('loads what a page adds after what every page shares', () => {
+    const doc = render({ styles: ['/assets/home.css'], scripts: ['/assets/home.js'] });
+    const sheets = [...doc.querySelectorAll('link[rel="stylesheet"]')].map((link) =>
+      link.getAttribute('href'),
+    );
+    expect(sheets).toEqual(['/assets/ehlo.css', '/assets/site.css', '/assets/home.css']);
+    expect(scripts(doc)).toEqual([
+      '/assets/site.js',
+      '/assets/home.js',
+      'https://stats.example/script.js',
+    ]);
+  });
+
   it('has nothing inline that the policy would block', () => {
     expect(render().querySelectorAll('style, [style], script:not([src])')).toHaveLength(0);
   });

@@ -36,7 +36,7 @@ for (const file of files) {
 }
 
 await build({
-  entryPoints: { site: 'site/client/main.ts' },
+  entryPoints: { site: 'site/client/main.ts', home: 'site/client/home.ts' },
   bundle: true,
   format: 'iife',
   target: 'es2020',
@@ -47,6 +47,12 @@ await build({
 
 await cp('src/ui/ehlo.css', `${OUT}/assets/ehlo.css`);
 await cp('site/site.css', `${OUT}/assets/site.css`);
+// The home page shows the extension's own parts, so their styles come first in its stylesheet.
+const homeStyles = [
+  await readFile('src/gmail/content.css', 'utf8'),
+  await readFile('site/home.css', 'utf8'),
+];
+await writeFile(`${OUT}/assets/home.css`, homeStyles.join('\n'));
 await cp('assets/icon.svg', `${OUT}/favicon.svg`);
 await cp('icons/icon-32.png', `${OUT}/icon-32.png`);
 await cp('site/static/share.png', `${OUT}/share.png`);
