@@ -376,6 +376,11 @@
   height: 20px;
 }
 
+/* A fallback that shows on light and dark until the script copies the real color. */
+.ehlo-nav-icon {
+  color: #9aa0a6;
+}
+
 @keyframes ehlo-slide-in {
   from {
     opacity: 0;
