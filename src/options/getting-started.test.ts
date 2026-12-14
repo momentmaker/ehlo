@@ -24,9 +24,8 @@ describe('gettingStarted', () => {
   it('links to the right pages of Resend and of the guide', () => {
     expect(links(gettingStarted())).toEqual({
       'Add your domain in Resend.': 'https://resend.com/domains',
-      'using Cloudflare': 'https://github.com/momentmaker/ehlo/blob/main/docs/dns-cloudflare.md',
-      'any other provider':
-        'https://github.com/momentmaker/ehlo/blob/main/docs/setup.md#1-verify-your-domain-in-resend',
+      'using Cloudflare': 'https://ehlo.orchurate.com/guide/cloudflare/',
+      'any other provider': 'https://ehlo.orchurate.com/guide/#1-verify-your-domain-in-resend',
       'Create a key that can only send.': 'https://resend.com/api-keys',
     });
   });

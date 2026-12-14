@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import cloudflare from '../docs/dns-cloudflare.md?raw';
 import setup from '../docs/setup.md?raw';
 import manifestText from '../manifest.json?raw';
+import { GUIDE_CLOUDFLARE_URL, GUIDE_DNS_URL, GUIDE_URL } from '../src/ui/links';
 import { SITE } from './config';
 import { siteFiles, STATIC_PATHS, type SiteInput } from './files';
 import type { Manifest } from './permissions';
@@ -133,4 +134,13 @@ describe('links', () => {
     );
     expect(plain).toEqual([]);
   });
+
+  it.each([GUIDE_URL, GUIDE_DNS_URL, GUIDE_CLOUDFLARE_URL])(
+    'from the extension lead to a page and a heading of the site: %s',
+    (address) => {
+      const url = new URL(address);
+      expect(url.origin).toBe(SITE.origin);
+      expect(resolves(`${url.pathname}${url.hash}`, parse(''))).toBe(true);
+    },
+  );
 });

@@ -15,6 +15,9 @@
 5. **Package.** `npm run package` writes `ehlo-<version>.zip`.
 6. **Publish.** Tag the commit `v<version>` and attach the zip to a GitHub release.
 7. **Chrome Web Store.** Upload the same zip. The store listing uses `icons/icon-128.png` and needs a privacy disclosure: the text under "What leaves your browser" in `docs/setup.md` is the disclosure.
+   The privacy policy address the listing asks for is <https://ehlo.orchurate.com/privacy/>.
+   Once the listing is public, put its address in `storeUrl` in `site/config.ts`: the site's
+   install button then reads "Add to Chrome" and opens the store.
    Publishing credentials belong in the CI provider's secret store, never in this repository.
 
 The icon is drawn in `assets/icon.svg`. If it changes, run `npm run icons` on a Mac with
@@ -22,3 +25,14 @@ Chrome installed and commit the four files it writes to `icons/`.
 
 Anyone can check a published zip against the source: build the tagged commit with
 `npm ci && npm run package` and compare the files.
+
+## The website
+
+The site at <https://ehlo.orchurate.com> is built from `site/` and deployed by
+`.github/workflows/site.yml` on every push to `main`. `npm run site:serve` shows it locally.
+
+- A new permission or host in `manifest.json` stops the site's build until it has a sentence
+  in `site/permissions.ts`.
+- A change to the words of `site/privacy.ts` needs a new date in `PRIVACY_UPDATED`.
+- The picture shown when the site is shared is drawn in `assets/share.svg`. If it changes, run
+  `npm run share-image` on a Mac with Chrome installed and commit `site/static/share.png`.

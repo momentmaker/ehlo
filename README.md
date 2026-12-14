@@ -10,7 +10,9 @@ window, and ehlo sends the message through your own [Resend](https://resend.com)
 - No Google sign-in.
 - Your Resend key stays in your browser.
 
-**Setup guide:** [docs/setup.md](docs/setup.md)
+**Website:** <https://ehlo.orchurate.com>
+
+**Setup guide:** <https://ehlo.orchurate.com/guide/> (its source is [docs/setup.md](docs/setup.md))
 
 ## How it works
 
@@ -42,6 +44,8 @@ npm install
 npm run check      # typecheck, lint, format check, tests
 npm run build      # unpacked extension in dist/
 npm run package    # ehlo-<version>.zip
+npm run site       # the website, in dist-site/
+npm run site:serve # build it and serve it at http://localhost:4173/
 ```
 
 Load `dist/` at `chrome://extensions` with Developer mode on.
@@ -49,6 +53,10 @@ Load `dist/` at `chrome://extensions` with Developer mode on.
 `src/gmail/` is the only code that touches Gmail's page. It is covered by unit tests with a
 fake page and by [docs/manual-test.md](docs/manual-test.md), which is run against real Gmail
 before each release. The design is in `docs/superpowers/specs/2026-12-11-ehlo-design.md`.
+
+`site/` is the website. Its pages are made by pure functions that import the extension's own
+code wherever they show the extension, and `.github/workflows/site.yml` builds and deploys
+them to GitHub Pages on every push to `main`.
 
 ## License
 
