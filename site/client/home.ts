@@ -1,4 +1,5 @@
 import { startCountdown } from '../../src/send/countdown';
+import { stageDemo } from './demo/stage';
 import { createDemo } from './demo/view';
 import { createDomainStore } from './domain';
 import { track } from './track';
@@ -20,5 +21,14 @@ if (picture !== null) {
     onSent: () => undefined,
   });
   domain.onChange((next) => demo.setDomain(next));
+  const figure = picture.closest<HTMLElement>('figure');
+  if (figure !== null)
+    stageDemo(figure, demo, {
+      alive,
+      clock: {
+        set: (run, ms) => window.setTimeout(run, ms),
+        clear: (id) => window.clearTimeout(id),
+      },
+    });
   if (caption !== null) caption.textContent = 'A demo. Nothing is sent.';
 }

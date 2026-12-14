@@ -144,6 +144,12 @@ describe('createDemo', () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
+  it('takes no focus for itself when nothing had it, while it plays itself', () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    demo.dispatch({ type: 'send' }, 'play');
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('takes a new domain: same choice, new addresses, and no countdown left running', () => {
     demo.dispatch({ type: 'choose', index: 2 }, 'visitor');
     press('.compose-send');

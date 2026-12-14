@@ -176,8 +176,11 @@ export function createDemo(mount: HTMLElement, domain: string, deps: DemoDeps): 
     render();
     // The real overlay takes the keyboard's focus when it appears. While the demo plays itself
     // that would pull a reader away from wherever they are, so focus goes back.
-    if (by === 'play' && focused instanceof HTMLElement && doc.activeElement !== focused)
-      focused.focus({ preventScroll: true });
+    if (by === 'play' && doc.activeElement !== focused) {
+      if (focused instanceof HTMLElement && focused !== doc.body)
+        focused.focus({ preventScroll: true });
+      else if (doc.activeElement instanceof HTMLElement) doc.activeElement.blur();
+    }
     // The overlay took the focus with it when it left. A visitor gets it back on Send.
     if (by === 'visitor' && before.phase === 'counting' && next.phase !== 'counting') send.focus();
     if (next.sends > before.sends) deps.onSent();

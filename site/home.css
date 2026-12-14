@@ -127,3 +127,10 @@
     width: calc(100vw - 32px);
   }
 }
+
+.demo-pause {
+  display: block;
+  margin: 6px auto 0;
+  padding: 6px 10px;
+  font-size: 13px;
+}
