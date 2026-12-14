@@ -99,15 +99,23 @@ sends the message through the person's own Resend account instead of through Gma
 script (`pageWorld.js`).
 
 **Data use.** The project receives nothing: there is no server, no account and no analytics in
-the extension. The dashboard still asks what the extension handles, and the careful answer is:
+the extension. The dashboard's question is still answered with ticks, because the store's own
+FAQ counts more than what reaches the developer: an extension must disclose what it handles
+"even when data is processed or stored locally on a user's device and is not transmitted to
+external servers or third parties", and "handle" means "collecting, transmitting, using, or
+sharing". Tick three:
 
-- **Personal communications:** yes. The content of a message the person sends from their own
-  address is sent to Resend, under the person's own account and key, in order to deliver it.
-- **Authentication information:** yes. The person's Resend API key is stored on their computer
-  and sent only to Resend, to authorize their own sends.
-- Everything else: no.
+- **Personally identifiable information.** The person's own names and addresses are kept in
+  the extension's settings, and the messages it sends carry the addresses of their recipients.
+- **Authentication information.** The person's Resend API key is stored on their computer and
+  sent only to Resend, to authorize their own sends.
+- **Personal communications.** The content of a message the person sends from their own address
+  is read from Gmail's page and sent to Resend, under their own account, to deliver it.
 
-Certify all three statements: the data is not sold, not used or transferred for purposes
+Leave the rest unticked: health, financial, location, web history, user activity and website
+content are not handled.
+
+Then certify all three statements: the data is not sold, not used or transferred for purposes
 unrelated to the single purpose, and not used to determine creditworthiness or for lending.
 
 **Privacy policy:** <https://ehlo.orchurate.com/privacy/>
