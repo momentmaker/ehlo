@@ -13,8 +13,12 @@ import { INBOXSDK_APP_ID } from './inboxsdk-app-id';
 import { createLeaveGuard } from './leave-guard';
 import { createOriginalMessageLoader } from './original-message';
 import { createPageBanner } from './page-banner';
+import type { BannerAction } from './page-banner';
 import { claimPage } from './page-claim';
 import { createPageFetcher } from './page-fetch';
+import { createSentPlace } from './sent-place';
+import type { SentPlace } from './sent-place';
+import { answerTabRequest } from './tab-requests';
 
 const NOT_ACTIVE =
   'ehlo is not active in a compose window on this page. Mail sent from it goes out from your Gmail address. Reloading Gmail usually fixes this.';
@@ -45,6 +49,19 @@ function start(): void {
   let pageConfig: ComposeConfig | null = null;
   let aliasesSeen: GmailAlias[] = [];
   let aliasesReported = '';
+  let gmailAccountSeen: string | null = null;
+  let sentPlace: SentPlace | null = null;
+
+  chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+    if (sender.id !== chrome.runtime.id) return false;
+    const reply = answerTabRequest(message, {
+      gmailAccount: () => gmailAccountSeen,
+      sentPlace: () => sentPlace,
+    });
+    if (reply === null) return false;
+    sendResponse(reply);
+    return false;
+  });
 
   function warn(what: string): (error: unknown) => void {
     return (error) => console.warn(`ehlo: could not ${what}`, error);
@@ -115,7 +132,10 @@ function start(): void {
       banner.show(key, notice.text, { emphasis });
       return;
     }
-    banner.show(key, notice.text, { kind: 'done', emphasis, color: notice.color });
+    const actions: BannerAction[] = sentPlace?.available()
+      ? [{ label: 'View copy', run: () => sentPlace?.open() }]
+      : [];
+    banner.show(key, notice.text, { kind: 'done', emphasis, color: notice.color, actions });
     setTimeout(() => banner.hide(key), SENT_NOTICE_MS);
   }
 
@@ -132,18 +152,32 @@ function start(): void {
   InboxSDK.load(2, INBOXSDK_APP_ID).then(
     (sdk) => {
       const gmailAccount = sdk.User.getEmailAddress();
+      gmailAccountSeen = gmailAccount;
       const loadOriginal = createOriginalMessageLoader({
         base: location.origin + location.pathname,
         readIk,
         fetchText: fetcher.text,
       });
 
-      client.loadConfig(gmailAccount).then(
-        (config) => {
-          accountUsesEhlo = config.identities.length > 0;
-          pageConfig = config;
-          showNudge(gmailAccount);
+      const place = createSentPlace({
+        gmailAccount,
+        addSidebarItem: (name, onClick) => sdk.NavMenu.SENT_MAIL.addNavItem({ name, onClick }),
+        openSearch: (query) => {
+          location.hash = `#search/${encodeURIComponent(query)}`;
         },
+      });
+      sentPlace = place;
+
+      const loadConfig = async (): Promise<ComposeConfig> => {
+        const config = await client.loadConfig(gmailAccount);
+        accountUsesEhlo = config.identities.length > 0;
+        pageConfig = config;
+        place.update(config);
+        return config;
+      };
+
+      loadConfig().then(
+        () => showNudge(gmailAccount),
         () => undefined,
       );
 
@@ -169,7 +203,7 @@ function start(): void {
         createSendFlow({
           compose,
           gmailAccount,
-          loadConfig: () => client.loadConfig(gmailAccount),
+          loadConfig,
           wasDraftSent: client.wasDraftSent,
           send: client.send,
           startCountdown,
