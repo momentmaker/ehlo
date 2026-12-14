@@ -21,6 +21,7 @@ const VALUES: AddressFormValues = {
   isDefault: false,
   connectionId: 'c1',
   newKey: '',
+  signatureHtml: '',
 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -36,6 +37,7 @@ function model(overrides: Partial<FormModel> = {}): FormModel {
     accounts: ['me@gmail.com'],
     connections: [KEY],
     canCancel: true,
+    gmailSignatures: {},
     ...overrides,
   };
 }
@@ -58,7 +60,73 @@ function submit(form: HTMLFormElement): void {
   form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 }
 
+function editor(form: HTMLElement): HTMLElement {
+  return form.querySelector('.signature-editor') as HTMLElement;
+}
+
+function writeSignature(form: HTMLElement, html: string): void {
+  editor(form).innerHTML = html;
+  editor(form).dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 describe('addressForm', () => {
+  it('starts with the stored signature and hands over what it becomes, cleaned', async () => {
+    const onSubmit = vi.fn<(values: AddressFormValues) => Promise<string | null>>(async () => null);
+    const form = addressForm(model({ values: { ...VALUES, signatureHtml: '<div>Old</div>' } }), {
+      onSubmit,
+      onCancel: () => undefined,
+    });
+    expect(editor(form).innerHTML).toBe('<div>Old</div>');
+    writeSignature(form, '<div onclick="x">New</div>');
+    submit(form);
+    await settle();
+    expect(onSubmit.mock.calls[0]?.[0].signatureHtml).toBe('<div>New</div>');
+  });
+
+  it('hands over no signature when the editor holds nothing to show', async () => {
+    const onSubmit = vi.fn<(values: AddressFormValues) => Promise<string | null>>(async () => null);
+    const form = addressForm(model({ values: { ...VALUES, signatureHtml: '<div>Old</div>' } }), {
+      onSubmit,
+      onCancel: () => undefined,
+    });
+    writeSignature(form, '<div><br></div>');
+    submit(form);
+    await settle();
+    expect(onSubmit.mock.calls[0]?.[0].signatureHtml).toBe('');
+  });
+
+  it('shows the signature under the name, as recipients will see it', () => {
+    const form = addressForm(model(), { onSubmit: async () => null, onCancel: () => undefined });
+    const shown = form.querySelector('.preview-signature') as HTMLElement;
+    expect(shown.hidden).toBe(true);
+    writeSignature(form, '<div>Ada<script>1</script></div>');
+    expect(shown.hidden).toBe(false);
+    expect(shown.innerHTML).toBe('<div>Ada</div>');
+    writeSignature(form, '');
+    expect(shown.hidden).toBe(true);
+  });
+
+  it('offers the signature Gmail has for the account and address that are typed', () => {
+    const form = addressForm(
+      model({
+        gmailSignatures: { 'me@gmail.com': { 'me@two.example': '<div>From Gmail</div>' } },
+      }),
+      { onSubmit: async () => null, onCancel: () => undefined },
+    );
+    const offer = [...form.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent === 'Use the signature Gmail has for this address',
+    ) as HTMLButtonElement;
+    expect(offer.hidden).toBe(true);
+    type(form, 'Send as', 'Me@Two.example');
+    expect(offer.hidden).toBe(false);
+    offer.click();
+    expect(editor(form).innerHTML).toBe('<div>From Gmail</div>');
+    expect(offer.hidden).toBe(true);
+    expect((form.querySelector('.preview-signature') as HTMLElement).innerHTML).toBe(
+      '<div>From Gmail</div>',
+    );
+  });
+
   it('starts from the values it is given', () => {
     const form = addressForm(model(), { onSubmit: async () => null, onCancel: () => undefined });
     expect(form.textContent).toContain('Add an address');
@@ -128,6 +196,7 @@ describe('addressForm', () => {
       isDefault: true,
       connectionId: 'c1',
       newKey: '',
+      signatureHtml: '',
     });
   });
 
@@ -157,9 +226,9 @@ describe('addressForm', () => {
       onSubmit: async () => null,
       onCancel,
     });
-    expect([...firstRun.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
-      'Add address',
-    ]);
+    expect([...firstRun.querySelectorAll('button')].map((b) => b.textContent)).not.toContain(
+      'Cancel',
+    );
   });
 
   it('suggests a color the typed account does not use yet, until one is chosen by hand', () => {

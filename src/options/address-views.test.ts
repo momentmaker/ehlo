@@ -70,6 +70,7 @@ const DOMAIN_CHECKED: DomainView = {
 };
 const NO_ACTIONS = {
   onTest: () => undefined,
+  onSignature: () => undefined,
   onCheckDomain: () => undefined,
   onEdit: () => undefined,
   onRemove: () => undefined,
@@ -138,7 +139,13 @@ describe('addressCard', () => {
   });
 
   it('runs each action from its button', () => {
-    const actions = { onTest: vi.fn(), onCheckDomain: vi.fn(), onEdit: vi.fn(), onRemove: vi.fn() };
+    const actions = {
+      onTest: vi.fn(),
+      onSignature: vi.fn(),
+      onCheckDomain: vi.fn(),
+      onEdit: vi.fn(),
+      onRemove: vi.fn(),
+    };
     const card = addressCard(
       {
         identity: IDENTITY,
@@ -151,10 +158,12 @@ describe('addressCard', () => {
       actions,
     );
     click(card, 'Send test');
+    click(card, 'Add signature');
     click(card, 'Check domain');
     click(card, 'Edit');
     click(card, 'Remove');
     expect(actions.onTest).toHaveBeenCalledTimes(1);
+    expect(actions.onSignature).toHaveBeenCalledTimes(1);
     expect(actions.onCheckDomain).toHaveBeenCalledTimes(1);
     expect(actions.onEdit).toHaveBeenCalledTimes(1);
     expect(actions.onRemove).toHaveBeenCalledTimes(1);
@@ -195,6 +204,7 @@ describe('addressCard', () => {
     );
     expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual([
       'Send test for me@one.example',
+      'Add signature for me@one.example',
       'Check domain for me@one.example',
       'Edit me@one.example',
       'Remove me@one.example',
@@ -216,6 +226,7 @@ describe('addressCard', () => {
     expect(card.getAttribute('data-id')).toBe('i1');
     expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('data-action'))).toEqual([
       'test',
+      'signature',
       'domain',
       'edit',
       'remove',
@@ -436,6 +447,26 @@ describe('addressCard', () => {
       NO_ACTIONS,
     );
     expect(card.querySelector('.chip.plain:last-of-type')?.textContent).toBe('domain unclear');
+  });
+});
+
+describe('the signature button of a card', () => {
+  it('says on its button whether the address has a signature yet', () => {
+    const label = (signatureHtml: string | null | undefined) =>
+      addressCard(
+        {
+          identity: { ...IDENTITY, signatureHtml },
+          health: READY,
+          note: null,
+          testing: false,
+          domain: DOMAIN_IDLE,
+          nextStep: null,
+        },
+        NO_ACTIONS,
+      ).querySelector('[data-action="signature"]')?.textContent;
+    expect(label('<div>Me</div>')).toBe('Signature');
+    expect(label(null)).toBe('Add signature');
+    expect(label(undefined)).toBe('Add signature');
   });
 });
 

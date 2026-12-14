@@ -34,6 +34,7 @@ function values(overrides: Partial<AddressFormValues> = {}): AddressFormValues {
     isDefault: false,
     connectionId: 'c1',
     newKey: '',
+    signatureHtml: '',
     ...overrides,
   };
 }
@@ -70,6 +71,7 @@ describe('formValuesFor', () => {
       isDefault: true,
       connectionId: 'c1',
       newKey: '',
+      signatureHtml: '',
     });
   });
 });
@@ -195,5 +197,46 @@ describe('suggestedColor', () => {
 
   it("does not count another account's colors", () => {
     expect(suggestedColor([FIRST], 'other@gmail.com')).toBe('#1a73e8');
+  });
+});
+
+describe('the signature of an address', () => {
+  it('fills the form with the stored signature, and with none for an older address', () => {
+    expect(formValuesFor({ ...FIRST, signatureHtml: '<div>Me</div>' }).signatureHtml).toBe(
+      '<div>Me</div>',
+    );
+    expect(formValuesFor({ ...FIRST, signatureHtml: null }).signatureHtml).toBe('');
+    expect(formValuesFor(FIRST).signatureHtml).toBe('');
+  });
+
+  it('starts a new address without a signature', () => {
+    expect(blankForm(STORED).signatureHtml).toBe('');
+  });
+
+  it('refuses a signature too long to keep', () => {
+    expect(validateAddressForm(values({ signatureHtml: 'x'.repeat(20_001) }), STORED, null)).toBe(
+      'That signature is too long for ehlo to keep. Shorten it and save again.',
+    );
+  });
+
+  it('stores the signature with a new address', () => {
+    const next = applyAddressForm(values({ signatureHtml: '<div>Me</div>' }), STORED, null, IDS);
+    expect(next.identities[1]?.signatureHtml).toBe('<div>Me</div>');
+  });
+
+  it('changes and removes the signature of an existing address', () => {
+    const signed: Stored = {
+      ...STORED,
+      identities: [{ ...FIRST, signatureHtml: '<div>Old</div>' }],
+    };
+    const edit = (signatureHtml: string) =>
+      applyAddressForm(
+        values({ address: FIRST.address, displayName: FIRST.displayName, signatureHtml }),
+        signed,
+        FIRST.id,
+        IDS,
+      ).identities[0]?.signatureHtml;
+    expect(edit('<div>New</div>')).toBe('<div>New</div>');
+    expect(edit('')).toBeNull();
   });
 });

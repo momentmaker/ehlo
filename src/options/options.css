@@ -185,6 +185,64 @@ select {
   margin: 0 0 12px;
 }
 
+.signature-field {
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.signature-field .note:empty {
+  display: none;
+}
+
+.signature-field .btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* A signature brings its own colors, chosen for a white page, so it is shown on one in both
+   themes: that is also how most recipients will see it. */
+.signature-editor,
+.preview-signature {
+  background: #ffffff;
+  color: #222222;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.signature-editor {
+  min-height: 84px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 9px 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 7px;
+}
+
+.signature-editor:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.preview-signature {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+/* The page's own link color is chosen for its theme, not for white. */
+.signature-editor a,
+.preview-signature a {
+  color: #1155cc;
+}
+
+.signature-editor img,
+.preview-signature img {
+  max-width: 100%;
+  height: auto;
+}
+
 @media (max-width: 560px) {
   .grid {
     grid-template-columns: 1fr;

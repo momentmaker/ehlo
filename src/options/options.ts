@@ -66,14 +66,22 @@ function download(name: string, content: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
-function openForm(editingId: string | null, prefill: Partial<AddressFormValues>): void {
+function openForm(
+  editingId: string | null,
+  prefill: Partial<AddressFormValues>,
+  focus: 'first field' | 'signature' = 'first field',
+): void {
   formState = { open: true, editingId, prefill };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   run('open the form', async () => {
     await renderForm();
     const form = region('address-form');
-    form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
-    form.querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
+    const target = form.querySelector<HTMLElement>(
+      focus === 'signature' ? '.signature-editor' : 'input',
+    );
+    const shown = focus === 'signature' && target ? target : form;
+    shown.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+    target?.focus({ preventScroll: true });
   });
 }
 
@@ -167,6 +175,7 @@ async function renderAddresses(): Promise<void> {
         },
         {
           onTest: () => run('send the test', () => runTest(identity)),
+          onSignature: () => openForm(identity.id, {}, 'signature'),
           onCheckDomain: () => run('check the domain', () => runDomainCheck(identity)),
           onEdit: () => openForm(identity.id, {}),
           onRemove: () => run('remove the address', () => removeAddress(identity)),
@@ -194,10 +203,11 @@ async function renderAddresses(): Promise<void> {
 }
 
 async function renderForm(): Promise<void> {
-  const [identities, connections, aliases] = await Promise.all([
+  const [identities, connections, aliases, gmailSignatures] = await Promise.all([
     store.getIdentities(),
     store.getConnections(),
     store.getGmailAliases(),
+    store.getGmailSignatures(),
   ]);
   const firstRun = identities.length === 0;
   const target = region('address-form');
@@ -227,6 +237,7 @@ async function renderForm(): Promise<void> {
         ]),
       ],
       connections,
+      gmailSignatures,
       canCancel: !firstRun,
       suggestColor: editing ? undefined : (account) => suggestedColor(identities, account),
     },

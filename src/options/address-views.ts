@@ -30,6 +30,7 @@ export interface CardModel {
 
 export interface CardActions {
   onTest(): void;
+  onSignature(): void;
   onCheckDomain(): void;
   onEdit(): void;
   onRemove(): void;
@@ -107,6 +108,10 @@ export function addressCard(model: CardModel, actions: CardActions): HTMLElement
     { working: domain.checking, main: model.nextStep === 'domain' },
     actions.onCheckDomain,
   );
+  const signatureLabel = identity.signatureHtml ? 'Signature' : 'Add signature';
+  const signature = button(signatureLabel, actions.onSignature);
+  signature.setAttribute('aria-label', `${signatureLabel} for ${identity.address}`);
+  signature.dataset.action = 'signature';
   const edit = button('Edit', actions.onEdit, 'quiet');
   const remove = button('Remove', actions.onRemove, 'quiet');
   test.setAttribute(
@@ -139,7 +144,14 @@ export function addressCard(model: CardModel, actions: CardActions): HTMLElement
     card.append(el('p', { class: 'note small', text: model.note }));
   }
   card.append(
-    el('div', { class: 'row actions' }, [test, check, el('span', { class: 'grow' }), edit, remove]),
+    el('div', { class: 'row actions' }, [
+      test,
+      signature,
+      check,
+      el('span', { class: 'grow' }),
+      edit,
+      remove,
+    ]),
   );
   const hasGap = domain.health.level !== 'ok';
   if ((domain.open || hasGap) && (domain.note !== null || domain.check)) {

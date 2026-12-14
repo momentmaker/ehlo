@@ -22,6 +22,8 @@ export interface AddressFormValues {
   isDefault: boolean;
   connectionId: string;
   newKey: string;
+  // Cleaned HTML, or '' for no signature.
+  signatureHtml: string;
 }
 
 export interface Stored {
@@ -40,7 +42,7 @@ function identityInput(values: AddressFormValues): IdentityInput {
     address: values.address.trim(),
     displayName: values.displayName.trim(),
     replyTo: replyTo === '' ? null : replyTo,
-    signatureHtml: null,
+    signatureHtml: values.signatureHtml === '' ? null : values.signatureHtml,
   };
 }
 
@@ -66,6 +68,7 @@ export function blankForm(
     isDefault: false,
     connectionId: stored.connections[0]?.id ?? NEW_KEY,
     newKey: '',
+    signatureHtml: '',
     ...prefill,
   };
 }
@@ -80,6 +83,7 @@ export function formValuesFor(identity: Identity): AddressFormValues {
     isDefault: identity.isDefault,
     connectionId: identity.connectionId,
     newKey: '',
+    signatureHtml: identity.signatureHtml ?? '',
   };
 }
 

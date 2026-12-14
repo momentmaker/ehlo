@@ -1,9 +1,11 @@
 import { ADDRESS_COLORS, maskKey } from '../settings/schema';
+import { signatureFragment } from '../signature/clean-signature';
 import type { Connection } from '../types';
 import { button, el } from '../ui/dom';
 import { NEW_KEY } from './address-form-model';
 import type { AddressFormValues } from './address-form-model';
 import { newDomainHint } from './getting-started';
+import { signatureEditor } from './signature-editor';
 
 export interface FormModel {
   title: string;
@@ -13,6 +15,8 @@ export interface FormModel {
   accounts: string[];
   connections: Connection[];
   canCancel: boolean;
+  // Signatures Gmail was seen to use, by Gmail account and then by address, both in lowercase.
+  gmailSignatures: Record<string, Record<string, string>>;
   // For a new address: the color to offer for a Gmail account. Absent when editing.
   suggestColor?: (gmailAccount: string) => string;
 }
@@ -103,6 +107,8 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
   const isDefault = el('input', { attrs: { type: 'checkbox' } });
   isDefault.checked = values.isDefault;
   const preview = el('p', { class: 'preview muted small' });
+  const signature = signatureEditor(values.signatureHtml);
+  const previewSignature = el('div', { class: 'preview-signature' });
   const error = el('p', { class: 'error', attrs: { role: 'alert' } });
   const submit = el('button', {
     class: 'btn primary',
@@ -120,6 +126,7 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
       isDefault: isDefault.checked,
       connectionId: connection.value,
       newKey: newKey.value,
+      signatureHtml: signature.html(),
     };
   }
 
@@ -133,6 +140,12 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
       el('b', { text: name === '' ? 'Your Name' : name }),
       ` <${from === '' ? 'you@yourdomain.com' : from}>`,
     );
+    const gmailHas =
+      model.gmailSignatures[gmailAccount.value.trim().toLowerCase()]?.[from.toLowerCase()];
+    signature.offer(gmailHas ?? null);
+    const shown = signature.html();
+    previewSignature.replaceChildren(signatureFragment(shown, document));
+    previewSignature.hidden = shown === '';
   }
 
   // The form does its own checking, so every problem is worded the same way in one place.
@@ -152,6 +165,7 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
       { attrs: { id: listId } },
       model.accounts.map((account) => el('option', { attrs: { value: account } })),
     ),
+    signature.element,
     el('div', { class: 'row' }, [
       el('span', { class: 'label', text: 'Color' }),
       colors,
@@ -159,6 +173,7 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
       el('label', { class: 'check' }, [isDefault, 'Default for this account']),
     ]),
     preview,
+    previewSignature,
     error,
     el('div', { class: 'row' }, [
       submit,

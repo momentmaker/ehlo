@@ -30,6 +30,7 @@ function values(overrides: Partial<AddressFormValues> = {}): AddressFormValues {
     isDefault: false,
     connectionId: 'c1',
     newKey: '',
+    signatureHtml: '',
     ...overrides,
   };
 }
@@ -57,6 +58,15 @@ function setup(initial: Record<string, unknown> = { identities: [FIRST], connect
 }
 
 describe('saveAddress', () => {
+  it('stores a signature, and takes it away again', async () => {
+    const { store, actions } = setup();
+    const edit = { address: FIRST.address, displayName: FIRST.displayName };
+    await actions.saveAddress(values({ ...edit, signatureHtml: '<div>Me</div>' }), FIRST.id);
+    expect((await store.getIdentities())[0]?.signatureHtml).toBe('<div>Me</div>');
+    await actions.saveAddress(values({ ...edit, signatureHtml: '' }), FIRST.id);
+    expect((await store.getIdentities())[0]?.signatureHtml).toBeNull();
+  });
+
   it('stores a new address and reports no problem', async () => {
     const { store, actions } = setup();
     expect(await actions.saveAddress(values(), null)).toBeNull();
