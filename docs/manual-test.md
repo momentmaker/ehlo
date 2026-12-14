@@ -7,8 +7,8 @@ Gmail page can show that it still reads it correctly.
 ## Before you start
 
 - `npm run build`, then load `dist/` at `chrome://extensions` (Load unpacked) and reload Gmail.
-- In ehlo's options: a connection with a Resend key, one custom address for this Gmail account
-  using it, undo set to 5 seconds, blind copy on.
+- In ehlo's options: one custom address for this Gmail account with its Resend key, undo set
+  to 5 seconds (under Settings), blind copy on.
 - If you can, a Gmail account that still has the same address under Gmail's own "Send mail
   as". Items 37 to 44 need it; the others do not.
 - A second mailbox at another provider that you can read. Below it is called "the outside
@@ -62,8 +62,7 @@ Tick each line only when you saw the expected result yourself.
     Expected: back to editing, nothing sent. Send again works.
 14. **Typing during the countdown.** Press Send, then try to type in the body.
     Expected: nothing is typed.
-15. **Wrong key.** In the options, under Connections, type `re_invalid` beside the connection
-    and press **Replace key**. Send.
+15. **Wrong key.** In the options, under Connections, press **Replace key**, type `re_invalid` and press **Save key**. Send.
     Expected: "Resend rejected the API key. Check it in ehlo's options." The draft is intact.
     Put the real key back the same way. Press Send again without reopening the window: it
     sends.
@@ -102,10 +101,10 @@ Tick each line only when you saw the expected result yourself.
     ehlo address, and no address belonging to the first account.
 24. **Popped-out compose.** Shift-click Compose to open it in its own window.
     Expected: either the From row appears and sending works, or within about ten seconds a
-    red banner says ehlo is not active. A window with neither is a failure.
+    notice says ehlo is not active. A window with neither is a failure.
 25. **Extension reloaded under the page.** With Gmail open, press the reload arrow for ehlo at
     `chrome://extensions`, then press Send with a custom address in an already open window.
-    Expected: a red banner asking to reload the Gmail tab. Nothing leaves from the Gmail
+    Expected: a notice asking to reload the Gmail tab, with a **Reload tab** button. Nothing leaves from the Gmail
     address.
 26. **Leaving mid-send.** Press Send, and during the countdown try to close the tab.
     Expected: the browser asks whether to leave.
@@ -133,11 +132,11 @@ Tick each line only when you saw the expected result yourself.
 ## What ehlo tells you
 
 31. **Sent notice.** Send any message with the custom address.
-    Expected: next to Gmail's "Draft discarded", a green notice "Sent as …" for about ten
+    Expected: next to Gmail's "Draft discarded", ehlo's own "Sent as …" notice for about ten
     seconds.
 32. **Leaving during the countdown.** In an inline reply with the custom address, press Send
     and go back to the inbox before the countdown ends.
-    Expected: a red notice says ehlo did not send the message and that it is in Drafts.
+    Expected: a notice says ehlo did not send the message and that it is in Drafts.
     Nothing arrives. The draft is in Drafts.
 33. **From survives a pop-out.** Reply inline, change From to the address that was not
     preselected, then pop the reply out into its own compose window.
@@ -150,7 +149,7 @@ Tick each line only when you saw the expected result yourself.
     follow-up.
 35. **Two copies.** Copy `dist/` to a second folder, load it as a second extension, reload
     Gmail.
-    Expected: a red notice says two copies are installed. There is one From row, and a message
+    Expected: a notice says two copies are installed. There is one From row, and a message
     sent now arrives once. Remove the second copy afterward.
 36. **Cc and Bcc.** Send with one address each in To, Cc and Bcc.
     Expected: all three receive it, and the Bcc address is not visible to the others.
@@ -188,7 +187,7 @@ Tick each line only when you saw the expected result yourself.
 46. **A Gmail-only alias.** If the account has an alias ehlo does not have, open the control.
     Expected: it is listed last, marked "Gmail · may end Jan 2027", with "Set up". Choosing it
     sends through Gmail from that alias. "Set up" opens ehlo's options with the address filled
-    in. A notice at the bottom of Gmail offers the same, once, and stays away after Dismiss.
+    in. A notice at the bottom of Gmail offers the same, once, and stays away after it is closed with ×.
 47. **Two keys.** Add a second connection and an address on a second domain that uses it.
     Send from each address.
     Expected: both arrive. Remove the second connection's key in Resend and send again from
@@ -207,10 +206,80 @@ Tick each line only when you saw the expected result yourself.
     Expected: either ehlo's control already follows the change, or the send is stopped with a
     message naming both addresses. Never a send from an address ehlo's control does not show.
 51. **Where notices sit.** Send a message through ehlo with a second compose window open.
-    Expected: the green "Sent as …" notice is at the lower left, not over a Send button.
+    Expected: the "Sent as …" notice is at the lower left, not over a Send button.
 52. **Caret and drafts.** Open a compose window in an account whose default is an ehlo address
     and close it untouched.
     Expected: the caret starts in To as usual, and no draft is left in Drafts.
 53. **Changing a key and a connection.** Replace a connection's key, and switch an address to
     another connection with the list beside it.
     Expected: both take effect on the next Send, and the address keeps its color and default.
+
+## ehlo's look
+
+54. **The icon.** Look at the toolbar and at ehlo's card on `chrome://extensions`.
+    Expected: the "e" with an orange dot, crisp at both sizes, with no white corners.
+55. **The panel on Gmail.** Click the icon on a Gmail tab.
+    Expected: that account's addresses, each with its color and a health word. Addresses of
+    another Gmail account are not listed.
+56. **The panel elsewhere.** Click the icon on any other site.
+    Expected: every account's addresses, and no "Sent with ehlo" link.
+57. **A tab that lost touch.** With Gmail open, press the reload arrow for ehlo at
+    `chrome://extensions` and go back to the Gmail tab without reloading it. Open a compose
+    window, then the panel.
+    Expected: the compose window says the tab was open before ehlo was updated and asks for a
+    reload. A notice at the lower left says the same and has **Reload tab**. The icon shows
+    "!" on that tab, and the panel has a **Reload tab** strip. After the reload all four are
+    gone.
+58. **The badge for an address.** Replace the key with `re_invalid`, press **Send test**, and
+    look at the icon on the Gmail tab. Put the real key back and press **Send test** again.
+    Expected: "!" appears after the failed test and goes after the passed one. The card says
+    what Resend answered.
+59. **Before any address.** In a fresh Chrome profile with ehlo loaded, click the icon.
+    Expected: one button, "Set up your first address", which opens the options showing a
+    single "Add your first address" card with a key field in it.
+60. **Notices.** Trigger the alias notice (item 46) and a sent notice (item 31), once with
+    Gmail's light theme and once with a dark theme.
+    Expected: paper cards at the lower left with an `ehlo` tag and a colored dot, addresses in
+    bold, buttons on one line, × to close. Nothing covers a Send button.
+61. **The countdown.** Send with the custom address.
+    Expected: a paper veil with the address's color dot and a thin line in that color that
+    drains over the five seconds. Escape cancels it. With undo set to 0 there is no countdown.
+62. **The message line.** Trigger item 12.
+    Expected: a paper strip with a red dot inside the compose window, and the Send button
+    still fully in view.
+63. **Where the copy goes.** Send a message, open its copy in Gmail, and choose **Show
+    original**.
+    Expected: `Delivered-To:` shows the Gmail address with `+ehlo`.
+64. **The filter.** In the options press **Gmail filter ↓**, import the file in Gmail as the
+    guide describes, and send another message.
+    Expected: the import shows one filter. The new copy skips the inbox, is marked read and
+    carries the label `Sent with ehlo`. Record whether Gmail created the label by itself; if
+    it did not, add a sentence to `docs/setup.md` telling the reader to create it first.
+65. **Sent with ehlo, in the sidebar.** Look under Sent in Gmail's left sidebar and click the
+    item.
+    Expected: an item named "Sent with ehlo" that opens a list of the copies. If Gmail shows
+    no such item, or shows it somewhere odd, record what you see: the other two links (next
+    item) must still work.
+66. **Sent with ehlo, elsewhere.** Press **View copy** on a sent notice, and **Sent with
+    ehlo** in the panel.
+    Expected: both open the same list.
+67. **Copies switched off.** Turn the blind copy off under Settings, reload Gmail, send a
+    message.
+    Expected: no sidebar item, no **View copy**, no link in the panel, and the options say the
+    blind copy is off. Turn it back on afterwards.
+68. **The options page.** Add a second address on another domain, choosing **A new Resend
+    key** and pasting its key in the same form. Edit it: change its name and color, make it
+    the default. Remove it.
+    Expected: the preview line follows what you type. The new color shows in Gmail's From
+    list after a new compose window is opened. Removing asks first. Its key stays under
+    Connections and can then be removed; a key an address still uses cannot.
+69. **Two options tabs.** Open the options twice. In the first, remove a key no address uses.
+    In the second, without reloading, add an address that sends through that key.
+    Expected: the second tab refuses and says the key was removed in another tab.
+70. **Dark.** Switch the system to a dark appearance.
+    Expected: the options page and the panel turn dark, with readable chips and buttons.
+    Notices inside Gmail stay paper.
+71. **Reduced motion.** Switch on the system's "reduce motion" setting, then trigger a notice
+    and a countdown.
+    Expected: the notice appears without sliding, and the countdown line steps instead of
+    gliding.

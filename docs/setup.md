@@ -47,24 +47,30 @@ Keep that folder. Chrome runs ehlo from it.
 
 Do not load the new version from a different folder. Chrome would treat it as a second,
 separate extension with empty settings, and your key and addresses would stay with the old
-one. If two copies are ever switched on at once, one of them steps aside and a banner in Gmail
+one. If two copies are ever switched on at once, one of them steps aside and a notice in Gmail
 tells you to remove one.
 
 ## 4. Tell ehlo about your address
 
-1. On ehlo's card at `chrome://extensions`, open **Details → Extension options**.
-2. Under **Connections**, paste the Resend key and press **Add connection**. Give it a label
-   if you will have more than one, for example the domain it is limited to.
-3. Under **Sending addresses**, add an address: the Gmail account it belongs to, the address
-   on your domain, the name recipients should see, optionally a reply-to address, and the
-   connection to send it through. If ehlo has already seen the address in Gmail's own "Send
-   mail as" list, it is offered above the form: press **Set up** and the fields are filled in.
-4. Press **Send test message**. A message from your address should arrive in Gmail within a
-   few seconds.
+1. Click ehlo's icon in the toolbar and press **Set up your first address**. (If the icon is
+   hidden, it is under the puzzle-piece menu. The options are also at `chrome://extensions`
+   under **Details → Extension options**.)
+2. Fill in the card: the Gmail account the address belongs to, the address on your domain,
+   the name recipients should see, optionally a reply-to address, and the Resend key from
+   step 2. A line under the fields shows what recipients will see. Press **Add address**.
+3. Press **Send test** on the address's card. A message from your address should arrive in
+   Gmail within a few seconds, and the card shows "test passed".
+
+If ehlo has already seen the address in Gmail's own "Send mail as" list, it is offered as a
+row marked "found in Gmail": press **Set up** and the fields are filled in.
+
+Each address has a color. It marks that address in Gmail's From list, beside the Send button
+and while a message is being sent. Choose another under **Edit**.
 
 A second domain needs its own key, because a key with "Sending access" is limited to one
-domain. Add another connection for it and choose that connection for the addresses on that
-domain.
+domain. When you add an address on it, choose **A new Resend key** under "Send through" and
+paste the key into the same form. Keys are listed under **Connections**, where a key can be
+replaced without touching its addresses.
 
 ## 5. Use it
 
@@ -88,35 +94,52 @@ attached to. It sends through Gmail. Whenever Gmail is the one sending, ehlo fir
 Gmail is set to the address the From control shows, and stops the send if it is not.
 
 If Gmail still has an address that ehlo does not, a notice at the lower left of Gmail offers to
-set it up. **Dismiss** hides it until Gmail is reloaded, and **Don't show again** hides it for
-good.
+set it up. The × hides it until Gmail is reloaded, and **Don't show again** hides it for good.
 
 Three things differ from sending with Gmail:
 
 - **Stay until the countdown ends.** If you close the window or leave the conversation while
-  it still says "Sending as … in 5s", ehlo does not send. A red notice at the bottom of the
-  page says so, and the message is in Drafts.
+  it still says "Sending as … in 5s", ehlo does not send. A notice at the lower left says so,
+  and the message is in Drafts. **Cancel** or the Escape key stops a send during the countdown.
 - **"Draft discarded" is expected.** After ehlo has sent your message it removes the leftover
-  draft, and Gmail announces that as "Draft discarded". ehlo shows its own green "Sent as …"
-  notice next to it. Do not press Undo: the message has already gone.
+  draft, and Gmail announces that as "Draft discarded". ehlo shows its own "Sent as …" notice
+  at the lower left. Do not press Undo: the message has already gone.
 - **The message is not in Gmail's Sent folder.** See the next section.
 
 ## Keeping a copy of what you send
 
 Gmail's Sent folder only holds mail that Gmail sent. So that you still have a copy, ehlo adds
-your Gmail address as a hidden recipient of every message it sends. The copy arrives in your
-inbox.
+a hidden recipient to every message it sends: your Gmail address with `+ehlo` in it, for
+example `you+ehlo@gmail.com`. Gmail delivers that to your own mailbox. The copy arrives in the
+same mailbox as the rest of your mail.
 
-To keep those copies out of the inbox:
+To see those copies, use any of:
 
-1. In Gmail open **Settings → See all settings → Filters and Blocked Addresses → Create a new
-   filter**.
-2. In **From**, enter your own-domain address. Press **Create filter**.
-3. Tick **Skip the Inbox (Archive it)**, **Mark as read**, **Never send it to Spam**, and
-   **Apply the label**, with a label such as `Sent as me`.
+- **Sent with ehlo** in Gmail's left sidebar, under Sent;
+- **View copy** on the "Sent as …" notice;
+- **Sent with ehlo** in the panel that opens from ehlo's toolbar icon.
 
-You can turn the copy off in ehlo's options. Then nothing you send through ehlo is kept in
-Gmail.
+To keep the copies out of your inbox, import ehlo's filter once per Gmail account:
+
+1. In ehlo's options, press **Gmail filter ↓** beside the Gmail account. A file named
+   `ehlo-gmail-filter.xml` is downloaded.
+2. In Gmail open **Settings → See all settings → Filters and Blocked Addresses → Import
+   filters**, choose the file, press **Open file**, then **Create filters**.
+
+From then on each copy skips the inbox, is marked read, and gets the label `Sent with ehlo`.
+One filter covers every address you send from, including ones you add later.
+
+You can turn the copy off under **Settings** in ehlo's options. Then nothing you send through
+ehlo is kept in Gmail, and the three links above disappear.
+
+## The toolbar icon
+
+Clicking ehlo's icon shows the addresses of the Gmail account in the tab in front of you, each
+with a word about its health: "ready", "not tested", "test failed" or "no key".
+
+A small amber "!" on the icon means that tab needs something: either it was open while ehlo
+was updated and has to be reloaded (the panel has a **Reload tab** button), or one of the
+account's addresses has no key or failed its last test.
 
 ## What ehlo does not do
 
@@ -129,14 +152,15 @@ Gmail.
 
 ## If something goes wrong
 
-| What you see                           | What to do                                                                                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No From row                            | Reload Gmail. Check that the address in the options is listed under the Gmail account you are signed in to                                        |
-| A red banner saying ehlo is not active | Reload the Gmail tab. Until you do, that window sends from your Gmail address                                                                     |
-| "Resend rejected the API key"          | In the options, under Connections, type the new key beside the connection and press **Replace key**. Check that the key was not deleted in Resend |
-| "Resend says … is not verified"        | Finish step 1. The domain must show as verified in Resend                                                                                         |
-| "Could not reach Resend"               | Check your connection and press Retry. ehlo will not send the message twice                                                                       |
-| "ehlo could not read …"                | Nothing was sent. Try again, or use the "Send through Gmail as … instead" button, which names the address Gmail will use                          |
+| What you see                                              | What to do                                                                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| No From row                                               | Reload Gmail. Check that the address in the options is listed under the Gmail account you are signed in to                                       |
+| A notice saying ehlo is not active                        | Reload the Gmail tab. Until you do, that window sends from your Gmail address                                                                    |
+| "This tab was open before ehlo was updated or turned off" | Press **Reload tab** on the notice or in the toolbar panel. Until you do, nothing is sent through ehlo from that tab                             |
+| "Resend rejected the API key"                             | In the options, under Connections, press **Replace key**, paste the new key and press **Save key**. Check that the key was not deleted in Resend |
+| "Resend says … is not verified"                           | Finish step 1. The domain must show as verified in Resend                                                                                        |
+| "Could not reach Resend"                                  | Check your connection and press Retry. ehlo will not send the message twice                                                                      |
+| "ehlo could not read …"                                   | Nothing was sent. Try again, or use the "Send through Gmail as … instead" button, which names the address Gmail will use                         |
 
 ## What leaves your browser
 
