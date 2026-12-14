@@ -1,4 +1,4 @@
-import type { DomainCheck } from '../domain/domain-check';
+import type { CheckLine, DomainCheck } from '../domain/domain-check';
 import { sameAddress } from '../settings/schema';
 import type { Connection, Identity, TestOutcome } from '../types';
 
@@ -109,4 +109,12 @@ export function nextStepFor(
 ): 'test' | 'domain' | null {
   if (!lastTest?.ok) return 'test';
   return check ? null : 'domain';
+}
+
+// The color of the chip for one line of a domain check. A missing signing key stops mail from
+// being trusted at all; any other missing record is a warning.
+export function lineLevel(line: CheckLine): 'ok' | 'plain' | 'bad' | 'warn' {
+  if (line.state === 'found') return 'ok';
+  if (line.state === 'unclear') return 'plain';
+  return line.key === 'dkim' ? 'bad' : 'warn';
 }

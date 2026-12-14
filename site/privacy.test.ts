@@ -60,6 +60,12 @@ describe('privacyPage', () => {
     expect(text(UNCOUNTED)).toContain('Visits are not counted.');
   });
 
+  it('says what the check on this site sends, and that a typed domain stays in the page', () => {
+    expect(text(UNCOUNTED)).toContain('When you press Check domain on this site');
+    expect(text(UNCOUNTED)).toContain("carries the domain's name and nothing else");
+    expect(text(UNCOUNTED)).toContain('stays in the page');
+  });
+
   it('carries the date it was last changed', () => {
     expect(text(COUNTED)).toContain(`Last changed ${PRIVACY_UPDATED}.`);
   });

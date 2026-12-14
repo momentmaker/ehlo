@@ -18,15 +18,15 @@ describe('countsVisits', () => {
 });
 
 describe('contentSecurityPolicy', () => {
-  it('allows the site itself and nothing else when visits are not counted', () => {
+  it('allows the site itself and the DNS service of its check when visits are not counted', () => {
     expect(contentSecurityPolicy(UNCOUNTED)).toBe(
-      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://dns.google; base-uri 'none'; form-action 'none'",
     );
   });
 
   it('adds the counter, and only its origin, when visits are counted', () => {
     expect(contentSecurityPolicy(COUNTED)).toBe(
-      "default-src 'none'; script-src 'self' https://stats.example; style-src 'self'; img-src 'self'; connect-src https://stats.example; base-uri 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'self' https://stats.example; style-src 'self'; img-src 'self'; connect-src https://dns.google https://stats.example; base-uri 'none'; form-action 'none'",
     );
   });
 });

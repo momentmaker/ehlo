@@ -170,8 +170,19 @@ describe('homePage', () => {
     ]);
   });
 
-  it('names the three records ehlo looks for', () => {
-    expect(texts(home(), '#check .chip')).toEqual(['DKIM', 'SPF', 'DMARC']);
+  it('has the check, hidden until scripts can run it, over the three records it looks for', () => {
+    const doc = home();
+    expect(doc.querySelector('#check form.checker')?.hasAttribute('hidden')).toBe(true);
+    expect(doc.querySelector('#check form button')?.textContent).toBe('Check domain');
+    expect(doc.querySelector('#check form button')?.getAttribute('data-count')).toBe(
+      'domain checked',
+    );
+    expect(doc.querySelector('#check form')?.textContent).toContain(
+      "They carry the domain's name and nothing else",
+    );
+    expect(texts(doc, '#check .records .chip')).toEqual(['DKIM', 'SPF', 'DMARC']);
+    expect(doc.querySelector('#check .checker-result')?.getAttribute('role')).toBe('status');
+    expect(doc.querySelector('#check noscript')?.textContent).toContain('needs scripts');
   });
 
   it('names the five things you get', () => {

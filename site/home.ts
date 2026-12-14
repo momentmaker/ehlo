@@ -105,11 +105,19 @@ function check(site: SiteConfig): string {
   return `<section class="band" id="check">
 <h2>Check your domain</h2>
 <p class="lead">Mail from your address is trusted when three records can be seen from the outside. ehlo looks for all three.</p>
+<form class="checker" hidden novalidate>
+<label for="check-domain">Your domain</label>
+<input id="check-domain" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="253" placeholder="yourdomain.com">
+<button class="btn primary" type="submit"${visitEvent(site, 'domain checked')}>Check domain</button>
+<p class="muted checker-note">The lookups go from this browser to Google's public DNS service. They carry the domain's name and nothing else, and are made only when you press the button.</p>
+</form>
+<noscript><p class="muted">The check on this page needs scripts. The same check is in ehlo's options.</p></noscript>
 <ul class="records" role="list">
 <li><span class="chip plain">DKIM</span><code>resend._domainkey</code><span>Lets a receiver check that Resend may sign mail for your domain.</span></li>
 <li><span class="chip plain">SPF</span><code>send</code><span>Says which servers may send for you, and where a message that bounces returns to.</span></li>
 <li><span class="chip plain">DMARC</span><code>_dmarc</code><span>Tells receivers that your domain has a policy. Without it, mail from an address they have not seen before lands in spam more often.</span></li>
 </ul>
+<p class="checker-result" role="status"></p>
 <p>In ehlo's options, <b>Check domain</b> on an address's card shows which of the three the outside world can see, and what to add for one that is missing. ${guideLink(site, '/guide/#1-verify-your-domain-in-resend', 'How to add the records')}</p>
 </section>`;
 }

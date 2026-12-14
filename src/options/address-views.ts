@@ -1,9 +1,9 @@
-import type { CheckLine, DomainCheck } from '../domain/domain-check';
+import type { DomainCheck } from '../domain/domain-check';
 import { blindCopyAddress } from '../message/blind-copy';
+import { lineLevel } from '../status/health';
 import type { DomainHealth, Health } from '../status/health';
 import type { GmailAlias, Identity } from '../types';
 import { button, chip, dot, el } from '../ui/dom';
-import type { ChipLevel } from '../ui/dom';
 
 export interface DomainView {
   health: DomainHealth;
@@ -57,12 +57,6 @@ function workButton(
   );
   if (state.working) created.setAttribute('aria-disabled', 'true');
   return created;
-}
-
-function lineLevel(line: CheckLine): ChipLevel {
-  if (line.state === 'found') return 'ok';
-  if (line.state === 'unclear') return 'plain';
-  return line.key === 'dkim' ? 'bad' : 'warn';
 }
 
 function domainPanel(view: DomainView, address: string): HTMLElement {

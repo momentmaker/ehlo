@@ -39,6 +39,7 @@ export function privacyPage(site: SiteConfig): Page {
 <p>It has no accounts and no sign-in with Google. It counts nothing and reports nothing. It shows no advertising, and no data is sold or shared, because none is collected.</p>
 <h2 id="website">This website</h2>
 <p>This site sets no cookies and stores nothing on your device.</p>
+<p>When you press Check domain on this site, your browser asks Google's public DNS service (<code>dns.google</code>) for that domain's mail records. The request carries the domain's name and nothing else, and is made only when you press the button. A domain you type into "Make it yours" stays in the page: it is not stored, not put in the address, and not counted.</p>
 ${countsVisits(site) ? counted(site) : UNCOUNTED}
 <p>The pages are served by GitHub Pages, which, like any web host, sees the requests made to it. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> covers that.</p>
 <h2 id="questions">Questions</h2>

@@ -6,6 +6,7 @@ import {
   addressHealth,
   ago,
   domainHealth,
+  lineLevel,
   nextStepFor,
   summaryChip,
 } from './health';
@@ -232,5 +233,26 @@ describe('nextStepFor', () => {
 
   it('is nothing once both are done', () => {
     expect(nextStepFor(passed, checked)).toBeNull();
+  });
+});
+
+describe('lineLevel', () => {
+  const line = (key: CheckLine['key'], state: CheckLine['state']): CheckLine => ({
+    key,
+    label: key.toUpperCase(),
+    state,
+    name: 'x.example.org',
+    advice: null,
+    answered: true,
+  });
+
+  it('is fine for a record that was found, and plain for one that is unclear', () => {
+    expect(lineLevel(line('dkim', 'found'))).toBe('ok');
+    expect(lineLevel(line('spf', 'unclear'))).toBe('plain');
+  });
+
+  it('is bad for a missing signing key and a warning for any other missing record', () => {
+    expect(lineLevel(line('dkim', 'missing'))).toBe('bad');
+    expect(lineLevel(line('dmarc', 'missing'))).toBe('warn');
   });
 });

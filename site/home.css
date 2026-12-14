@@ -134,3 +134,101 @@
   padding: 6px 10px;
   font-size: 13px;
 }
+
+.checker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 26px;
+}
+
+.checker label {
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.checker input {
+  width: 16em;
+  padding: 10px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--ink);
+  font: 15px var(--mono);
+}
+
+.checker-note {
+  flex-basis: 100%;
+  max-width: 44em;
+  font-size: 13px;
+}
+
+.checker-result {
+  min-height: 1.6em;
+  font-weight: 600;
+}
+
+.record-what {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.records {
+  position: relative;
+}
+
+/* Effect 6. A strip as tall as the list carries the dot at its top, so that moving the strip
+   by its own height runs the dot down the three records. */
+.alive .records.scanning::before {
+  position: absolute;
+  top: 0;
+  left: -16px;
+  width: 9px;
+  height: 100%;
+  background: radial-gradient(circle at 50% 4.5px, var(--dot) 4.5px, transparent 5px) no-repeat;
+  content: '';
+  animation: scan 900ms ease-in-out infinite alternate;
+}
+
+.alive .records .checked .chip {
+  animation: stamp 320ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.alive .records .checked:nth-child(2) .chip {
+  animation-delay: 140ms;
+}
+
+.alive .records .checked:nth-child(3) .chip {
+  animation-delay: 280ms;
+}
+
+@keyframes scan {
+  to {
+    transform: translateY(calc(100% - 9px));
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-10deg);
+  }
+}
+
+/* A result row holds a chip with its label, then a full record name, which is longer than the
+   short names in the list the check replaces. */
+.records .checked {
+  grid-template-columns: 124px minmax(0, 300px) minmax(0, 1fr);
+}
+
+.records .checked code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .records .checked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

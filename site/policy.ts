@@ -1,6 +1,9 @@
 import type { SiteConfig } from './config';
 import { escapeHtml } from './html';
 
+// The one outside service the home page's own check talks to, and only when its button is pressed.
+const DNS_SERVICE = 'https://dns.google';
+
 export type VisitEvent = 'install pressed' | 'guide opened' | 'demo used' | 'domain checked';
 
 export function countsVisits(site: SiteConfig): boolean {
@@ -14,7 +17,7 @@ export function contentSecurityPolicy(site: SiteConfig): string {
     counter === null ? "script-src 'self'" : `script-src 'self' ${counter}`,
     "style-src 'self'",
     "img-src 'self'",
-    ...(counter === null ? [] : [`connect-src ${counter}`]),
+    counter === null ? `connect-src ${DNS_SERVICE}` : `connect-src ${DNS_SERVICE} ${counter}`,
     "base-uri 'none'",
     "form-action 'none'",
   ].join('; ');

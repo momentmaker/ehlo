@@ -1,4 +1,6 @@
+import { createTxtLookup } from '../../src/domain/dns-google';
 import { startCountdown } from '../../src/send/countdown';
+import { connectChecker } from './checker';
 import { stageDemo } from './demo/stage';
 import { createDemo } from './demo/view';
 import { createDomainStore } from './domain';
@@ -32,3 +34,8 @@ if (picture !== null) {
     });
   if (caption !== null) caption.textContent = 'A demo. Nothing is sent.';
 }
+
+connectChecker(document, domain, {
+  lookup: createTxtLookup((input, init) => fetch(input, init)),
+  now: () => Date.now(),
+});
