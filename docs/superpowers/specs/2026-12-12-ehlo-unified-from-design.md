@@ -42,7 +42,8 @@ any moment while writing which address the message will leave from.
 - The options page redesigned as address cards.
 - Per-address signatures.
 - The domain health check.
-- The Gmail filter file.
+- The blind copy sent to the Gmail account's `+ehlo` address, and the Gmail filter file that
+  files those copies away.
 
 ### Not in this round
 
@@ -158,8 +159,14 @@ Gmail put in the message.
   the user's text, before any quoted text.
 - Selecting a Gmail entry after that puts back the signature the message had before ehlo first
   changed it. Gmail may then change it again by its own rules.
-- ehlo never overwrites a signature block the user has edited: if the block differs from what
-  ehlo last put there, ehlo leaves it.
+- ehlo never overwrites a signature block the user has edited. It replaces a block only when
+  it recognises what is in it: the signature Gmail put in a window nobody had written in yet,
+  a signature ehlo has seen Gmail use for this account, or one of the account's ehlo
+  signatures. Text and picture addresses are compared, not markup, so Gmail tidying the HTML
+  does not count as an edit. Anything else is the user's own and is left alone.
+- When ehlo has no record of the signature a window started with, as with a draft reopened
+  later, selecting a Gmail entry removes ehlo's signature and leaves the block empty.
+- Only the signature block in the user's own text is touched, never one inside quoted text.
 
 A signature is HTML. It is cleaned when saved and again when inserted, because it is written
 into Gmail's page: only plain formatting, links to `http`, `https` and `mailto`, images from
@@ -211,7 +218,9 @@ One page.
 - **Addresses**, grouped by Gmail account. Each address is a card:
   - colour dot, name, address, and "default" when it is;
   - health at a glance: the result of the last test message, and of the last domain check;
-  - its actions: Send test, Signature, Check domain, Gmail filter, Edit, Remove.
+  - its actions: Send test, Signature, Check domain, Edit, Remove.
+- Beside each Gmail account's heading: the address its copies arrive at, and "Gmail filter"
+  (3.12).
 - **Found in Gmail:** each alias from 3.8 that is not set up, as a row with a "Set up" button.
 - **Add address.**
 - **Connections:** label, provider, masked key, Replace key, Remove.
@@ -232,20 +241,35 @@ domain is trusted, and shows each as found, missing, or unclear:
 | --- | --- |
 | DKIM | The provider's signing record for the domain. For Resend, a TXT record at `resend._domainkey.<domain>` |
 | DMARC | A TXT record at `_dmarc.<domain>` starting `v=DMARC1` |
-| SPF and return path | The provider's records for its bounce address. Advisory only, because Resend lets the bounce address be customised |
+| SPF and return path | The provider's record for its bounce address. For Resend, a TXT record at `send.<domain>` starting `v=spf1`. Advisory: shown as unclear, not missing, when absent, because Resend lets the `send` name be changed |
 
-The exact records for Resend are taken from Resend's documentation when the plan is written.
+Resend's documentation, read on 2026-12-13, gives the signing record as a TXT at
+`resend._domainkey` and the bounce records as an MX and a TXT at `send`. DMARC is looked for
+at `_dmarc.<domain>` and then at each parent domain, because a subdomain without a record of
+its own inherits its parent's.
 
 The lookups go to Google's public DNS service, `https://dns.google/resolve`, from the options
 page, and only when the button is pressed. That service learns the domain name. The result and
 its time are stored with the address so the card can show them.
 
-### 3.12 Gmail filter file (second build)
+### 3.12 Where the copy goes, and the Gmail filter file (second build)
 
-"Gmail filter" downloads a file in the format Gmail imports under Settings → Filters and
-Blocked Addresses → Import filters. It holds one filter per ehlo address of that Gmail
-account: mail from that address skips the inbox, is marked read, is never sent to spam, and
-gets the label `Sent as <address>`. The card says in one line where to import it.
+The blind copy of each message ehlo sends goes to the Gmail account's plus-address,
+`<name>+ehlo@<domain>`, not to the plain address. Gmail delivers it to the same mailbox, and
+the address it was delivered to tells the copies apart from all other mail. No copy is added
+when the Gmail address, plain or plus, is already a recipient. This replaces the base spec's
+rule that the copy goes to the plain address.
+
+"Gmail filter", beside each Gmail account's heading, downloads a file in the format Gmail
+imports under Settings → Filters and Blocked Addresses → Import filters. It holds one filter:
+mail delivered to the plus-address skips the inbox, is marked read, is never sent to spam, is
+never marked important, and gets the label `Sent with ehlo`. One filter covers every ehlo
+address of the account, including addresses added later. A line beside the button says where
+to import it.
+
+The file is an Atom feed with one `entry` of `apps:property` elements, which is what Gmail's
+own export writes. Google does not document the format. The match is the property
+`hasTheWord` with the value `deliveredto:<plus-address>`.
 
 ### 3.13 When things go wrong
 
@@ -380,8 +404,11 @@ of DNS answers into found, missing or unclear, and the cleaning of signature HTM
 
 ## 5. Privacy and permissions
 
-- One new host permission, in the second build: `https://dns.google/*`, used only by the
-  domain check, only on a button press. The README and the setup guide say so.
+- No new permission. The domain check asks Google's public DNS service,
+  `https://dns.google/resolve`, only on a button press. That service answers requests from
+  any page (checked on 2026-12-13: it sends `Access-Control-Allow-Origin: *`), so ehlo needs
+  no permission for it. The README and the setup guide say that the service learns the domain
+  name.
 - The aliases and signatures ehlo learns from Gmail are stored in the browser and go nowhere.
 - Nothing else changes: no server, no Google sign-in, keys out of the page's reach.
 
@@ -437,8 +464,11 @@ Still to be seen, in the first build's manual checklist: that the address area c
 normally with ehlo's own row in it, where the chip sits in a narrow window, and that an error
 notice leaves the Send row in view.
 
-Checked during the second build: that Gmail imports the generated filter file, and Resend's
-current DNS record names.
+Resend's DNS record names were read from its documentation on 2026-12-13 (3.11). Still to be
+seen in live Gmail during the second build: that Gmail imports the generated filter file and
+applies its label, that mail to the plus-address is matched by `deliveredto:`, and that
+replacing the signature block neither leaves a draft behind in an untouched window nor
+disturbs what Gmail sends.
 
 ## 9. Order of work
 

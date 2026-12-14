@@ -369,7 +369,7 @@ host_permissions:  https://mail.google.com/*
 | --- | --- |
 | `from` | `Display Name <address>` from the selected identity |
 | `to`, `cc` | As in the draft |
-| `bcc` | As in the draft, plus the Gmail account address when blind copy is on |
+| `bcc` | As in the draft, plus the Gmail account's `+ehlo` address when blind copy is on (changed by section 3.12 of the unified-From spec; originally the plain address) |
 | `reply_to` | The identity's reply-to, when set |
 | `subject` | As in the draft |
 | `html` | The body HTML, followed by the collapsed quote (`uet`) when present |
