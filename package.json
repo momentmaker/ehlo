@@ -9,6 +9,7 @@
     "build": "node scripts/build.mjs",
     "package": "node scripts/package.mjs",
     "icons": "node scripts/icons.mjs",
+    "share-image": "node scripts/share-image.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
