@@ -50,8 +50,9 @@ describe('privacyPage', () => {
     expect(text(COUNTED)).toContain('stats.example');
   });
 
-  it('does not understate where the counter places a visitor', () => {
-    expect(text(COUNTED)).toContain('the region and city');
+  it('says how closely the counter places a visitor: by country, as the server is set up', () => {
+    expect(text(COUNTED)).toContain('screen size, language and country');
+    expect(text(COUNTED)).not.toContain('region');
   });
 
   it('says so when the site does not count visits', () => {

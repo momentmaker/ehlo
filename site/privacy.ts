@@ -8,7 +8,7 @@ export const PRIVACY_UPDATED = 'December 14, 2026';
 
 function counted(site: SiteConfig): string {
   const host = escapeHtml(new URL(site.umamiScriptUrl).host);
-  return `<p>Visits are counted with <a href="https://umami.is">Umami</a>, an open-source counter that uses no cookies and stores nothing on your device. It is the project's own installation, at <code>${host}</code>, not a service shared with others. For each page opened it records the page, the site you came from, your browser, system, screen size and language, and roughly where you are: the country and, where it can be told, the region and city. It does not store your IP address, and it cannot follow you to another site. It also counts presses of the install button and of links to the guide, by name only. If your browser sends Do Not Track, nothing is counted.</p>`;
+  return `<p>Visits are counted with <a href="https://umami.is">Umami</a>, an open-source counter that uses no cookies and stores nothing on your device. It is the project's own installation, at <code>${host}</code>, not a service shared with others. For each page opened it records the page, the site you came from, and your browser, system, screen size, language and country. It does not store your IP address, and it cannot follow you to another site. It also counts presses of the install button and of links to the guide, by name only. If your browser sends Do Not Track, nothing is counted.</p>`;
 }
 
 const UNCOUNTED = '<p>Visits are not counted.</p>';
