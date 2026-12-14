@@ -5,6 +5,7 @@ import {
   blankForm,
   formValuesFor,
   NEW_KEY,
+  suggestedColor,
   validateAddressForm,
 } from './address-form-model';
 import type { AddressFormValues, Stored } from './address-form-model';
@@ -177,5 +178,15 @@ describe('applyAddressForm', () => {
     expect(next.identities).toEqual([
       { ...FIRST, displayName: 'Renamed', color: '#188038', isDefault: false },
     ]);
+  });
+});
+
+describe('suggestedColor', () => {
+  it('is the first color the account does not use yet, whatever the letter case', () => {
+    expect(suggestedColor([FIRST], 'ME@gmail.com')).toBe('#d93025');
+  });
+
+  it("does not count another account's colors", () => {
+    expect(suggestedColor([FIRST], 'other@gmail.com')).toBe('#1a73e8');
   });
 });

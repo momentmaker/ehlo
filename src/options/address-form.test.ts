@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '../types';
 import { addressForm } from './address-form';
 import type { FormModel } from './address-form';
@@ -23,6 +23,10 @@ const VALUES: AddressFormValues = {
   newKey: '',
 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 function model(overrides: Partial<FormModel> = {}): FormModel {
   return {
@@ -156,5 +160,30 @@ describe('addressForm', () => {
     expect([...firstRun.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
       'Add address',
     ]);
+  });
+
+  it('suggests a color the typed account does not use yet, until one is chosen by hand', () => {
+    const suggestColor = (account: string) => (account === 'me@gmail.com' ? '#188038' : '#e37400');
+    const form = addressForm(
+      model({ values: { ...VALUES, gmailAccount: '', color: '#1a73e8' }, suggestColor }),
+      { onSubmit: async () => null, onCancel: () => undefined },
+    );
+    // A detached radio button changes without telling anyone, so the form has to be on the page.
+    document.body.append(form);
+    const chosen = () =>
+      (form.querySelector('input[type="radio"]:checked') as HTMLInputElement).value;
+    type(form, 'Gmail account', 'me@gmail.com');
+    expect(chosen()).toBe('#188038');
+    (form.querySelector('input[type="radio"][value="#9334e6"]') as HTMLInputElement).click();
+    type(form, 'Gmail account', 'other@gmail.com');
+    expect(chosen()).toBe('#9334e6');
+  });
+
+  it('leaves the color alone when it has nothing to suggest with', () => {
+    const form = addressForm(model(), { onSubmit: async () => null, onCancel: () => undefined });
+    type(form, 'Gmail account', 'other@gmail.com');
+    expect((form.querySelector('input[type="radio"]:checked') as HTMLInputElement).value).toBe(
+      '#d93025',
+    );
   });
 });

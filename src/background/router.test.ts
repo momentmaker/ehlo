@@ -20,7 +20,7 @@ function setup() {
   }));
   const readIk = vi.fn<(tabId: number) => Promise<string | null>>(async () => 'abc123');
   const openOptions = vi.fn<(fragment: string) => Promise<void>>(async () => undefined);
-  const tabReady = vi.fn<() => void>();
+  const tabReady = vi.fn<(tabId: number | null) => void>();
   return {
     store,
     send,
@@ -152,9 +152,10 @@ describe('router', () => {
     expect(config.dismissedNudges).toEqual(['me@gmail.com|a@example.com']);
   });
 
-  it('passes on that a tab is ready', async () => {
+  it('passes on which tab is ready', async () => {
     const { route, tabReady } = setup();
+    await route({ type: 'ehlo/hello' }, { tabId: 7 });
     await route({ type: 'ehlo/hello' });
-    expect(tabReady).toHaveBeenCalledTimes(1);
+    expect(tabReady.mock.calls).toEqual([[7], [null]]);
   });
 });

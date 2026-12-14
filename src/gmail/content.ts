@@ -63,6 +63,10 @@ function start(): void {
     return false;
   });
 
+  // Said twice: now, so the toolbar badge for this tab is settled early, and again once Gmail
+  // has said who is signed in.
+  client.hello().catch(() => undefined);
+
   function warn(what: string): (error: unknown) => void {
     return (error) => console.warn(`ehlo: could not ${what}`, error);
   }

@@ -43,20 +43,25 @@ function identityInput(values: AddressFormValues): IdentityInput {
   };
 }
 
+export function suggestedColor(identities: Identity[], gmailAccount: string): string {
+  return pickColor(
+    identities
+      .filter((identity) => sameAddress(identity.gmailAccount, gmailAccount))
+      .map((identity) => identity.color),
+  );
+}
+
 export function blankForm(
   stored: Stored,
   prefill: Partial<AddressFormValues> = {},
 ): AddressFormValues {
   const gmailAccount = prefill.gmailAccount ?? '';
-  const colorsInAccount = stored.identities
-    .filter((identity) => sameAddress(identity.gmailAccount, gmailAccount))
-    .map((identity) => identity.color);
   return {
     gmailAccount,
     address: '',
     displayName: '',
     replyTo: '',
-    color: pickColor(colorsInAccount),
+    color: suggestedColor(stored.identities, gmailAccount),
     isDefault: false,
     connectionId: stored.connections[0]?.id ?? NEW_KEY,
     newKey: '',

@@ -188,3 +188,51 @@ describe('saveSettings', () => {
     expect(await store.getSettings()).toEqual({ undoSeconds: 10, blindCopy: false });
   });
 });
+
+describe('a test result that no longer says anything', () => {
+  const PASSED = { at: NOW, ok: true, text: 'Sent' };
+
+  it('is forgotten for every address that uses a replaced key', async () => {
+    const other = { ...FIRST, id: 'i2', address: 'me@two.example', connectionId: 'c2' };
+    const { store, actions } = setup({
+      identities: [FIRST, other],
+      connections: [KEY, { ...KEY, id: 'c2' }],
+      lastTests: { i1: PASSED, i2: PASSED },
+    });
+    await actions.replaceKey('c1', 're_new');
+    expect(Object.keys(await store.getLastTests())).toEqual(['i2']);
+  });
+
+  it('is forgotten when the address itself changes', async () => {
+    const { store, actions } = setup({
+      identities: [FIRST],
+      connections: [KEY],
+      lastTests: { i1: PASSED },
+    });
+    await actions.saveAddress(values({ address: 'renamed@one.example' }), 'i1');
+    expect(await store.getLastTests()).toEqual({});
+  });
+
+  it('is forgotten when the address is given another key', async () => {
+    const { store, actions } = setup({
+      identities: [FIRST],
+      connections: [KEY],
+      lastTests: { i1: PASSED },
+    });
+    await actions.saveAddress(
+      values({ address: 'me@one.example', connectionId: NEW_KEY, newKey: 're_2' }),
+      'i1',
+    );
+    expect(await store.getLastTests()).toEqual({});
+  });
+
+  it('is kept when only the name or color changes', async () => {
+    const { store, actions } = setup({
+      identities: [FIRST],
+      connections: [KEY],
+      lastTests: { i1: PASSED },
+    });
+    await actions.saveAddress(values({ address: 'ME@one.example', displayName: 'Renamed' }), 'i1');
+    expect(await store.getLastTests()).toEqual({ i1: PASSED });
+  });
+});

@@ -17,7 +17,9 @@ const fetchAttachment = createAttachmentFetcher(fetchFromWorker);
 
 const badge = createBadgeUpdater({
   gmailTabIds: async () => {
-    const tabs = await chrome.tabs.query({ url: 'https://mail.google.com/*', status: 'complete' });
+    // Not filtered by load state: Gmail reports itself as loading for long stretches, and a tab
+    // that is skipped then would keep a wrong badge.
+    const tabs = await chrome.tabs.query({ url: 'https://mail.google.com/*', discarded: false });
     return tabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id]));
   },
   ask: (tabId) => askTab((id, request) => chrome.tabs.sendMessage(id, request), tabId),
@@ -26,10 +28,12 @@ const badge = createBadgeUpdater({
   now: () => Date.now(),
 });
 
+function warnAboutBadge(error: unknown): void {
+  console.warn('ehlo: could not update the badge', error);
+}
+
 function refreshBadges(): void {
-  badge
-    .refresh()
-    .catch((error: unknown) => console.warn('ehlo: could not update the badge', error));
+  badge.refresh().catch(warnAboutBadge);
 }
 
 const route = createRouter({
@@ -41,7 +45,10 @@ const route = createRouter({
       fetchAttachment,
     }),
   readIk,
-  tabReady: refreshBadges,
+  tabReady: (tabId) => {
+    if (tabId === null) refreshBadges();
+    else badge.refreshTab(tabId).catch(warnAboutBadge);
+  },
   openOptions: async (fragment) => {
     await chrome.tabs.create({ url: chrome.runtime.getURL('options.html') + fragment });
   },

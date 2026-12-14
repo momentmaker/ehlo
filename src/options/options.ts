@@ -10,11 +10,12 @@ import { button, el } from '../ui/dom';
 import { GUIDE_URL } from '../ui/links';
 import { createActions } from './actions';
 import { addressForm } from './address-form';
-import { blankForm, formValuesFor } from './address-form-model';
+import { blankForm, formValuesFor, suggestedColor } from './address-form-model';
 import type { AddressFormValues } from './address-form-model';
 import { accountSection, addressCard, foundRow } from './address-views';
 import { connectionRow } from './connection-views';
 import { buildFilterFile, FILTER_FILE_NAME } from './filter-file';
+import { markFocus, restoreFocus } from './focus';
 
 type FormState =
   { open: false } | { open: true; editingId: string | null; prefill: Partial<AddressFormValues> };
@@ -52,19 +53,31 @@ function download(name: string, content: string): void {
 function openForm(editingId: string | null, prefill: Partial<AddressFormValues>): void {
   formState = { open: true, editingId, prefill };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  void renderForm().then(() =>
-    region('address-form').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }),
-  );
+  void renderForm().then(() => {
+    const form = region('address-form');
+    form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+    form.querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
+  });
 }
 
-async function runTest(id: string): Promise<void> {
+// After the form closes, focus goes to the button that opens it again.
+function focusAddButton(): void {
+  region('address-form').querySelector<HTMLElement>('button')?.focus();
+}
+
+async function runTest(identity: Identity): Promise<void> {
+  const { id } = identity;
   testing.add(id);
   notes.delete(id);
   await renderAddresses();
-  const outcome = await actions.sendTest(id);
-  testing.delete(id);
-  notes.set(id, outcome.text);
-  await renderAddresses();
+  try {
+    const outcome = await actions.sendTest(id);
+    notes.set(id, outcome.text);
+    region('announcer').textContent = `${identity.address}: ${outcome.text}`;
+  } finally {
+    testing.delete(id);
+    await renderAddresses();
+  }
 }
 
 async function removeAddress(identity: Identity): Promise<void> {
@@ -105,7 +118,7 @@ async function renderAddresses(): Promise<void> {
           testing: testing.has(identity.id),
         },
         {
-          onTest: () => void runTest(identity.id),
+          onTest: () => void runTest(identity),
           onEdit: () => openForm(identity.id, {}),
           onRemove: () => void removeAddress(identity),
         },
@@ -126,7 +139,9 @@ async function renderAddresses(): Promise<void> {
       [...cards, ...found],
     );
   });
+  const focused = markFocus(document);
   region('addresses').replaceChildren(...sections);
+  restoreFocus(region('addresses'), focused);
 }
 
 async function renderForm(): Promise<void> {
@@ -165,6 +180,7 @@ async function renderForm(): Promise<void> {
         ],
         connections,
         canCancel: !firstRun,
+        suggestColor: editing ? undefined : (account) => suggestedColor(identities, account),
       },
       {
         onSubmit: async (values) => {
@@ -172,12 +188,13 @@ async function renderForm(): Promise<void> {
           if (problem === null) {
             formState = { open: false };
             await renderAll();
+            focusAddButton();
           }
           return problem;
         },
         onCancel: () => {
           formState = { open: false };
-          void renderForm();
+          void renderForm().then(focusAddButton);
         },
       },
     ),

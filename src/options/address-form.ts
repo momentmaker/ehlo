@@ -12,6 +12,8 @@ export interface FormModel {
   accounts: string[];
   connections: Connection[];
   canCancel: boolean;
+  // For a new address: the color to offer for a Gmail account. Absent when editing.
+  suggestColor?: (gmailAccount: string) => string;
 }
 
 export interface FormActions {
@@ -82,6 +84,18 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
     const swatch = el('label', { class: 'swatch' }, [radio, el('span')]);
     swatch.style.setProperty('--swatch', color);
     colors.append(swatch);
+  });
+
+  let colorChosenByHand = false;
+  colors.addEventListener('change', () => {
+    colorChosenByHand = true;
+  });
+  gmailAccount.addEventListener('input', () => {
+    if (colorChosenByHand || !model.suggestColor) return;
+    const suggested = model.suggestColor(gmailAccount.value);
+    for (const radio of colors.querySelectorAll<HTMLInputElement>('input')) {
+      radio.checked = radio.value === suggested;
+    }
   });
 
   const isDefault = el('input', { attrs: { type: 'checkbox' } });

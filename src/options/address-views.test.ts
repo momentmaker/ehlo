@@ -77,14 +77,31 @@ describe('addressCard', () => {
     expect(actions.onRemove).toHaveBeenCalledTimes(1);
   });
 
-  it('cannot start a second test while one is running', () => {
+  it('cannot start a second test while one is running, yet keeps its button focusable', () => {
+    const onTest = vi.fn();
     const card = addressCard(
       { identity: IDENTITY, health: READY, note: null, testing: true },
-      NO_ACTIONS,
+      { ...NO_ACTIONS, onTest },
     );
     const test = card.querySelector('button') as HTMLButtonElement;
     expect(test.textContent).toBe('Sending…');
-    expect(test.disabled).toBe(true);
+    expect(test.getAttribute('aria-disabled')).toBe('true');
+    expect(test.disabled).toBe(false);
+    test.click();
+    expect(onTest).not.toHaveBeenCalled();
+  });
+
+  it('marks the card and its buttons so focus can be put back after a redraw', () => {
+    const card = addressCard(
+      { identity: IDENTITY, health: READY, note: null, testing: false },
+      NO_ACTIONS,
+    );
+    expect(card.getAttribute('data-id')).toBe('i1');
+    expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('data-action'))).toEqual([
+      'test',
+      'edit',
+      'remove',
+    ]);
   });
 
   it('shows markup in a name as text', () => {

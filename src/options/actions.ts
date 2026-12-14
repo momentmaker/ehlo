@@ -1,5 +1,5 @@
 import { describeFailure } from '../send/failure-text';
-import { connectionInUse, replaceConnectionKey } from '../settings/schema';
+import { connectionInUse, replaceConnectionKey, sameAddress } from '../settings/schema';
 import type { Store } from '../settings/store';
 import type { Connection, Identity, SendResult, Settings, TestOutcome } from '../types';
 import { applyAddressForm, validateAddressForm } from './address-form-model';
@@ -10,6 +10,11 @@ export interface ActionDeps {
   newId(): string;
   now(): number;
   sendTestMessage(identity: Identity, connection: Connection): Promise<SendResult>;
+}
+
+// A passed test says nothing about an address once it sends from elsewhere or with another key.
+function sendsDifferently(before: Identity, after: Identity): boolean {
+  return !sameAddress(before.address, after.address) || before.connectionId !== after.connectionId;
 }
 
 // Each action reads what is stored at that moment, because another tab may have changed it
@@ -36,6 +41,10 @@ export function createActions(deps: ActionDeps) {
       });
       await store.saveConnections(next.connections);
       await store.saveIdentities(next.identities);
+
+      const before = current.identities.find((identity) => identity.id === editingId);
+      const after = next.identities.find((identity) => identity.id === editingId);
+      if (before && after && sendsDifferently(before, after)) await store.forgetAddress(before.id);
       return null;
     },
 
@@ -84,6 +93,9 @@ export function createActions(deps: ActionDeps) {
         return 'That key was removed in another tab.';
       }
       await store.saveConnections(replaceConnectionKey(connections, connectionId, apiKey));
+      for (const identity of await store.getIdentities()) {
+        if (identity.connectionId === connectionId) await store.forgetAddress(identity.id);
+      }
       return null;
     },
 

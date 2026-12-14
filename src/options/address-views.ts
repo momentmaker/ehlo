@@ -25,10 +25,18 @@ export interface AccountModel {
 
 export function addressCard(model: CardModel, actions: CardActions): HTMLElement {
   const { identity, health } = model;
-  const test = button(model.testing ? 'Sending…' : 'Send test', actions.onTest);
-  test.disabled = model.testing;
+  // While a test runs the button stays focusable, so a redraw can put focus back on it.
+  const test = button(model.testing ? 'Sending…' : 'Send test', () => {
+    if (!model.testing) actions.onTest();
+  });
+  if (model.testing) test.setAttribute('aria-disabled', 'true');
+  const edit = button('Edit', actions.onEdit, 'quiet');
+  const remove = button('Remove', actions.onRemove, 'quiet');
+  test.dataset.action = 'test';
+  edit.dataset.action = 'edit';
+  remove.dataset.action = 'remove';
 
-  const card = el('article', { class: 'box card' }, [
+  const card = el('article', { class: 'box card', attrs: { 'data-id': identity.id } }, [
     el('div', { class: 'row' }, [
       dot(identity.color),
       el('b', { text: identity.displayName }),
@@ -39,15 +47,10 @@ export function addressCard(model: CardModel, actions: CardActions): HTMLElement
     ]),
   ]);
   if (model.note !== null) {
-    card.append(el('p', { class: 'note small', text: model.note, attrs: { role: 'status' } }));
+    card.append(el('p', { class: 'note small', text: model.note }));
   }
   card.append(
-    el('div', { class: 'row actions' }, [
-      test,
-      el('span', { class: 'grow' }),
-      button('Edit', actions.onEdit, 'quiet'),
-      button('Remove', actions.onRemove, 'quiet'),
-    ]),
+    el('div', { class: 'row actions' }, [test, el('span', { class: 'grow' }), edit, remove]),
   );
   return card;
 }

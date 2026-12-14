@@ -214,7 +214,8 @@ Several addresses can share one.
 - An install that has the single key of the base spec is converted once: one connection is
   created from that key, labeled `Resend`, and every address is pointed at it.
 
-Keys stay in the service worker and the options page, as in the base spec. What the content
+Keys stay in the service worker and ehlo's own pages (the options page and the toolbar panel,
+which reads stored data to tell whether an address has a key), as in the base spec. What the content
 script receives about a connection is its provider's name and whether a key is present.
 
 ### 3.10 The options page (second build)
@@ -226,7 +227,9 @@ One page, in ehlo's look (3.14), following the system's light or dark theme.
 - **Addresses**, grouped by Gmail account. Beside each account's heading: the address its
   copies arrive at, and "Gmail filter" (3.12). Each address is a card:
   - color dot, name, address, and "default" when it is;
-  - health at a glance: the result of the last test message, and of the last domain check;
+  - health at a glance: the result of the last test message, and of the last domain check. A
+    test result is forgotten when the address or its key changes, because it no longer says
+    anything;
   - its actions: Send test, Signature, Check domain, Edit, Remove. Signature and Check domain
     open a panel inside the card.
 - **Found in Gmail:** each alias from 3.8 that is not set up, as a row with a "Set up" button.

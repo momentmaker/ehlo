@@ -16,14 +16,15 @@ function setup(
     if (tabId === 99) throw new Error('No tab with id: 99');
     badges.set(tabId, text);
   });
+  const gmailTabIds = vi.fn(async () => Object.keys(answers).map(Number));
   const updater = createBadgeUpdater({
-    gmailTabIds: async () => Object.keys(answers).map(Number),
+    gmailTabIds,
     ask: async (tabId) => answers[tabId] ?? null,
     store: createStore(memoryArea(stored)),
     setBadge,
     now: () => NOW,
   });
-  return { updater, badges };
+  return { updater, badges, gmailTabIds };
 }
 
 describe('badge', () => {
@@ -78,5 +79,21 @@ describe('badge', () => {
     const { updater, badges } = setup({ 99: null, 1: null });
     await updater.refresh();
     expect(badges.get(1)).toBe('!');
+  });
+
+  it('badges one tab when asked, whatever the list of tabs would say', async () => {
+    const { updater, badges, gmailTabIds } = setup(
+      { 1: { gmailAccount: GMAIL, sentAvailable: true } },
+      { identities: [WORK], connections: [] },
+    );
+    await updater.refreshTab(1);
+    expect(badges.get(1)).toBe('!');
+    expect(gmailTabIds).not.toHaveBeenCalled();
+  });
+
+  it('clears one tab that answers and is fine', async () => {
+    const { updater, badges } = setup({ 1: { gmailAccount: GMAIL, sentAvailable: true } });
+    await updater.refreshTab(1);
+    expect(badges.get(1)).toBe('');
   });
 });

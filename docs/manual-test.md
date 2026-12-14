@@ -188,10 +188,10 @@ Tick each line only when you saw the expected result yourself.
     Expected: it is listed last, marked "Gmail · may end Jan 2027", with "Set up". Choosing it
     sends through Gmail from that alias. "Set up" opens ehlo's options with the address filled
     in. A notice at the bottom of Gmail offers the same, once, and stays away after it is closed with ×.
-47. **Two keys.** Add a second connection and an address on a second domain that uses it.
-    Send from each address.
-    Expected: both arrive. Remove the second connection's key in Resend and send again from
-    that address: Resend's rejection is shown, and the first address still works.
+47. **Two keys.** Add an address on a second domain, choosing **A new Resend key** and pasting
+    that domain's key in the same form. Send from each address.
+    Expected: both arrive. Delete the second key in Resend and send again from that address:
+    Resend's rejection is shown, and the first address still works.
 48. **An install from before connections.** Only if you have one: after updating, open the
     options.
     Expected: one connection labeled "Resend", and every address listed as sending through
@@ -210,9 +210,11 @@ Tick each line only when you saw the expected result yourself.
 52. **Caret and drafts.** Open a compose window in an account whose default is an ehlo address
     and close it untouched.
     Expected: the caret starts in To as usual, and no draft is left in Drafts.
-53. **Changing a key and a connection.** Replace a connection's key, and switch an address to
-    another connection with the list beside it.
+53. **Changing a key and a connection.** Under Connections, replace a key. Under **Edit**,
+    switch an address to another key with "Send through".
     Expected: both take effect on the next Send, and the address keeps its color and default.
+    Each affected card goes back to "not tested yet", because its last test no longer says
+    anything.
 
 ## ehlo's look
 
