@@ -145,6 +145,12 @@ Until the visitor first touches it, the demo plays itself through those steps in
 pause control is always visible while it plays, and it also stops for good on the first
 click, key press or focus inside the window.
 
+The window is light in both themes, as Gmail's is, because the extension's own styles are
+written for Gmail's page. The message in it cannot be edited. While the demo plays itself it
+never opens the From list, never takes the keyboard's focus and never moves the page, and it
+starts over when its window is scrolled out of view. On this site the "Sent as" notice sits at
+the lower right, because Gmail's place for it, the lower left, is where the install button is.
+
 ### 6.1 Make it yours
 
 A box in the hero takes a domain. While it holds a valid one, every example address on the
@@ -215,6 +221,13 @@ counter would make the install button look dead.
 Rules for all of them: only `transform` and `opacity` are animated; nothing animates while it
 is off screen; no effect moves the page's layout; decoration is hidden from screen readers.
 
+The envelope sets off when a send completes, and also when the visitor scrolls past the hero
+before any send has completed, so that the postmarks and the arrival are seen either way. The
+line it travels on is drawn only where there is a margin beside the text, from 1180 pixels of
+width. The paper grain is a file, `/grain.svg`, because the policy does not allow a picture
+written into the stylesheet. Where a browser cannot say what is on screen, everything an
+effect would reveal is shown at once.
+
 ## 11. Accessibility and speed
 
 - Everything the demo and the checker can do can be done with the keyboard, with visible
@@ -277,3 +290,13 @@ on its own.
   (`docs/release.md`, steps 4 to 6).
 
 Given on 2026-12-14: the Umami script address and website ID, and the yes for the DNS record.
+
+## 17. Instructions for AI assistants
+
+Asked for by the owner on 2026-12-14. Many people will ask an AI assistant to help them
+instead of reading the guide. The site serves `/llms.txt`, written for that reader, and
+`/llms-full.txt`, the same followed by both guide documents. The instructions say to go one
+step at a time, to begin by asking for the address, the DNS provider and whether mail already
+arrives, never to ask for the Resend key, and not to make up DNS values. Every page's head
+points at the file, and the home page shows a prompt to give an assistant, with the visitor's
+domain in it and a copy button.
