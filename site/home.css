@@ -443,3 +443,93 @@
   opacity: 1;
   transform: none;
 }
+
+/* Effect 1. Without scripts, and with reduced motion, the words keep the browser's own line. */
+.flying-dot {
+  position: fixed;
+  top: -5px;
+  left: -5px;
+  z-index: 5;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+  pointer-events: none;
+}
+
+.alive .hero h1 s {
+  position: relative;
+  text-decoration: none;
+}
+
+.alive .hero h1 s::after {
+  position: absolute;
+  top: 55%;
+  right: -0.04em;
+  left: -0.04em;
+  height: 0.09em;
+  border-radius: 1px;
+  background: currentColor;
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 640ms ease-in-out;
+}
+
+.alive .hero h1 s.struck::after {
+  transform: scaleX(1);
+}
+
+/* Effect 7. On a phone the two routes are stacked and keep their plain lines. */
+@media (min-width: 641px) {
+  .alive .wire {
+    position: relative;
+    border-bottom-color: transparent;
+  }
+
+  .alive .wire::after {
+    position: absolute;
+    right: 0;
+    bottom: -2px;
+    left: 0;
+    height: 2px;
+    background: var(--ink);
+    content: '';
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 900ms ease-out;
+  }
+
+  .alive .route.dashed .wire::after {
+    background: repeating-linear-gradient(to right, var(--muted) 0 6px, transparent 6px 11px);
+    transition-delay: 300ms;
+  }
+
+  .alive .drawn .wire::after {
+    transform: scaleX(1);
+  }
+
+  /* A strip as wide as the line carries a dot at its left end; moving the strip by its own
+     width runs the dot along the line. Only the route that is always used carries one. */
+  .alive .route:not(.dashed) .wire::before {
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    width: 100%;
+    height: 8px;
+    background: radial-gradient(circle at 4px 4px, var(--dot) 3.5px, transparent 4px) no-repeat;
+    content: '';
+    opacity: 0;
+  }
+
+  .alive .drawn.seen .route:not(.dashed) .wire::before {
+    opacity: 1;
+    animation: run 2.6s 900ms linear infinite;
+  }
+}
+
+@keyframes run {
+  to {
+    transform: translateX(calc(100% - 8px));
+  }
+}

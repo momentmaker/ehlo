@@ -4,7 +4,8 @@ import { connectChecker } from './checker';
 import { stageDemo } from './demo/stage';
 import { createDemo } from './demo/view';
 import { createDomainStore } from './domain';
-import { whileSeen } from './motion';
+import { flyDot } from './dot';
+import { whenSeen, whileSeen } from './motion';
 import { startStory } from './story';
 import { track } from './track';
 import { connectYours } from './yours';
@@ -47,3 +48,12 @@ connectChecker(document, domain, {
   lookup: createTxtLookup((input, init) => fetch(input, init)),
   now: () => Date.now(),
 });
+
+const routes = document.querySelector('.routes');
+if (alive) {
+  flyDot(document);
+  if (routes !== null) {
+    whenSeen(routes, () => routes.classList.add('drawn'));
+    whileSeen(routes, (visible) => routes.classList.toggle('seen', visible));
+  }
+}
