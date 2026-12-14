@@ -1,0 +1,190 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createStore } from '../settings/store';
+import { memoryArea } from '../testing/memory-area';
+import type { Connection, Identity, SendResult } from '../types';
+import { createActions } from './actions';
+import { NEW_KEY } from './address-form-model';
+import type { AddressFormValues } from './address-form-model';
+
+const NOW = Date.UTC(2026, 11, 13);
+const KEY: Connection = { id: 'c1', provider: 'resend', label: 'one.example', apiKey: 're_1' };
+const FIRST: Identity = {
+  id: 'i1',
+  gmailAccount: 'me@gmail.com',
+  address: 'me@one.example',
+  displayName: 'Me One',
+  replyTo: null,
+  isDefault: false,
+  connectionId: 'c1',
+  color: '#1a73e8',
+};
+
+function values(overrides: Partial<AddressFormValues> = {}): AddressFormValues {
+  return {
+    gmailAccount: 'me@gmail.com',
+    address: 'me@two.example',
+    displayName: 'Me Two',
+    replyTo: '',
+    color: '#d93025',
+    isDefault: false,
+    connectionId: 'c1',
+    newKey: '',
+    ...overrides,
+  };
+}
+
+function setup(initial: Record<string, unknown> = { identities: [FIRST], connections: [KEY] }) {
+  const store = createStore(memoryArea(initial));
+  const sendTestMessage = vi.fn<
+    (identity: Identity, connection: Connection) => Promise<SendResult>
+  >(async () => ({ ok: true, providerId: 're_x' }));
+  let minted = 0;
+  const actions = createActions({
+    store,
+    newId: () => {
+      minted += 1;
+      return `id-${minted}`;
+    },
+    now: () => NOW,
+    sendTestMessage,
+  });
+  return { store, actions, sendTestMessage };
+}
+
+describe('saveAddress', () => {
+  it('stores a new address and reports no problem', async () => {
+    const { store, actions } = setup();
+    expect(await actions.saveAddress(values(), null)).toBeNull();
+    expect((await store.getIdentities()).map((identity) => identity.address)).toEqual([
+      'me@one.example',
+      'me@two.example',
+    ]);
+  });
+
+  it('stores a new key together with its address', async () => {
+    const { store, actions } = setup({});
+    expect(
+      await actions.saveAddress(values({ connectionId: NEW_KEY, newKey: 're_2' }), null),
+    ).toBeNull();
+    const [connection] = await store.getConnections();
+    const [identity] = await store.getIdentities();
+    expect(connection?.apiKey).toBe('re_2');
+    expect(identity?.connectionId).toBe(connection?.id);
+  });
+
+  it('reports the problem and stores nothing when the form is wrong', async () => {
+    const { store, actions } = setup();
+    expect(await actions.saveAddress(values({ displayName: '' }), null)).toBe(
+      'Enter a display name.',
+    );
+    expect(await store.getIdentities()).toEqual([FIRST]);
+  });
+
+  it('refuses a connection another tab removed after the form was opened', async () => {
+    const { store, actions } = setup();
+    await store.saveConnections([]);
+    expect(await actions.saveAddress(values(), null)).toBe(
+      'That key was removed in another tab. Choose another, or enter a new key.',
+    );
+    expect(await store.getIdentities()).toEqual([FIRST]);
+  });
+
+  it('refuses an edit that collides with an address another tab added meanwhile', async () => {
+    const { store, actions } = setup();
+    await store.saveIdentities([FIRST, { ...FIRST, id: 'i2', address: 'me@two.example' }]);
+    expect(await actions.saveAddress(values(), 'i1')).toBe(
+      'That address is already set up for this Gmail account.',
+    );
+  });
+});
+
+describe('removeAddress', () => {
+  it('removes the address and its last test result', async () => {
+    const { store, actions } = setup();
+    await store.saveLastTest('i1', { at: NOW, ok: true, text: 'Sent' });
+    await actions.removeAddress('i1');
+    expect(await store.getIdentities()).toEqual([]);
+    expect(await store.getLastTests()).toEqual({});
+  });
+});
+
+describe('sendTest', () => {
+  it('sends through the address own connection and records a pass', async () => {
+    const { store, actions, sendTestMessage } = setup();
+    const outcome = await actions.sendTest('i1');
+    expect(sendTestMessage).toHaveBeenCalledWith(FIRST, KEY);
+    expect(outcome).toEqual({ at: NOW, ok: true, text: 'Sent. Check me@gmail.com.' });
+    expect((await store.getLastTests()).i1).toEqual(outcome);
+  });
+
+  it('records what Resend said when the test fails', async () => {
+    const { store, actions, sendTestMessage } = setup();
+    sendTestMessage.mockResolvedValueOnce({ ok: false, kind: 'auth', detail: '' });
+    const outcome = await actions.sendTest('i1');
+    expect(outcome.ok).toBe(false);
+    expect(outcome.text).toBe("Resend rejected the API key. Check it in ehlo's options.");
+    expect((await store.getLastTests()).i1?.ok).toBe(false);
+  });
+
+  it('records a failure when sending throws', async () => {
+    const { actions, sendTestMessage } = setup();
+    sendTestMessage.mockRejectedValueOnce(new Error('offline'));
+    const outcome = await actions.sendTest('i1');
+    expect(outcome.ok).toBe(false);
+    expect(outcome.text).toContain('Could not reach Resend');
+  });
+
+  it('does not send for an address without a key', async () => {
+    const { actions, sendTestMessage } = setup({ identities: [FIRST], connections: [] });
+    const outcome = await actions.sendTest('i1');
+    expect(sendTestMessage).not.toHaveBeenCalled();
+    expect(outcome).toEqual({
+      at: NOW,
+      ok: false,
+      text: 'This address has no API key. Edit it and choose a key.',
+    });
+  });
+
+  it('records nothing for an address that is gone', async () => {
+    const { store, actions } = setup();
+    const outcome = await actions.sendTest('gone');
+    expect(outcome.ok).toBe(false);
+    expect(await store.getLastTests()).toEqual({});
+  });
+});
+
+describe('connections', () => {
+  it('replaces a key', async () => {
+    const { store, actions } = setup();
+    expect(await actions.replaceKey('c1', ' re_new ')).toBeNull();
+    expect((await store.getConnections())[0]?.apiKey).toBe('re_new');
+  });
+
+  it('asks for the new key when none was typed', async () => {
+    const { actions } = setup();
+    expect(await actions.replaceKey('c1', ' ')).toBe('Enter the new key first.');
+  });
+
+  it('will not remove a connection an address still uses, by what is stored now', async () => {
+    const { store, actions } = setup({ identities: [], connections: [KEY] });
+    await store.saveIdentities([FIRST]);
+    expect(await actions.removeConnection('c1')).toBe(
+      'An address still sends through this key. Edit that address or remove it first.',
+    );
+    expect(await store.getConnections()).toEqual([KEY]);
+  });
+
+  it('removes a connection nothing uses', async () => {
+    const { store, actions } = setup({ identities: [], connections: [KEY] });
+    expect(await actions.removeConnection('c1')).toBeNull();
+    expect(await store.getConnections()).toEqual([]);
+  });
+});
+
+describe('saveSettings', () => {
+  it('stores the settings', async () => {
+    const { store, actions } = setup();
+    await actions.saveSettings({ undoSeconds: 10, blindCopy: false });
+    expect(await store.getSettings()).toEqual({ undoSeconds: 10, blindCopy: false });
+  });
+});
