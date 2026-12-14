@@ -1,7 +1,8 @@
 // A signature is written into Gmail's page and into ehlo's own options page, so nothing in it is
 // taken on trust: what is kept is rebuilt piece by piece from the lists below.
 
-const MAX_INPUT = 200_000;
+// Longer input is read as nothing, so a caller that must not lose it checks the length first.
+export const MAX_SIGNATURE_INPUT = 200_000;
 const MAX_DEPTH = 40;
 const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 const ELEMENT = 1;
@@ -73,8 +74,49 @@ const STYLE_PROPERTIES = new Set([
 ]);
 const SAFE_FUNCTIONS = new Set(['rgb', 'rgba', 'hsl', 'hsla']);
 // A backslash can spell a function name the check below would not see, and a comment can split
-// one in two.
-const NEVER_IN_A_VALUE = /[\\<>{}@]|\/\*/;
+// one in two. An exclamation mark is how a declaration overrides the page it lands in.
+const NEVER_IN_A_VALUE = /[\\<>{}@!]|\/\*/;
+const NEGATIVE_NUMBER = /(^|[\s,(/])-\s*[\d.]/;
+
+// How large a number may be, so that a signature cannot push itself or the text around it out
+// of place, and for text how small, so that lines cannot be folded onto each other.
+interface Limits {
+  max: number;
+  maxPercent: number;
+  min: number;
+}
+const ANY_OTHER: Limits = { max: 1000, maxPercent: 100, min: 0 };
+const BOX: Limits = { max: 2000, maxPercent: 100, min: 0 };
+const SPACE: Limits = { max: 200, maxPercent: 100, min: 0 };
+const TEXT_SIZE: Limits = { max: 200, maxPercent: 500, min: 0.5 };
+const LIMITS: Record<string, Limits> = {
+  width: BOX,
+  height: BOX,
+  'max-width': BOX,
+  font: TEXT_SIZE,
+  'font-size': TEXT_SIZE,
+  'line-height': TEXT_SIZE,
+  'letter-spacing': SPACE,
+  'vertical-align': SPACE,
+  'border-spacing': SPACE,
+  'border-radius': SPACE,
+  ...Object.fromEntries(
+    SIDES.flatMap((side) =>
+      [`margin${side}`, `padding${side}`, `border${side}`].map((name) => [name, SPACE]),
+    ),
+  ),
+};
+
+function numbersFit(value: string, limits: Limits): boolean {
+  const plain = value.replace(/[a-z-]+\s*\([^()]*\)/gi, ' ').replace(/#[0-9a-f]{3,8}\b/gi, ' ');
+  if (NEGATIVE_NUMBER.test(plain)) return false;
+  for (const match of plain.matchAll(/(\d*\.?\d+)\s*(%?)/g)) {
+    const number = Number(match[1]);
+    if (number < limits.min) return false;
+    if (number > (match[2] === '%' ? limits.maxPercent : limits.max)) return false;
+  }
+  return true;
+}
 
 function cleanStyle(style: string): string {
   const kept: string[] = [];
@@ -90,6 +132,7 @@ function cleanStyle(style: string): string {
     );
     if (called.length !== value.split('(').length - 1) continue;
     if (called.some((name) => !SAFE_FUNCTIONS.has(name))) continue;
+    if (!numbersFit(value, LIMITS[property] ?? ANY_OTHER)) continue;
     kept.push(`${property}: ${value}`);
   }
   return kept.join('; ');
@@ -156,7 +199,10 @@ function cleanInto(source: Node, target: Node, doc: Document, depth: number): vo
 
 // Built in a document of its own, where no picture loads and no script runs.
 function cleaned(html: string): HTMLElement {
-  const parsed = new DOMParser().parseFromString(html.length > MAX_INPUT ? '' : html, 'text/html');
+  const parsed = new DOMParser().parseFromString(
+    html.length > MAX_SIGNATURE_INPUT ? '' : html,
+    'text/html',
+  );
   const holder = parsed.createElement('div');
   cleanInto(parsed.body, holder, parsed, 0);
   return holder;
@@ -172,13 +218,28 @@ export function signatureFragment(html: string, doc: Document): DocumentFragment
   return fragment;
 }
 
+function pictureAddress(src: string | null): string {
+  const written = (src ?? '').trim();
+  try {
+    return new URL(written).href;
+  } catch {
+    return written;
+  }
+}
+
 // Words and picture addresses, not markup: Gmail tidies the HTML it is given, and that must not
-// read as the user having edited their signature.
-export function keyOfSignature(html: string): string {
-  const holder = cleaned(html);
-  const words = (holder.textContent ?? '').replace(/\s+/g, '');
-  const pictures = [...holder.querySelectorAll('img')].map((img) => img.getAttribute('src') ?? '');
+// read as the user having edited their signature. The element is read as it is, with nothing
+// left out, so that what a cleaner would drop still counts as being there.
+export function keyOfElement(root: Element): string {
+  const words = (root.textContent ?? '').replace(/\s+/g, '');
+  const pictures = [...root.querySelectorAll('img')].map((img) =>
+    pictureAddress(img.getAttribute('src')),
+  );
   return JSON.stringify([words, pictures]);
+}
+
+export function keyOfSignature(html: string): string {
+  return keyOfElement(cleaned(html));
 }
 
 export function isBlankSignature(html: string): boolean {

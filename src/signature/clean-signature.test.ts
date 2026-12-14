@@ -4,6 +4,7 @@ import {
   BLANK_SIGNATURE_KEY,
   cleanSignature,
   isBlankSignature,
+  keyOfElement,
   keyOfSignature,
   signatureFragment,
 } from './clean-signature';
@@ -143,9 +144,31 @@ describe('cleanSignature', () => {
     'content: "x"',
     '-webkit-mask: url(x)',
     'color: red}body{display:none',
+    'margin-top: -9999px',
+    'margin: 0 -500px',
+    'margin-left: -100%',
+    'padding: 3000px',
+    'width: 99999px',
+    'width: 500%',
+    'border: 9999px solid red',
+    'vertical-align: -9999px',
+    'letter-spacing: 999px',
+    'font-size: 0',
+    'line-height: 0',
+    'font: 0/0 a',
+    'color: red !important',
   ])('drops the style "%s" and keeps the safe one beside it', (declaration) => {
     const html = withAttribute('span', 'style', `font-size: 12px; ${declaration}`, 'x');
     expect(cleanSignature(html)).toBe('<span style="font-size: 12px">x</span>');
+  });
+
+  it('keeps the sizes a signature really uses', () => {
+    const html =
+      '<span style="width: 600px; max-width: 100%; margin: 0 0 8px; padding: 4px 10px; ' +
+      'border: 1px solid #cccccc; border-left: 3px solid rgb(255, 90, 54); line-height: 1.4; ' +
+      'font: bold 12px/1.4 Arial; font-size: 120%; font-weight: 700; color: #999999; ' +
+      'letter-spacing: 0.5px">x</span>';
+    expect(cleanSignature(html)).toBe(html);
   });
 
   it('survives nesting deeper than any signature needs', () => {
@@ -198,5 +221,28 @@ describe('keyOfSignature', () => {
     }
     expect(isBlankSignature('<div>x</div>')).toBe(false);
     expect(isBlankSignature('<img src="https://example.com/a.png">')).toBe(false);
+  });
+});
+
+describe('keyOfElement', () => {
+  function element(html: string): HTMLElement {
+    const made = document.createElement('div');
+    made.innerHTML = html;
+    return made;
+  }
+
+  it('agrees with the key of the same signature as text', () => {
+    const html = '<div><b>Ada</b> Lovelace</div><img src="https://example.com">';
+    expect(keyOfElement(element(html))).toBe(keyOfSignature(html));
+  });
+
+  it.each([
+    ['a picture that would not be kept', '<img src="data:image/png;base64,AAAA">'],
+    ['text in an element that would not be kept', '<select><option>more</option></select>'],
+    ['text nested deeper than would be kept', `${'<div>'.repeat(45)}more${'</div>'.repeat(45)}`],
+  ])('counts %s, because it is there', (_what, extra) => {
+    const html = `<div>Ada</div>${extra}`;
+    expect(keyOfElement(element(html))).not.toBe(keyOfSignature(html));
+    expect(keyOfElement(element(extra))).not.toBe(BLANK_SIGNATURE_KEY);
   });
 });
