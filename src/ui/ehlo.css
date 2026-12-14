@@ -1,0 +1,215 @@
+:root {
+  color-scheme: light dark;
+
+  --paper: #fbfaf7;
+  --card: #ffffff;
+  --ink: #1c1b19;
+  --on-ink: #ffffff;
+  --line: #e9e6df;
+  --field-line: #d8d4ca;
+  --muted: #8a857a;
+  --quiet: #5d594f;
+  --hover: #f4f2ec;
+  --ok-bg: #eef6ee;
+  --ok-ink: #1e6b3a;
+  --warn-bg: #fef7e0;
+  --warn-ink: #8a5a00;
+  --bad-bg: #fce8e6;
+  --bad-ink: #b3261e;
+  --plain-bg: #f1efe9;
+  --plain-ink: #5d594f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1c1b19;
+    --card: #262522;
+    --ink: #f3f1ea;
+    --on-ink: #1c1b19;
+    --line: #3a3835;
+    --field-line: #55524c;
+    --muted: #a9a498;
+    --quiet: #c9c4b8;
+    --hover: #302f2b;
+    --ok-bg: #1f3325;
+    --ok-ink: #8fd6a6;
+    --warn-bg: #3a2f12;
+    --warn-ink: #f0c864;
+    --bad-bg: #40201d;
+    --bad-ink: #f2a49c;
+    --plain-bg: #33312d;
+    --plain-ink: #c9c4b8;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    13px/1.45 -apple-system,
+    'Segoe UI',
+    Roboto,
+    Arial,
+    sans-serif;
+}
+
+.wordmark {
+  font:
+    600 19px/1 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: -0.6px;
+}
+
+.mark {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+/* Paper and ink swap in the dark theme, and the logo swaps with them so it stays visible. */
+.mark rect {
+  fill: var(--ink);
+}
+
+.mark path {
+  stroke: var(--paper);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 12px;
+}
+
+.heading {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.box {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dot.empty {
+  background: var(--field-line);
+}
+
+.chip {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chip.ok {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.chip.warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.chip.bad {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+
+.chip.plain {
+  background: var(--plain-bg);
+  color: var(--plain-ink);
+}
+
+.btn {
+  display: inline-block;
+  padding: 7px 11px;
+  border: 1px solid var(--field-line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.btn.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--quiet);
+}
+
+.error {
+  margin: 0;
+  color: var(--bad-ink);
+  font-size: 12px;
+}
+
+.error:empty {
+  display: none;
+}

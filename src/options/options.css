@@ -1,82 +1,147 @@
-body {
-  margin: 0;
-  font:
-    14px/1.5 system-ui,
-    sans-serif;
-  color: #202124;
-  background: #fff;
-}
-
-main {
-  max-width: 640px;
+.page {
+  max-width: 760px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 0 24px 48px;
 }
 
-section {
-  margin-top: 32px;
+.top {
+  padding: 18px 0;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
 
-form {
+#settings {
+  margin-bottom: 20px;
+}
+
+.settings {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.account {
+  margin-bottom: 22px;
+}
+
+.account-head {
+  flex-wrap: wrap;
+  min-height: 30px;
+}
+
+.hint {
+  margin: 4px 0 0;
+}
+
+.card,
+.found,
+.connection,
+.form {
+  margin-top: 10px;
+}
+
+.card .actions {
+  margin-top: 11px;
+}
+
+.note {
+  margin: 8px 0 0;
+  color: var(--quiet);
+}
+
+.found {
+  border-style: dashed;
+}
+
+.grid {
   display: grid;
-  gap: 12px;
-  justify-items: start;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
 }
 
-label {
-  display: grid;
-  gap: 4px;
-}
-
-label.inline {
+.field {
   display: flex;
-  gap: 8px;
-  align-items: center;
+  flex-direction: column;
+  gap: 3px;
 }
 
-input[type='email'],
+.label {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 input[type='text'],
+input[type='email'],
 input[type='password'],
-input[type='number'] {
-  width: 320px;
-  padding: 6px 8px;
+input[type='number'],
+select {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
   font: inherit;
 }
 
-button {
-  padding: 6px 12px;
-  font: inherit;
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.swatch input {
+  position: absolute;
+  opacity: 0;
+}
+
+.swatch span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--field-line);
   cursor: pointer;
 }
 
-ul {
-  padding: 0;
-  list-style: none;
+.swatch input:checked + span {
+  box-shadow: 0 0 0 2px var(--ink);
 }
 
-li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid #dadce0;
+.swatch input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
-.status {
-  min-height: 1.5em;
-  color: #5f6368;
+.preview {
+  margin: 12px 0 8px;
 }
 
-select {
-  width: 338px;
-  padding: 6px 8px;
-  font: inherit;
+.replace {
+  margin-top: 10px;
 }
 
-.dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+.replace input {
+  max-width: 320px;
+}
+
+.connections-heading {
+  margin-top: 28px;
+}
+
+#address-form > .btn {
+  margin-top: 10px;
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
 }
