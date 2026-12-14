@@ -39,7 +39,7 @@ any moment while writing which address the message will leave from.
 
 ### Second build
 
-Built as two plans (section 9).
+Built as three plans (section 9).
 
 - ehlo's own look: a logo, and one visual language for everything where ehlo itself is
   speaking (3.14, 3.16).
@@ -661,7 +661,7 @@ Seen in live Gmail by the owner on 2026-12-14, with the look plan built:
 | Question | Observed |
 | --- | --- |
 | Does a copy sent to the plus-address reach the mailbox, and does `deliveredto:` find it? | Yes. Searching `deliveredto:<plus-address>` listed the copies |
-| Does Gmail import the generated filter file? | Yes. The owner reported the filter check as passing |
+| Does Gmail import the generated filter file? | Yes, and it created the `Sent with ehlo` label by itself |
 | Where does the "Sent with ehlo" item land in the sidebar? | Directly under Sent, as intended |
 | Do sidebar icons inherit the theme's text color? | No. The icon slot keeps a dark default on a dark theme, so ehlo's icon copies the color of its item's name |
 | Is mail from a brand-new sending address trusted by Gmail? | Not at first. Test messages from a new address on a domain without a DMARC record were delivered and filed as spam. Hence "test sent" instead of "test passed", and the domain check (3.11) |
@@ -671,16 +671,17 @@ draft behind in an untouched window nor disturbs what Gmail sends.
 
 ## 9. Order of work
 
-Three plans.
+Four plans.
 
 1. **The first build** fixes what the owner saw and is what must exist before January. Built
    and running in real Gmail.
 2. **ehlo's look.** The logo and icons; the paper-and-ink styles; the notices, message line
    and countdown; the `+ehlo` copy, the filter file and "Sent with ehlo"; the options page as
    address cards, with what the page can already do; the toolbar panel and badge.
-3. **Signatures, the domain check and getting started.** Signatures and the domain check each
-   add a panel to the address card built in plan 2 and a health chip; signatures also swap
-   inside the compose window. The walkthrough and the guides lean on the domain check.
+3. **The domain check and getting started.** The check adds a panel and a chip to the address
+   card built in plan 2. The walkthrough and the guides lean on it.
+4. **Signatures.** A panel on the card, and the swap inside the compose window. Last, because
+   it is the part that reaches furthest into Gmail's page and needs its own live checks.
 
-Plan 3 is written after plan 2 is running, because its features live on the cards that plan 2
-builds.
+Plans 3 and 4 are written after plan 2 is running, because their features live on the cards
+that plan 2 builds.
