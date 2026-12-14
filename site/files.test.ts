@@ -71,8 +71,30 @@ describe('siteFiles', () => {
   });
 });
 
+// A heading that jumps a level (an h3 right under an h1) loses someone who moves through a
+// page by its headings with a screen reader.
+function skippedLevels(doc: Document): string[] {
+  const levels = [...doc.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((heading) => ({
+    level: Number(heading.tagName.slice(1)),
+    text: heading.textContent ?? '',
+  }));
+  return levels
+    .filter((heading, index) => heading.level > (levels[index - 1]?.level ?? 0) + 1)
+    .map((heading) => heading.text);
+}
+
+describe('skippedLevels', () => {
+  it('names a heading that jumps a level', () => {
+    expect(skippedLevels(parse('<h1>A</h1><h3>B</h3><h2>C</h2><h3>D</h3>'))).toEqual(['B']);
+  });
+});
+
 describe.each(pages)('$path', ({ content }) => {
   const doc = parse(content);
+
+  it('never jumps a heading level', () => {
+    expect(skippedLevels(doc)).toEqual([]);
+  });
 
   it('has a title, a description and one main heading', () => {
     expect(doc.title).not.toBe('');
