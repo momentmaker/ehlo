@@ -369,6 +369,13 @@
   cursor: pointer;
 }
 
+.ehlo-nav-icon,
+.ehlo-nav-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
 @keyframes ehlo-slide-in {
   from {
     opacity: 0;

@@ -16,6 +16,7 @@ import { createPageBanner } from './page-banner';
 import type { BannerAction } from './page-banner';
 import { claimPage } from './page-claim';
 import { createPageFetcher } from './page-fetch';
+import { createSentIcon } from './sent-icon';
 import { createSentPlace } from './sent-place';
 import type { SentPlace } from './sent-place';
 import { answerTabRequest } from './tab-requests';
@@ -166,7 +167,12 @@ function start(): void {
 
       const place = createSentPlace({
         gmailAccount,
-        addSidebarItem: (name, onClick) => sdk.NavMenu.SENT_MAIL.addNavItem({ name, onClick }),
+        addSidebarItem: (name, onClick) =>
+          sdk.NavMenu.SENT_MAIL.addNavItem({
+            name,
+            onClick,
+            iconElement: createSentIcon(document),
+          }),
         openSearch: (query) => {
           location.hash = `#search/${encodeURIComponent(query)}`;
         },
