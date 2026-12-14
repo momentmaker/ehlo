@@ -173,6 +173,8 @@ export function createDemo(mount: HTMLElement, domain: string, deps: DemoDeps): 
     }
 
     const focused = doc.activeElement;
+    const view = doc.defaultView;
+    const at = { x: view?.scrollX ?? 0, y: view?.scrollY ?? 0 };
     render();
     // The real overlay takes the keyboard's focus when it appears. While the demo plays itself
     // that would pull a reader away from wherever they are, so focus goes back.
@@ -181,6 +183,10 @@ export function createDemo(mount: HTMLElement, domain: string, deps: DemoDeps): 
         focused.focus({ preventScroll: true });
       else if (doc.activeElement instanceof HTMLElement) doc.activeElement.blur();
     }
+    // Taking focus also scrolls to what took it. A page that plays by itself must never move
+    // under someone who is reading further down.
+    if (by === 'play' && view && (view.scrollX !== at.x || view.scrollY !== at.y))
+      view.scrollTo(at.x, at.y);
     // The overlay took the focus with it when it left. A visitor gets it back on Send.
     if (by === 'visitor' && before.phase === 'counting' && next.phase !== 'counting') send.focus();
     if (next.sends > before.sends) deps.onSent();

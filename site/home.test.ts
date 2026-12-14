@@ -222,6 +222,15 @@ describe('homePage', () => {
     expect(texts(doc, '#leaves dd')).toEqual(list.map((permission) => permission.sentence));
   });
 
+  it("ends with the message as it arrives, from the visitor's own address", () => {
+    const doc = home();
+    expect(doc.querySelector('#install .inbox-row')?.textContent).toContain('Friday');
+    expect(doc.querySelector('#install .letter')?.textContent).toContain('See you then.');
+    expect(
+      doc.querySelector('#install .letter [data-with-domain]')?.getAttribute('data-with-domain'),
+    ).toBe('ada@%');
+  });
+
   it('counts a press on any link to the guide', () => {
     const named = [...home().querySelectorAll('a[href^="/guide/"]')].map((a) =>
       a.getAttribute('data-count'),

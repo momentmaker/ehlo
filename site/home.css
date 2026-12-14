@@ -232,3 +232,214 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.band {
+  position: relative;
+}
+
+/* Effect 3: the line and the envelope on it. There is room for them only beside wide text. */
+.rail {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: calc(50vw - var(--page) / 2 - 36px);
+  z-index: 1;
+  width: 1px;
+  background: linear-gradient(
+    transparent,
+    var(--field-line) 18%,
+    var(--field-line) 82%,
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms;
+}
+
+.underway .rail {
+  opacity: 1;
+}
+
+@media (max-width: 1180px) {
+  .rail {
+    display: none;
+  }
+}
+
+.traveler {
+  position: absolute;
+  top: 0;
+  left: -13px;
+  width: 27px;
+  height: 19px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background:
+    linear-gradient(
+        to bottom right,
+        transparent calc(50% - 1px),
+        var(--ink) calc(50% - 1px),
+        var(--ink) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      left top / 50% 62% no-repeat,
+    linear-gradient(
+        to bottom left,
+        transparent calc(50% - 1px),
+        var(--ink) calc(50% - 1px),
+        var(--ink) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      right top / 50% 62% no-repeat,
+    var(--card);
+}
+
+.traveler::after {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  border-radius: 50%;
+  background: var(--dot);
+  content: '';
+}
+
+.folding {
+  animation: fold 900ms ease both;
+}
+
+@keyframes fold {
+  35% {
+    opacity: 0.7;
+    transform: scale(0.9) rotate(-1.5deg);
+  }
+}
+
+/* Effect 5. */
+.postmark {
+  position: absolute;
+  top: clamp(18px, 5vw, 44px);
+  right: var(--gap);
+  display: grid;
+  width: 92px;
+  height: 92px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  outline: 1px solid var(--muted);
+  outline-offset: 3px;
+  color: var(--muted);
+  opacity: 0.5;
+  pointer-events: none;
+  text-align: center;
+  transform: rotate(-11deg);
+  place-content: center;
+  place-items: center;
+}
+
+.postmark b {
+  font: 600 15px/1 var(--mono);
+  letter-spacing: -0.5px;
+}
+
+.postmark i {
+  max-width: 68px;
+  margin-top: 4px;
+  font-size: 9px;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.alive .postmark {
+  opacity: 0;
+}
+
+.alive .stamped > .postmark {
+  animation: postmark 380ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes postmark {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(1.7);
+  }
+
+  to {
+    opacity: 0.5;
+    transform: rotate(-11deg);
+  }
+}
+
+@media (max-width: 720px) {
+  .postmark {
+    top: 10px;
+    width: 58px;
+    height: 58px;
+  }
+
+  .postmark i {
+    display: none;
+  }
+}
+
+/* Effect 8. */
+.inbox {
+  overflow: hidden;
+  max-width: 460px;
+  margin: 28px auto 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: left;
+}
+
+.inbox-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.letter {
+  padding: 16px;
+  font-size: 14px;
+  transform-origin: top;
+}
+
+.letter p + p {
+  margin-top: 12px;
+}
+
+.arrival .install::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--dot);
+  content: '';
+}
+
+.alive .letter {
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition:
+    opacity 500ms,
+    transform 500ms cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.alive .arrival .install::before {
+  transform: scale(0);
+  transition: transform 400ms 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.alive .arrived .letter,
+.alive .arrived .install::before {
+  opacity: 1;
+  transform: none;
+}

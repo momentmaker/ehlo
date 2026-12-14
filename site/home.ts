@@ -167,6 +167,10 @@ function arrival(site: SiteConfig): string {
   return `<section class="band arrival" id="install">
 <h2>Your address, back in From.</h2>
 <p class="lead">Install ehlo, follow the guide, and send yourself a test.</p>
+<div class="inbox">
+<p class="inbox-row"><span class="dot own"></span><b>Ada Lovelace</b><span>Friday</span><span class="muted">See you then.</span></p>
+<div class="letter"><p class="muted">From Ada Lovelace &lt;${yours('ada@%')}&gt;</p><p>See you then.</p><p class="compose-signature"><b>Ada Lovelace</b><br>${yours('%')}</p></div>
+</div>
 <p class="actions">${installButton(site)}${guideLink(site, '/guide/', 'Read the guide', 'btn')}</p>
 </section>`;
 }

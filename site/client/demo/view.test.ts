@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { startCountdown } from '../../../src/send/countdown';
 import { UNDO_SECONDS } from './model';
 import { createDemo, type Demo } from './view';
@@ -148,6 +148,20 @@ describe('createDemo', () => {
     (document.activeElement as HTMLElement | null)?.blur();
     demo.dispatch({ type: 'send' }, 'play');
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it('puts the page back where it was if taking focus scrolled it, while it plays itself', () => {
+    // A browser scrolls a focused element into view. Here that is played by hand.
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {
+      Object.defineProperty(window, 'scrollY', { value: 700, configurable: true });
+    });
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    Object.defineProperty(window, 'scrollY', { value: 1500, configurable: true });
+    demo.dispatch({ type: 'send' }, 'play');
+    expect(scrollTo).toHaveBeenCalledWith(0, 1500);
+    focus.mockRestore();
+    scrollTo.mockRestore();
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
   });
 
   it('takes a new domain: same choice, new addresses, and no countdown left running', () => {
