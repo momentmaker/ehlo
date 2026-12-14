@@ -9,6 +9,7 @@ export type BackgroundRequest =
   | { type: 'ehlo/recall-from'; draftId: string }
   | { type: 'ehlo/open-setup'; gmailAccount: string; address: string; name: string }
   | { type: 'ehlo/report-aliases'; gmailAccount: string; aliases: unknown }
+  | { type: 'ehlo/report-signature'; gmailAccount: string; address: string; html: unknown }
   | { type: 'ehlo/dismiss-nudge'; key: string }
   | { type: 'ehlo/hello' };
 
@@ -23,6 +24,7 @@ const REQUEST_TYPES: ReadonlySet<unknown> = new Set([
   'ehlo/recall-from',
   'ehlo/open-setup',
   'ehlo/report-aliases',
+  'ehlo/report-signature',
   'ehlo/dismiss-nudge',
   'ehlo/hello',
 ]);

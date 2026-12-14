@@ -152,6 +152,7 @@ const DEFAULT_CONFIG: ComposeConfig = {
   identities: [WORK],
   settings: { undoSeconds: 5, blindCopy: true },
   dismissedNudges: [],
+  gmailSignatures: [],
 };
 
 function build(options: SetupOptions = {}) {

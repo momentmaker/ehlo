@@ -14,6 +14,7 @@ export interface BackgroundClient {
   recallFrom(draftId: string): Promise<string | null>;
   openSetup(request: SetupRequest): Promise<void>;
   reportAliases(gmailAccount: string, aliases: GmailAlias[]): Promise<void>;
+  reportSignature(gmailAccount: string, address: string, html: string): Promise<void>;
   dismissNudge(key: string): Promise<void>;
   hello(): Promise<void>;
 }
@@ -48,6 +49,8 @@ export function createBackgroundClient(
     openSetup: (request) => ask({ type: 'ehlo/open-setup', ...request }),
     reportAliases: (gmailAccount, aliases) =>
       ask({ type: 'ehlo/report-aliases', gmailAccount, aliases }),
+    reportSignature: (gmailAccount, address, html) =>
+      ask({ type: 'ehlo/report-signature', gmailAccount, address, html }),
     dismissNudge: (key) => ask({ type: 'ehlo/dismiss-nudge', key }),
     hello: () => ask({ type: 'ehlo/hello' }),
   };

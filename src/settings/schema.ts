@@ -2,6 +2,7 @@ import type { Connection, GmailAlias, Identity, Settings } from '../types';
 
 export const DEFAULT_SETTINGS: Settings = { undoSeconds: 5, blindCopy: true };
 export const MAX_UNDO_SECONDS = 30;
+export const MAX_SIGNATURE_HTML = 20_000;
 
 export const ADDRESS_COLORS = [
   '#1a73e8',
@@ -49,6 +50,7 @@ export interface IdentityInput {
   address: string;
   displayName: string;
   replyTo: string | null;
+  signatureHtml: string | null;
 }
 
 export function isValidAddress(value: string): boolean {
@@ -86,6 +88,9 @@ export function validateIdentity(input: IdentityInput, existing: Identity[]): st
   if (input.displayName.trim() === '') return 'Enter a display name.';
   if (input.replyTo !== null && !isValidAddress(input.replyTo)) {
     return 'Enter a valid reply-to address or leave it empty.';
+  }
+  if (input.signatureHtml !== null && input.signatureHtml.length > MAX_SIGNATURE_HTML) {
+    return 'That signature is too long for ehlo to keep. Shorten it and save again.';
   }
   const duplicate = existing.some(
     (identity) =>

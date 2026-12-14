@@ -10,6 +10,7 @@ function config(overrides: Partial<ComposeConfig> = {}): ComposeConfig {
     identities: [WORK],
     settings: { undoSeconds: 5, blindCopy: true },
     dismissedNudges: [],
+    gmailSignatures: [],
     ...overrides,
   };
 }

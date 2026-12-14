@@ -133,6 +133,7 @@ describe('applyAddressForm', () => {
       isDefault: false,
       connectionId: 'c1',
       color: '#d93025',
+      signatureHtml: null,
     });
     expect(next.identities[0]).toEqual(FIRST);
   });
@@ -176,7 +177,13 @@ describe('applyAddressForm', () => {
       IDS,
     );
     expect(next.identities).toEqual([
-      { ...FIRST, displayName: 'Renamed', color: '#188038', isDefault: false },
+      {
+        ...FIRST,
+        displayName: 'Renamed',
+        color: '#188038',
+        isDefault: false,
+        signatureHtml: null,
+      },
     ]);
   });
 });

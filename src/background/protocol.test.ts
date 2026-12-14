@@ -21,6 +21,17 @@ describe('isBackgroundRequest', () => {
     expect(isBackgroundRequest(value)).toBe(false);
   });
 
+  it('accepts a report of a signature Gmail uses', () => {
+    expect(
+      isBackgroundRequest({
+        type: 'ehlo/report-signature',
+        gmailAccount: 'me@gmail.com',
+        address: 'me@gmail.com',
+        html: '<div>Me</div>',
+      }),
+    ).toBe(true);
+  });
+
   it('accepts a request to open the options for an alias', () => {
     expect(
       isBackgroundRequest({

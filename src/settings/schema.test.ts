@@ -15,6 +15,7 @@ import {
   pickColor,
   replaceConnectionKey,
   repointIdentity,
+  MAX_SIGNATURE_HTML,
   sameAddress,
   validateConnection,
   validateIdentity,
@@ -25,6 +26,7 @@ const input = {
   address: 'me@example.com',
   displayName: 'Me Example',
   replyTo: null,
+  signatureHtml: null,
 };
 
 function identity(overrides: Partial<Identity> = {}): Identity {
@@ -100,6 +102,13 @@ describe('validateIdentity', () => {
 
   it('rejects an empty display name', () => {
     expect(validateIdentity({ ...input, displayName: '  ' }, [])).toBe('Enter a display name.');
+  });
+
+  it('accepts a signature, and refuses one too long to keep', () => {
+    expect(validateIdentity({ ...input, signatureHtml: '<div>Me</div>' }, [])).toBeNull();
+    expect(
+      validateIdentity({ ...input, signatureHtml: 'x'.repeat(MAX_SIGNATURE_HTML + 1) }, []),
+    ).toBe('That signature is too long for ehlo to keep. Shorten it and save again.');
   });
 
   it('rejects an invalid reply-to address', () => {

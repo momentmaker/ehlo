@@ -16,6 +16,8 @@ export interface Identity {
   isDefault: boolean;
   connectionId: string;
   color: string;
+  // Cleaned HTML. Absent on an address saved before signatures existed.
+  signatureHtml?: string | null;
 }
 
 export interface ComposeIdentity extends Identity {
@@ -127,4 +129,7 @@ export interface ComposeConfig {
   identities: ComposeIdentity[];
   settings: Settings;
   dismissedNudges: string[];
+  // Signatures Gmail has been seen to use for this account. They come from Gmail's page and are
+  // only ever compared, never written into a page.
+  gmailSignatures: string[];
 }

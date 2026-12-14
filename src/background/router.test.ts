@@ -39,7 +39,50 @@ describe('router', () => {
       identities: [WORK],
       settings: { undoSeconds: 5, blindCopy: true },
       dismissedNudges: [],
+      gmailSignatures: [],
     });
+  });
+
+  it("includes the signatures Gmail was seen to use for that account, and no other's", async () => {
+    const { store, route } = setup();
+    await store.saveGmailSignature(GMAIL, GMAIL, '<div>Mine</div>');
+    await store.saveGmailSignature('other@gmail.com', 'other@gmail.com', '<div>Theirs</div>');
+    const config = (await route({
+      type: 'ehlo/get-compose-config',
+      gmailAccount: 'ME@gmail.com',
+    })) as ComposeConfig;
+    expect(config.gmailSignatures).toEqual(['<div>Mine</div>']);
+  });
+
+  it('stores a signature Gmail was seen to use', async () => {
+    const { store, route } = setup();
+    await route({
+      type: 'ehlo/report-signature',
+      gmailAccount: GMAIL,
+      address: 'old@elsewhere.org',
+      html: '<div>Old</div>',
+    });
+    expect(await store.getGmailSignatures()).toEqual({
+      [GMAIL]: { 'old@elsewhere.org': '<div>Old</div>' },
+    });
+  });
+
+  it.each([
+    ['an account that is no address', { gmailAccount: 'me' }],
+    ['an address that is no address', { address: 'old' }],
+    ['a signature that is not text', { html: 42 }],
+    ['an empty signature', { html: '' }],
+    ['a signature too long to keep', { html: 'x'.repeat(20_001) }],
+  ])('ignores a signature report with %s', async (_what, wrong) => {
+    const { store, route } = setup();
+    await route({
+      type: 'ehlo/report-signature',
+      gmailAccount: GMAIL,
+      address: 'old@elsewhere.org',
+      html: '<div>Old</div>',
+      ...wrong,
+    });
+    expect(await store.getGmailSignatures()).toEqual({});
   });
 
   it('never includes the API key in the compose config', async () => {

@@ -40,6 +40,7 @@ function identityInput(values: AddressFormValues): IdentityInput {
     address: values.address.trim(),
     displayName: values.displayName.trim(),
     replyTo: replyTo === '' ? null : replyTo,
+    signatureHtml: null,
   };
 }
 

@@ -1,5 +1,5 @@
 import { providerLabel } from '../providers/registry';
-import { cleanAliases, isValidAddress, sameAddress } from '../settings/schema';
+import { cleanAliases, isValidAddress, MAX_SIGNATURE_HTML, sameAddress } from '../settings/schema';
 import { setupFragment } from '../settings/setup-link';
 import type { Store } from '../settings/store';
 import type { ComposeConfig, SendPayload, SendResult } from '../types';
@@ -26,12 +26,14 @@ export function createRouter(
   return async (request, context = NO_TAB) => {
     switch (request.type) {
       case 'ehlo/get-compose-config': {
-        const [identities, connections, settings, dismissedNudges] = await Promise.all([
-          deps.store.getIdentities(),
-          deps.store.getConnections(),
-          deps.store.getSettings(),
-          deps.store.getDismissedNudges(),
-        ]);
+        const [identities, connections, settings, dismissedNudges, gmailSignatures] =
+          await Promise.all([
+            deps.store.getIdentities(),
+            deps.store.getConnections(),
+            deps.store.getSettings(),
+            deps.store.getDismissedNudges(),
+            deps.store.getGmailSignatures(),
+          ]);
         const config: ComposeConfig = {
           identities: identities
             .filter((identity) => sameAddress(identity.gmailAccount, request.gmailAccount))
@@ -47,6 +49,7 @@ export function createRouter(
             }),
           settings,
           dismissedNudges,
+          gmailSignatures: Object.values(gmailSignatures[request.gmailAccount.toLowerCase()] ?? {}),
         };
         return config;
       }
@@ -65,6 +68,14 @@ export function createRouter(
       case 'ehlo/report-aliases':
         if (!isValidAddress(request.gmailAccount)) return undefined;
         return deps.store.saveGmailAliases(request.gmailAccount, cleanAliases(request.aliases));
+      case 'ehlo/report-signature': {
+        const { gmailAccount, address, html } = request;
+        if (!isValidAddress(gmailAccount) || !isValidAddress(address)) return undefined;
+        if (typeof html !== 'string' || html === '' || html.length > MAX_SIGNATURE_HTML) {
+          return undefined;
+        }
+        return deps.store.saveGmailSignature(gmailAccount, address, html);
+      }
       case 'ehlo/dismiss-nudge':
         return deps.store.dismissNudge(request.key);
       case 'ehlo/hello':

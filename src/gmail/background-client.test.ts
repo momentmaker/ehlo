@@ -19,6 +19,7 @@ describe('background client', () => {
       identities: [],
       settings: { undoSeconds: 5, blindCopy: true },
       dismissedNudges: [],
+      gmailSignatures: [],
     };
     const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: config }));
     expect(await client.loadConfig('me@gmail.com')).toEqual(config);
@@ -100,6 +101,17 @@ describe('background client', () => {
       gmailAccount: 'me@gmail.com',
       address: 'old@elsewhere.org',
       name: 'Me',
+    });
+  });
+
+  it('reports a signature Gmail uses', async () => {
+    const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: undefined }));
+    await client.reportSignature('me@gmail.com', 'old@elsewhere.org', '<div>Old</div>');
+    expect(sendToBackground).toHaveBeenLastCalledWith({
+      type: 'ehlo/report-signature',
+      gmailAccount: 'me@gmail.com',
+      address: 'old@elsewhere.org',
+      html: '<div>Old</div>',
     });
   });
 

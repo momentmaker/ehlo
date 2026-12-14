@@ -11,6 +11,9 @@ export interface KeyValueArea {
 export const MAX_SENT_DRAFT_IDS = 50;
 export const MAX_REMEMBERED_FROM = 50;
 export const MAX_DISMISSED_NUDGES = 200;
+export const MAX_GMAIL_SIGNATURES = 50;
+
+type SignaturesByAccount = Record<string, Record<string, string>>;
 
 type FromChoice = [draftId: string, address: string];
 
@@ -30,6 +33,20 @@ export function createStore(area: KeyValueArea) {
     const stored = await readRecord<unknown>('domainChecks');
     const known: Record<string, DomainCheck> = {};
     for (const [id, check] of Object.entries(stored)) if (isDomainCheck(check)) known[id] = check;
+    return known;
+  }
+
+  async function readGmailSignatures(): Promise<SignaturesByAccount> {
+    const stored = await readRecord<unknown>('gmailSignatures');
+    const known: SignaturesByAccount = {};
+    for (const [account, byAddress] of Object.entries(stored)) {
+      if (typeof byAddress !== 'object' || byAddress === null || Array.isArray(byAddress)) continue;
+      known[account] = Object.fromEntries(
+        Object.entries(byAddress as Record<string, unknown>).filter(
+          (entry): entry is [string, string] => typeof entry[1] === 'string',
+        ),
+      );
+    }
     return known;
   }
 
@@ -161,6 +178,25 @@ export function createStore(area: KeyValueArea) {
         (entry) => entry !== key,
       );
       await area.set({ dismissedNudges: [...others, key].slice(-MAX_DISMISSED_NUDGES) });
+    },
+
+    getGmailSignatures(): Promise<SignaturesByAccount> {
+      return readGmailSignatures();
+    },
+
+    async saveGmailSignature(gmailAccount: string, address: string, html: string): Promise<void> {
+      const all = await readGmailSignatures();
+      const account = gmailAccount.toLowerCase();
+      const others = Object.entries(all[account] ?? {}).filter(
+        ([known]) => known !== address.toLowerCase(),
+      );
+      const kept: [string, string][] = [...others, [address.toLowerCase(), html]];
+      await area.set({
+        gmailSignatures: {
+          ...all,
+          [account]: Object.fromEntries(kept.slice(-MAX_GMAIL_SIGNATURES)),
+        },
+      });
     },
 
     getLastTests(): Promise<Record<string, TestOutcome>> {

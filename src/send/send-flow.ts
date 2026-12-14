@@ -70,6 +70,7 @@ const NO_IDENTITIES: ComposeConfig = {
   identities: [],
   settings: { undoSeconds: 0, blindCopy: false },
   dismissedNudges: [],
+  gmailSignatures: [],
 };
 
 function fingerprintOf(draft: Draft, identityId: string, reply: ReplyContext | null): string {

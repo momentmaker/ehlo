@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { CONNECTION, WORK } from '../testing/fixtures';
 import { memoryArea } from '../testing/memory-area';
 import { ADDRESS_COLORS, DEFAULT_SETTINGS, LEGACY_CONNECTION_ID } from './schema';
-import { createStore, MAX_REMEMBERED_FROM, MAX_SENT_DRAFT_IDS } from './store';
+import {
+  createStore,
+  MAX_GMAIL_SIGNATURES,
+  MAX_REMEMBERED_FROM,
+  MAX_SENT_DRAFT_IDS,
+} from './store';
 
 describe('store', () => {
   it('starts with no identities, default settings and no connections', async () => {
@@ -231,5 +236,47 @@ describe('forgetting only a test result', () => {
     await store.forgetTest('a');
     expect(Object.keys(await store.getLastTests())).toEqual(['b']);
     expect(await store.getDomainChecks()).toEqual({ a: check });
+  });
+});
+
+describe("Gmail's signatures", () => {
+  it('starts with none', async () => {
+    expect(await createStore(memoryArea()).getGmailSignatures()).toEqual({});
+  });
+
+  it('keeps the latest signature per account and address, whatever the letter case', async () => {
+    const store = createStore(memoryArea());
+    await store.saveGmailSignature('Me@Gmail.com', 'Old@Elsewhere.org', '<div>A</div>');
+    await store.saveGmailSignature('me@gmail.com', 'old@elsewhere.org', '<div>B</div>');
+    await store.saveGmailSignature('me@gmail.com', 'me@gmail.com', '<div>C</div>');
+    await store.saveGmailSignature('other@gmail.com', 'other@gmail.com', '<div>D</div>');
+    expect(await store.getGmailSignatures()).toEqual({
+      'me@gmail.com': { 'old@elsewhere.org': '<div>B</div>', 'me@gmail.com': '<div>C</div>' },
+      'other@gmail.com': { 'other@gmail.com': '<div>D</div>' },
+    });
+  });
+
+  it('keeps only the most recent addresses of an account', async () => {
+    const store = createStore(memoryArea());
+    for (let n = 0; n <= MAX_GMAIL_SIGNATURES; n += 1) {
+      await store.saveGmailSignature('me@gmail.com', `a${n}@x.example`, '<div>s</div>');
+    }
+    const kept = Object.keys((await store.getGmailSignatures())['me@gmail.com'] ?? {});
+    expect(kept).toHaveLength(MAX_GMAIL_SIGNATURES);
+    expect(kept).not.toContain('a0@x.example');
+  });
+
+  it('reads damaged data as none', async () => {
+    const store = createStore(
+      memoryArea({
+        gmailSignatures: {
+          'me@gmail.com': { 'a@x.example': 7, 'b@x.example': '<b>B</b>' },
+          'other@gmail.com': 'nope',
+        },
+      }),
+    );
+    expect(await store.getGmailSignatures()).toEqual({
+      'me@gmail.com': { 'b@x.example': '<b>B</b>' },
+    });
   });
 });
