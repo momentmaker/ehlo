@@ -1,7 +1,7 @@
 import type { SiteConfig } from './config';
 import { escapeHtml } from './html';
 
-export type VisitEvent = 'install pressed' | 'guide opened';
+export type VisitEvent = 'install pressed' | 'guide opened' | 'demo used' | 'domain checked';
 
 export function countsVisits(site: SiteConfig): boolean {
   return site.umamiScriptUrl !== '' && site.umamiWebsiteId !== '';

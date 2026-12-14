@@ -47,6 +47,7 @@ const COMPOSE = `<figure class="compose">
 <div class="compose-foot"><span class="compose-send">Send</span><span class="compose-chip"><span class="dot own"></span>as ${yours('ada@%')}</span></div>
 </div>
 <figcaption class="muted">What ehlo adds to Gmail: one From control, and a marker beside Send.</figcaption>
+<noscript><p class="muted">With scripts on, this picture is a demo you can try.</p></noscript>
 </figure>`;
 
 function hero(current: DateState, site: SiteConfig): string {

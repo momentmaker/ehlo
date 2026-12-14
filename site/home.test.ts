@@ -128,6 +128,10 @@ describe('homePage', () => {
     expect(label).toContain('ehlo');
   });
 
+  it('says what the picture becomes with scripts', () => {
+    expect(home().querySelector('#top noscript')?.textContent).toContain('a demo you can try');
+  });
+
   it('has the box for a domain, hidden until scripts can use it', () => {
     const row = home().querySelector<HTMLElement>('#top .yours');
     expect(row?.hasAttribute('hidden')).toBe(true);
