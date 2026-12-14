@@ -45,6 +45,17 @@ describe('gettingStarted', () => {
   });
 });
 
+describe('links that leave the page', () => {
+  it('say so to people who hear the page, after the words everyone sees', () => {
+    const names = [
+      ...gettingStarted().querySelectorAll('a'),
+      ...newDomainHint().querySelectorAll('a'),
+    ].map((link) => [link.textContent, link.getAttribute('aria-label')]);
+    expect(names).toHaveLength(6);
+    for (const [text, name] of names) expect(name).toBe(`${text} (opens in a new tab)`);
+  });
+});
+
 describe('newDomainHint', () => {
   it('points at the same two Resend pages', () => {
     const hint = newDomainHint();

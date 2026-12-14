@@ -257,7 +257,7 @@ domain is trusted, and shows each as found, missing, or unclear:
 
 | Check | What is looked up |
 | --- | --- |
-| DKIM | The provider's signing record for the domain. For Resend, a TXT record at `resend._domainkey.<domain>` |
+| DKIM | The provider's signing record for the domain. For Resend, a TXT record at `resend._domainkey.<domain>` holding a key. A record of another kind at that name, such as a DMARC record a wildcard put there, does not count |
 | DMARC | A TXT record at `_dmarc.<domain>` starting `v=DMARC1` |
 | SPF and return path | The provider's record for its bounce address. For Resend, a TXT record at `send.<domain>` or `rsend.<domain>` starting `v=spf1`. Advisory: shown as unclear, not missing, when absent, because Resend lets the `send` name be changed |
 
@@ -289,6 +289,14 @@ aliases, and the check reads the TXT records at the end of the chain.
 The lookups go to Google's public DNS service, `https://dns.google/resolve`, from the options
 page, and only when the button is pressed. That service learns the domain name. The result and
 its time are stored with the address so the card can show them.
+
+When the page opens, a stored result with a gap or an unclear line is shown on its card, so
+the advice is there without asking DNS again. A healthy result stays behind its chip until
+the domain is checked again. A stored result of a shape this version does not know is read as
+no check, so data left by another version cannot break the page or the toolbar panel.
+
+The result panel is named "Domain check for <address>" for screen readers, and every link that
+opens a new tab says so in its accessible name.
 
 ### 3.12 Where the copy goes, and the Gmail filter file (second build)
 

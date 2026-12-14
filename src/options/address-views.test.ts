@@ -245,13 +245,53 @@ describe('addressCard', () => {
         health: READY,
         note: null,
         testing: false,
-        domain: { ...DOMAIN_CHECKED, open: false },
+        domain: {
+          ...DOMAIN_CHECKED,
+          health: { level: 'ok', label: 'domain ok' },
+          open: false,
+        },
         nextStep: null,
       },
       NO_ACTIONS,
     );
-    expect(card.querySelector('.chip.warn')?.textContent).toBe('no DMARC');
+    expect(card.querySelector('.chip.ok:last-of-type')?.textContent).toBe('domain ok');
     expect(card.querySelector('.checks')).toBeNull();
+  });
+
+  it.each([
+    ['a missing record', { level: 'warn', label: 'no DMARC' }],
+    ['a missing signing record', { level: 'bad', label: 'no DKIM' }],
+    ['an answer that never came', { level: 'plain', label: 'domain unclear' }],
+  ] as const)('shows a stored result with %s without being asked', (_what, health) => {
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: { ...DOMAIN_CHECKED, health, open: false },
+        nextStep: null,
+      },
+      NO_ACTIONS,
+    );
+    expect(card.querySelectorAll('.checks li')).toHaveLength(3);
+  });
+
+  it('names the result as a group, for people who hear the page', () => {
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: DOMAIN_CHECKED,
+        nextStep: null,
+      },
+      NO_ACTIONS,
+    );
+    const panel = card.querySelector('.sub');
+    expect(panel?.getAttribute('role')).toBe('group');
+    expect(panel?.getAttribute('aria-label')).toBe('Domain check for me@one.example');
   });
 
   it('lists each record with its state, where it was looked for, and what to do', () => {

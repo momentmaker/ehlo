@@ -295,7 +295,9 @@ Tick each line only when you saw the expected result yourself.
 73. **A gap.** Add an address on a subdomain you have never set up, such as
     `x@nothing.yourdomain.com`, and press **Check domain**.
     Expected: DKIM "missing" with what to add, and DMARC "found" at your main domain. The card
-    shows "no DKIM". Remove the address afterward.
+    shows "no DKIM". Reload the options page before removing the address: its result is
+    still shown without pressing anything, while the healthy address shows only its chip.
+    Remove the address afterward.
 74. **No network.** In the options page's DevTools, switch Network to Offline and press
     **Check domain** on an address that was checked before.
     Expected: a line saying ehlo could not reach the DNS service. The earlier result is still

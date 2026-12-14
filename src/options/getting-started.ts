@@ -7,7 +7,15 @@ import {
 } from '../ui/links';
 
 function link(text: string, href: string): HTMLAnchorElement {
-  return el('a', { text, attrs: { href, target: '_blank', rel: 'noopener' } });
+  return el('a', {
+    text,
+    attrs: {
+      href,
+      target: '_blank',
+      rel: 'noopener',
+      'aria-label': `${text} (opens in a new tab)`,
+    },
+  });
 }
 
 // The part of setting up that happens outside ehlo, in the order it has to happen.

@@ -10,6 +10,7 @@ export interface DomainView {
   check: DomainCheck | undefined;
   // When the check ran, in words: "just now", "2 days ago".
   when: string;
+  // Asked for on this visit. A result with a gap is shown either way.
   open: boolean;
   checking: boolean;
   // Why the last attempt could not run, when it could not.
@@ -63,8 +64,11 @@ function lineLevel(line: CheckLine): ChipLevel {
   return line.key === 'dkim' ? 'bad' : 'warn';
 }
 
-function domainPanel(view: DomainView): HTMLElement {
-  const panel = el('div', { class: 'sub' });
+function domainPanel(view: DomainView, address: string): HTMLElement {
+  const panel = el('div', {
+    class: 'sub',
+    attrs: { role: 'group', 'aria-label': `Domain check for ${address}` },
+  });
   if (view.note !== null) panel.append(el('p', { class: 'note small', text: view.note }));
   if (view.check) {
     panel.append(
@@ -137,7 +141,10 @@ export function addressCard(model: CardModel, actions: CardActions): HTMLElement
   card.append(
     el('div', { class: 'row actions' }, [test, check, el('span', { class: 'grow' }), edit, remove]),
   );
-  if (domain.open && (domain.note !== null || domain.check)) card.append(domainPanel(domain));
+  const hasGap = domain.health.level !== 'ok';
+  if ((domain.open || hasGap) && (domain.note !== null || domain.check)) {
+    card.append(domainPanel(domain, identity.address));
+  }
   return card;
 }
 
