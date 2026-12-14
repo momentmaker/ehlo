@@ -1,0 +1,72 @@
+.panel {
+  width: 320px;
+}
+
+.panel-top {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-top .mark {
+  width: 20px;
+  height: 20px;
+}
+
+.panel-top .wordmark {
+  font-size: 15px;
+}
+
+.strip {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 12px;
+}
+
+.panel-heading {
+  padding: 12px 14px 4px;
+}
+
+.panel-row {
+  padding: 7px 14px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.who b,
+.who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.first,
+.empty-note {
+  margin: 0;
+  padding: 18px 14px 8px;
+}
+
+.first .btn {
+  width: 100%;
+  text-align: center;
+}
+
+.sent-link {
+  padding: 4px 3px 0;
+}
+
+.foot {
+  margin-top: 8px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.foot .btn:first-child {
+  flex: 1;
+  text-align: center;
+}

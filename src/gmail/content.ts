@@ -153,6 +153,7 @@ function start(): void {
     (sdk) => {
       const gmailAccount = sdk.User.getEmailAddress();
       gmailAccountSeen = gmailAccount;
+      client.hello().catch(() => undefined);
       const loadOriginal = createOriginalMessageLoader({
         base: location.origin + location.pathname,
         readIk,

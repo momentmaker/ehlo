@@ -10,6 +10,8 @@ export interface RouterDeps {
   send(payload: SendPayload): Promise<SendResult>;
   readIk(tabId: number): Promise<string | null>;
   openOptions(fragment: string): Promise<void>;
+  // A Gmail tab's content script has started.
+  tabReady(): void;
 }
 
 export interface RequestContext {
@@ -65,6 +67,9 @@ export function createRouter(
         return deps.store.saveGmailAliases(request.gmailAccount, cleanAliases(request.aliases));
       case 'ehlo/dismiss-nudge':
         return deps.store.dismissNudge(request.key);
+      case 'ehlo/hello':
+        deps.tabReady();
+        return undefined;
     }
   };
 }

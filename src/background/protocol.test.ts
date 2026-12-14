@@ -42,4 +42,8 @@ describe('isBackgroundRequest', () => {
     ).toBe(true);
     expect(isBackgroundRequest({ type: 'ehlo/dismiss-nudge', key: 'k' })).toBe(true);
   });
+
+  it('accepts a tab saying it is ready', () => {
+    expect(isBackgroundRequest({ type: 'ehlo/hello' })).toBe(true);
+  });
 });

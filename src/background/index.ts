@@ -2,7 +2,9 @@ import '@inboxsdk/core/background.js';
 import { PROVIDERS } from '../providers/registry';
 import { chromeLocalArea } from '../settings/chrome-area';
 import { createStore } from '../settings/store';
+import { askTab } from '../status/tab-status';
 import { createAttachmentFetcher } from './attachments';
+import { createBadgeUpdater } from './badge';
 import { handleSend } from './handle-send';
 import { isBackgroundRequest } from './protocol';
 import type { BackgroundReply } from './protocol';
@@ -12,6 +14,24 @@ import { createRouter } from './router';
 const store = createStore(chromeLocalArea);
 const fetchFromWorker: typeof fetch = (input, init) => fetch(input, init);
 const fetchAttachment = createAttachmentFetcher(fetchFromWorker);
+
+const badge = createBadgeUpdater({
+  gmailTabIds: async () => {
+    const tabs = await chrome.tabs.query({ url: 'https://mail.google.com/*', status: 'complete' });
+    return tabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id]));
+  },
+  ask: (tabId) => askTab((id, request) => chrome.tabs.sendMessage(id, request), tabId),
+  store,
+  setBadge: (tabId, text) => chrome.action.setBadgeText({ tabId, text }),
+  now: () => Date.now(),
+});
+
+function refreshBadges(): void {
+  badge
+    .refresh()
+    .catch((error: unknown) => console.warn('ehlo: could not update the badge', error));
+}
+
 const route = createRouter({
   store,
   send: (payload) =>
@@ -21,6 +41,7 @@ const route = createRouter({
       fetchAttachment,
     }),
   readIk,
+  tabReady: refreshBadges,
   openOptions: async (fragment) => {
     await chrome.tabs.create({ url: chrome.runtime.getURL('options.html') + fragment });
   },
@@ -36,4 +57,13 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
       sendResponse({ status: 'error', error: String(error) } satisfies BackgroundReply),
   );
   return true;
+});
+
+const BADGE_DEPENDS_ON = ['identities', 'connections', 'lastTests'];
+
+void chrome.action.setBadgeBackgroundColor({ color: '#e9a100' });
+chrome.runtime.onInstalled.addListener(refreshBadges);
+chrome.runtime.onStartup.addListener(refreshBadges);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && BADGE_DEPENDS_ON.some((key) => key in changes)) refreshBadges();
 });

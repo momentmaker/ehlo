@@ -114,4 +114,10 @@ describe('background client', () => {
     await client.dismissNudge('k');
     expect(sendToBackground).toHaveBeenLastCalledWith({ type: 'ehlo/dismiss-nudge', key: 'k' });
   });
+
+  it('says hello', async () => {
+    const { client, sendToBackground } = setup(async () => ({ status: 'ok', value: undefined }));
+    await client.hello();
+    expect(sendToBackground).toHaveBeenCalledWith({ type: 'ehlo/hello' });
+  });
 });

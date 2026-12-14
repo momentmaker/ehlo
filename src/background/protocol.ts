@@ -9,7 +9,8 @@ export type BackgroundRequest =
   | { type: 'ehlo/recall-from'; draftId: string }
   | { type: 'ehlo/open-setup'; gmailAccount: string; address: string; name: string }
   | { type: 'ehlo/report-aliases'; gmailAccount: string; aliases: unknown }
-  | { type: 'ehlo/dismiss-nudge'; key: string };
+  | { type: 'ehlo/dismiss-nudge'; key: string }
+  | { type: 'ehlo/hello' };
 
 export type BackgroundReply = { status: 'ok'; value: unknown } | { status: 'error'; error: string };
 
@@ -23,6 +24,7 @@ const REQUEST_TYPES: ReadonlySet<unknown> = new Set([
   'ehlo/open-setup',
   'ehlo/report-aliases',
   'ehlo/dismiss-nudge',
+  'ehlo/hello',
 ]);
 
 export function isBackgroundRequest(value: unknown): value is BackgroundRequest {
