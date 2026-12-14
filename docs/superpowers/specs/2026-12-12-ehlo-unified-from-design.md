@@ -39,11 +39,18 @@ any moment while writing which address the message will leave from.
 
 ### Second build
 
-- The options page redesigned as address cards.
-- Per-address signatures.
-- The domain health check.
-- The blind copy sent to the Gmail account's `+ehlo` address, and the Gmail filter file that
-  files those copies away.
+Built as two plans (section 9).
+
+- ehlo's own look: a logo, and one visual language for everything where ehlo itself is
+  speaking (3.14, 3.16).
+- The options page redesigned as address cards (3.10).
+- The toolbar icon: a status panel and a badge (3.15).
+- The blind copy sent to the Gmail account's `+ehlo` address, the Gmail filter file that files
+  those copies away, and a "Sent with ehlo" place in Gmail (3.12, 3.17).
+- Per-address signatures (3.7).
+- The domain health check (3.11).
+
+All text ehlo shows, and all its documentation, uses American spelling.
 
 ### Not in this round
 
@@ -187,11 +194,11 @@ ehlo addresses, and the date is before 1 February 2027, Gmail shows one notice n
 them, at the lower left where it cannot cover a Send button:
 
 > Gmail may stop sending as you@yourdomain.com in January 2027. Set it up in ehlo to keep using it.
-> [Set up] [Don't show again] [Dismiss]
+> [Set up] [Don't show again] [×]
 
-"Set up" opens the options and puts the notice away until Gmail is reloaded. "Dismiss" does
-the same without opening anything. "Don't show again" is remembered per account and address,
-for good.
+"Set up" opens the options and puts the notice away until Gmail is reloaded. Closing the
+notice with × does the same without opening anything. "Don't show again" is remembered per
+account and address, for good. The notice is drawn as section 3.16 describes.
 
 ### 3.9 Connections
 
@@ -212,25 +219,31 @@ script receives about a connection is its provider's name and whether a key is p
 
 ### 3.10 The options page (second build)
 
-One page.
+One page, in ehlo's look (3.14), following the system's light or dark theme.
 
-- **Header:** the `ehlo` wordmark and a Settings button for the undo delay and the blind copy.
-- **Addresses**, grouped by Gmail account. Each address is a card:
+- **Header:** the logo and `ehlo` wordmark, a Guide button that opens the setup guide, and a
+  Settings button for the undo delay and the blind copy.
+- **Addresses**, grouped by Gmail account. Beside each account's heading: the address its
+  copies arrive at, and "Gmail filter" (3.12). Each address is a card:
   - color dot, name, address, and "default" when it is;
   - health at a glance: the result of the last test message, and of the last domain check;
-  - its actions: Send test, Signature, Check domain, Edit, Remove.
-- Beside each Gmail account's heading: the address its copies arrive at, and "Gmail filter"
-  (3.12).
+  - its actions: Send test, Signature, Check domain, Edit, Remove. Signature and Check domain
+    open a panel inside the card.
 - **Found in Gmail:** each alias from 3.8 that is not set up, as a row with a "Set up" button.
 - **Add address.**
-- **Connections:** label, provider, masked key, Replace key, Remove.
+- **Connections:** label, provider, masked key, how many addresses use it, Replace key, Remove.
 
 First run shows a single card, "Add your first address", holding the address fields and the
 key field together, with the found-in-Gmail rows above it when there are any.
 
 Adding or editing an address asks for: the Gmail account (offered from the accounts ehlo has
 seen), the address, the name, an optional reply-to, the color, the connection, and whether it
-is the default.
+is the default. The connection choice offers the existing connections and "A new Resend key",
+which shows a key field in the same form. While the form is filled in, a line shows what
+recipients will see: the name and address, and the signature when the address has one.
+
+The Guide button opens `https://github.com/momentmaker/ehlo/blob/main/docs/setup.md`. That
+address is one constant, to be changed if the repository is published elsewhere.
 
 ### 3.11 Domain check (second build)
 
@@ -285,9 +298,96 @@ own export writes. Google does not document the format. The match is the propert
 | The DNS service does not answer | The check shows "could not check", and nothing stored changes |
 | Gmail is about to send, and its own From is not the address the control shows | The send is stopped, the control is changed to what Gmail is set to, and a message names both addresses. This is checked at every Send that Gmail would carry out, so it does not depend on ehlo having tracked every change |
 | The selected ehlo address was removed in the options while its window was open | Nothing is sent. The control and the chip change to what Gmail will use, and a message says the address is no longer set up |
+| A tab was open when ehlo was updated or reloaded, so it can no longer reach ehlo | The compose window says so and asks for a reload, instead of "could not load its settings". The page notice has a "Reload tab" button, the toolbar badge shows on that tab, and the panel offers the same button |
+| The "Sent with ehlo" item cannot be added to Gmail's sidebar | It is left out. "View copy" on the sent notice and the link in the panel still work |
+| A Gmail tab does not answer the panel or the badge check | It is treated as a tab that needs reloading |
 | ehlo's From control cannot be placed in the window at all | ehlo stands down for that window: Gmail's own From row is left visible, a message says the window sends through Gmail, and ehlo intercepts nothing there |
 
 Every fail-closed rule of the base spec is unchanged.
+
+### 3.14 ehlo's look (second build)
+
+Paper and ink: a warm paper background, near-black ink for text and primary buttons, hairline
+borders, muted secondary text, and the lowercase `ehlo` wordmark in a monospace face, a nod to
+the mail-server greeting it is named after. Green, amber and red appear only as small dots and
+chips that carry a status. One orange, `#ff5a36`, belongs to the logo alone.
+
+**The logo** is a lowercase "e" in paper on a rounded ink square, its tail ending in an orange
+dot. The dot echoes the colored dot every address has. The drawing is kept in the repository
+as one SVG file, and the four sizes Chrome asks for (16, 32, 48 and 128 pixels) are generated
+from it and committed.
+
+**Where the look applies.** Everything where ehlo itself is speaking: the options page, the
+toolbar panel, notices on the Gmail page, and the two things ehlo shows inside a compose
+window (its message line and the countdown). The From row, its dropdown and the "as …" chip
+keep following Gmail, because they sit among Gmail's own controls.
+
+**Light and dark.** The options page and the toolbar panel follow the system theme: in dark,
+paper and ink swap places. What ehlo shows inside Gmail is paper in both of Gmail's themes, so
+that it is never mistaken for one of Gmail's own messages.
+
+**An address's color** runs through everything that concerns that address: the From list, the
+chip, the countdown, the "Sent as …" notice, its card and its row in the panel.
+
+**Motion** is small: notices slide in, the chip fades when From changes, the countdown line
+drains. None of it runs for a user whose system asks for reduced motion.
+
+The mockups approved in conversation on 2026-12-13 are kept in `.superpowers/brainstorm/` as
+`design-sheet.html`.
+
+### 3.15 The toolbar icon (second build)
+
+Clicking the icon opens a small panel.
+
+- **Header:** logo, wordmark, and a button that opens the options page.
+- **A reload strip**, only when the tab in front is a Gmail tab that cannot reach ehlo: "This
+  Gmail tab was open before ehlo updated." with a "Reload tab" button.
+- **Addresses** of the Gmail account in the tab in front, or of every account when that tab is
+  not Gmail. Each row: color dot, name, address, "default", and one health chip, the most
+  serious of: no key, last test failed, a domain record missing, ready.
+- **Aliases Gmail still sends**, as in 3.8, each with "Set up", which opens the options page
+  with the address filled in.
+- **"Sent with ehlo"** (3.17), when the tab in front is a Gmail tab that answers and the blind
+  copy is on.
+- **Footer:** "Open options" and "Guide".
+
+Before any address exists the panel shows one button, "Set up your first address".
+
+**The badge.** The icon carries a small amber badge on a Gmail tab when that tab cannot reach
+ehlo, or when an address of that tab's account has no key or failed its last test. A missing
+DNS record does not raise the badge, because that check is advisory. No badge means nothing
+needs attention. The badge is worked out when ehlo starts, when a Gmail tab loads, and when
+ehlo's stored settings change.
+
+### 3.16 Notices and the countdown (second build)
+
+**Notices on the Gmail page** are paper cards at the lower left: a small `ehlo` tag with a
+status dot (red: needs you, amber: heads-up, green: done), the message with any address in
+bold, and its actions on one line that never wraps, the first as an ink button and the rest as
+quiet text buttons. A × closes the card.
+
+- The "tab cannot reach ehlo" notice has a "Reload tab" button.
+- The "Sent as …" notice shows the address's own color as its dot, and has "View copy" when
+  the blind copy is on (3.17).
+
+**Inside a compose window**, the message line is a paper strip with a red dot, and the
+countdown is a paper veil over the window: the `ehlo` tag, "Sending as <address> in 4s" with
+the address's color dot, a thin line in that color that drains as the seconds run out, and a
+Cancel button. Escape cancels too, while the countdown or the preparation before it is
+showing.
+
+### 3.17 "Sent with ehlo" (second build)
+
+Mail ehlo sends is not in Gmail's Sent folder. Three links open the copies instead, each by
+searching Gmail for mail delivered to the account's plus-address (3.12), so they work whether
+or not the filter file was imported:
+
+- an item named "Sent with ehlo" in Gmail's left sidebar, under Sent;
+- "View copy" on the "Sent as …" notice;
+- "Sent with ehlo" in the toolbar panel.
+
+All three appear only for an account that has an ehlo address and has the blind copy switched
+on.
 
 ## 4. Architecture
 
@@ -402,29 +502,58 @@ Rebuilt from small modules, one per piece of 3.10, each a function from data to 
 events. Three things are pure and tested on their own: the filter file's contents, the reading
 of DNS answers into found, missing or unclear, and the cleaning of signature HTML.
 
+### 4.8 The panel, the badge and shared pieces (second build)
+
+- **Health** is one pure function from an address, its connection, its last test and its last
+  domain check to a level and a short label. The cards, the panel and the badge all use it.
+- **Asking a tab who it is.** The content script answers a `who` message with its Gmail
+  account, and a `show-sent` message by opening the search of 3.17. The panel and the badge
+  send `who` to Gmail tabs; a tab that does not answer needs reloading. This uses the host
+  permission ehlo already has.
+- **The badge** lives in the service worker: one function that asks every Gmail tab and sets
+  or clears that tab's badge.
+- **The panel** is its own small page with a pure function from stored data and the tab's
+  answer to what it lists.
+- **Styles.** The colors of 3.14 are defined once, as CSS variables in a file the options page
+  and the panel both load. The content script's stylesheet repeats the paper values, since it
+  cannot share a file with them.
+- **The tab that lost touch.** The content script's client raises a distinct error when the
+  extension is gone, and the send flow words its message from that.
+
 ## 5. Privacy and permissions
 
-- No new permission. The domain check asks Google's public DNS service,
-  `https://dns.google/resolve`, only on a button press. That service answers requests from
-  any page (checked on 2026-12-13: it sends `Access-Control-Allow-Origin: *`), so ehlo needs
-  no permission for it. The README and the setup guide say that the service learns the domain
-  name.
+- No new permission. The toolbar panel and badge need none: asking Gmail tabs who they are is
+  covered by the host permission for `mail.google.com`.
+- The domain check asks Google's public DNS service, `https://dns.google/resolve`, only on a
+  button press. That service answers requests from any page (checked on 2026-12-13: it sends
+  `Access-Control-Allow-Origin: *`), so ehlo needs no permission for it. The README and the
+  setup guide say that the service learns the domain name.
 - The aliases and signatures ehlo learns from Gmail are stored in the browser and go nowhere.
+- ehlo still stores nothing about the messages it sends. "Sent with ehlo" is a Gmail search,
+  not a list ehlo keeps.
 - Nothing else changes: no server, no Google sign-in, keys out of the page's reach.
 
 ## 6. Look
 
-Inside Gmail, ehlo's pieces follow Gmail: Roboto, Gmail's grays, rounded menus with a soft
-shadow, 14-pixel text. The only color ehlo adds is the address's own.
+Section 3.14 describes the look and where it applies. The values:
 
-The options page has ehlo's own look: a warm paper background (`#fbfaf7`), ink-black text and
-primary buttons (`#1c1b19`), hairline borders (`#e9e6df`), muted text (`#8a857a`), green and
-amber only for health, and the lowercase `ehlo` wordmark set in a monospace face as a nod to
-the SMTP greeting it is named after. System fonts otherwise.
+| | Light | Dark |
+| --- | --- | --- |
+| Background | `#fbfaf7` | `#1c1b19` |
+| Card | `#ffffff` | `#262522` |
+| Text and primary button | `#1c1b19` | `#f3f1ea` |
+| Border | `#e9e6df` | `#3a3835` |
+| Muted text | `#8a857a` | `#a9a498` |
 
-The mockups approved in conversation are kept in `.superpowers/brainstorm/` as
-`compose-look.html` (the dropdown), `cue-v2.html` (option A, the chip) and
-`options-layout.html` (option A).
+Status chips are green (`#1e6b3a` on `#eef6ee`), amber (`#8a5a00` on `#fef7e0`) and red
+(`#b3261e` on `#fce8e6`). The logo's orange is `#ff5a36`. The wordmark is set in the system's
+monospace face, and everything else in the system's own font.
+
+Inside Gmail, the From row, its dropdown and the chip follow Gmail: Roboto, Gmail's grays,
+rounded menus with a soft shadow, 14-pixel text. The only color they add is the address's own.
+
+Earlier mockups are kept in `.superpowers/brainstorm/` as `compose-look.html` (the dropdown),
+`cue-v2.html` (option A, the chip) and `options-layout.html` (option A).
 
 ## 7. Testing
 
@@ -441,6 +570,13 @@ The mockups approved in conversation are kept in `.superpowers/brainstorm/` as
   swap including "user edited it, leave it".
 - Unit tests for the filter file, the DNS reading and the signature cleaner, with hostile input
   for the cleaner.
+- Unit tests for address health, for what the panel lists in each situation of 3.15, and for
+  when the badge shows. jsdom tests for the notice card (dot per kind, bold addresses, actions,
+  ×) and for the countdown (Escape cancels).
+- The manual checklist also gains: the panel on a Gmail tab, on another tab and on a tab that
+  needs reloading; the badge appearing and clearing; the options page and panel in the dark
+  theme; "Sent with ehlo" in the sidebar, on the notice and in the panel; notices on Gmail's
+  light and dark themes.
 - The manual checklist gains: one From row with a Gmail alias present; choosing each kind of
   entry and checking who sent the message; reply auto-selection with and without an alias;
   the chip in a compose window, an inline reply and a narrow window; that the address area
@@ -472,6 +608,15 @@ disturbs what Gmail sends.
 
 ## 9. Order of work
 
-Two plans. The first build fixes what the owner saw and is what must exist before January.
-The second build is written after the first is running in real Gmail, because the options
-page and the signature work both lean on what the first one settles.
+Three plans.
+
+1. **The first build** fixes what the owner saw and is what must exist before January. Built
+   and running in real Gmail.
+2. **ehlo's look.** The logo and icons; the paper-and-ink styles; the notices, message line
+   and countdown; the `+ehlo` copy, the filter file and "Sent with ehlo"; the options page as
+   address cards, with what the page can already do; the toolbar panel and badge.
+3. **Signatures and the domain check.** Each adds a panel to the address card built in plan 2,
+   a health chip, and for signatures the swap inside the compose window.
+
+Plan 3 is written after plan 2 is running, because both of its features live on the cards
+that plan 2 builds.
