@@ -1,0 +1,34 @@
+import type { SiteConfig } from './config';
+import { escapeHtml } from './html';
+
+export type VisitEvent = 'install pressed' | 'guide opened';
+
+export function countsVisits(site: SiteConfig): boolean {
+  return site.umamiScriptUrl !== '' && site.umamiWebsiteId !== '';
+}
+
+export function contentSecurityPolicy(site: SiteConfig): string {
+  const counter = countsVisits(site) ? new URL(site.umamiScriptUrl).origin : null;
+  return [
+    "default-src 'none'",
+    counter === null ? "script-src 'self'" : `script-src 'self' ${counter}`,
+    "style-src 'self'",
+    "img-src 'self'",
+    ...(counter === null ? [] : [`connect-src ${counter}`]),
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ');
+}
+
+export function umamiScript(site: SiteConfig): string {
+  if (!countsVisits(site)) return '';
+  const src = escapeHtml(site.umamiScriptUrl);
+  const id = escapeHtml(site.umamiWebsiteId);
+  // Limited to the real domain, so a preview or a local copy counts nothing.
+  const domain = escapeHtml(new URL(site.origin).hostname);
+  return `<script defer src="${src}" data-website-id="${id}" data-domains="${domain}" data-do-not-track="true"></script>`;
+}
+
+export function visitEvent(site: SiteConfig, name: VisitEvent): string {
+  return countsVisits(site) ? ` data-umami-event="${name}"` : '';
+}

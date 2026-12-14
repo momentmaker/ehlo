@@ -1,3 +1,6 @@
+// Change this one line if the site moves.
+export const SITE_URL = 'https://ehlo.orchurate.com';
+
 // Change this one line if the repository is published somewhere else.
 const DOCS = 'https://github.com/momentmaker/ehlo/blob/main/docs';
 
