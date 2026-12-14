@@ -1,0 +1,143 @@
+name: Release
+
+# Tag-driven release. To cut one:
+#   1. set the same version in manifest.json and package.json
+#   2. move the notes under "Unreleased" in CHANGELOG.md to a dated heading for that version
+#   3. commit, then:  git tag vX.Y.Z && git push origin vX.Y.Z
+# This workflow then runs every check, makes sure the tag matches the manifest, builds the
+# zip, and publishes a GitHub release with the zip and that version's notes.
+#
+# Uploading to the Chrome Web Store stays asleep until the four CWS_* secrets are set
+# (repository Settings, Secrets and variables, Actions). The store's API can only add a
+# version to an item that exists, so the first version is submitted by hand in the dashboard.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'An existing tag to release again, such as v1.0.0'
+        required: true
+      dry_run:
+        description: 'Check, build and try the store credentials, but publish nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+
+      # Nothing is released on a failed check.
+      - run: npm run check
+
+      - name: Read the version and the tag
+        id: ver
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./manifest.json').version")"
+          package="$(node -p "require('./package.json').version")"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then tag="$INPUT_TAG"; else tag="$REF_NAME"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Stop unless the tag, the manifest and the package agree
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          PACKAGE: ${{ steps.ver.outputs.package }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          if [ "$TAG" != "v$VERSION" ] || [ "$PACKAGE" != "$VERSION" ]; then
+            echo "::error::Tag '$TAG', manifest.json '$VERSION' and package.json '$PACKAGE' must name the same version."
+            exit 1
+          fi
+
+      - run: npm run package
+
+      - name: Take this version's notes from the changelog
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          awk -v ver="$VERSION" '
+            $0 ~ "^## \\[" ver "\\]" { grab=1; next }
+            grab && /^## \[/ { exit }
+            grab { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then echo "ehlo $VERSION" > release-notes.md; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ehlo-${{ steps.ver.outputs.version }}
+          path: ehlo-${{ steps.ver.outputs.version }}.zip
+
+      - name: See whether the store credentials are set
+        id: cws
+        env:
+          HAS_CWS: ${{ secrets.CWS_EXTENSION_ID }}
+        run: |
+          if [ -n "$HAS_CWS" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No CWS_* secrets: the store step is skipped."; fi
+
+      # A dry run proves the four secrets work without uploading anything.
+      - name: Try the store credentials
+        if: ${{ inputs.dry_run && steps.cws.outputs.ready == 'true' }}
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+        run: |
+          resp="$(curl -sS -X POST https://oauth2.googleapis.com/token \
+            -d client_id="$CLIENT_ID" -d client_secret="$CLIENT_SECRET" \
+            -d refresh_token="$REFRESH_TOKEN" -d grant_type=refresh_token)"
+          token="$(printf '%s' "$resp" | jq -r '.access_token // empty')"
+          if [ -z "$token" ]; then
+            echo "::error::No access token. Check CWS_CLIENT_ID, CWS_CLIENT_SECRET and CWS_REFRESH_TOKEN."
+            printf '%s' "$resp" | jq -r '.error_description // .error // "unknown error"'
+            exit 1
+          fi
+          code="$(curl -sS -o item.json -w '%{http_code}' \
+            -H "Authorization: Bearer $token" -H "x-goog-api-version: 2" \
+            "https://www.googleapis.com/chromewebstore/v1.1/items/$EXTENSION_ID?projection=DRAFT")"
+          echo "Item query: HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::The store does not show this item to this account. Check CWS_EXTENSION_ID."
+            exit 1
+          fi
+          echo "All four secrets work. A tagged run would upload."
+
+      - name: Publish the GitHub release
+        if: ${{ !inputs.dry_run }}
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: ehlo ${{ steps.ver.outputs.tag }}
+          body_path: release-notes.md
+          files: ehlo-${{ steps.ver.outputs.version }}.zip
+          prerelease: ${{ contains(steps.ver.outputs.version, '-') }}
+
+      # The same zip that is attached to the release.
+      - name: Upload to the Chrome Web Store
+        if: ${{ !inputs.dry_run && steps.cws.outputs.ready == 'true' }}
+        uses: mnao305/chrome-extension-upload@fdfe79400af990f5145a319e834aee64907ccff4 # v6.0.0
+        with:
+          file-path: ehlo-${{ steps.ver.outputs.version }}.zip
+          extension-id: ${{ secrets.CWS_EXTENSION_ID }}
+          client-id: ${{ secrets.CWS_CLIENT_ID }}
+          client-secret: ${{ secrets.CWS_CLIENT_SECRET }}
+          refresh-token: ${{ secrets.CWS_REFRESH_TOKEN }}
+          publish: true

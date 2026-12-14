@@ -10,14 +10,24 @@
    about to publish. Item 30 was settled on 2026-12-14: replies join the same conversation as
    the copy, and `docs/setup.md` says so under "Keeping a copy of what you send". If a later
    run of item 30 shows otherwise, change that sentence.
-5. **Package.** `npm run package` writes `ehlo-<version>.zip`.
-6. **Publish.** Tag the commit `v<version>` and attach the zip to a GitHub release.
-7. **Chrome Web Store.** Upload the same zip. The store listing uses `icons/icon-128.png` and needs a privacy disclosure: the text under "What leaves your browser" in `docs/setup.md` is the disclosure.
-   Everything to enter in the dashboard is written out in `docs/store-listing.md`.
-   The privacy policy address the listing asks for is <https://ehlo.orchurate.com/privacy/>.
-   Once the listing is public, put its address in `storeUrl` in `site/config.ts`: the site's
-   install button then reads "Add to Chrome" and opens the store.
-   Publishing credentials belong in the CI provider's secret store, never in this repository.
+5. **Changelog.** Move the notes under "Unreleased" in `CHANGELOG.md` to a heading for the
+   version, with the date.
+6. **Tag.** Commit, then `git tag v<version> && git push origin v<version>`. The Release
+   workflow (`.github/workflows/release.yml`) runs every check, stops unless the tag, the
+   manifest and the package name the same version, builds `ehlo-<version>.zip`, and publishes
+   a GitHub release with the zip and that version's notes from the changelog.
+7. **Chrome Web Store.** The first version is submitted by hand: upload the zip from the GitHub
+   release in the developer dashboard and fill in the listing from `docs/store-listing.md`,
+   with the pictures in `store/images/`. The privacy policy address is
+   <https://ehlo.orchurate.com/privacy/>. Once the listing is public, put its address in
+   `storeUrl` in `site/config.ts`: the site's install button then reads "Add to Chrome".
+
+   From the second version on, the workflow uploads the same zip and submits it for review by
+   itself, once four secrets are set for the repository: `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`
+   and `CWS_REFRESH_TOKEN` (the same three as for any other item of the same developer
+   account) and `CWS_EXTENSION_ID` (the ID in the address of ehlo's listing). To prove they
+   work without publishing anything, run the workflow by hand with "dry run" ticked. The
+   secrets live in GitHub's secret store and never in this repository.
 
 The icon is drawn in `assets/icon.svg`. If it changes, run `npm run icons` on a Mac with
 Chrome installed and commit the four files it writes to `icons/`.
