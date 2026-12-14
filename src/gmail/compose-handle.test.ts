@@ -53,6 +53,8 @@ interface Parts {
   table?: boolean;
   sendRow?: boolean;
   gmailChoices?: GmailContact[] | 'throws';
+  // What Gmail does to the message when its From is changed.
+  onSetFrom?: (body: HTMLElement) => void;
 }
 
 type CancellableHandler = (event: { cancel(): void }) => void;
@@ -83,6 +85,7 @@ function build(parts: Parts = {}) {
       throw new Error('Chosen email from choice was not found');
     }
     gmailFromNow = email;
+    parts.onSetFrom?.(body);
   });
 
   const presending: CancellableHandler[] = [];
@@ -139,6 +142,7 @@ function build(parts: Parts = {}) {
   const loadOriginal = vi.fn<(messageId: string) => Promise<OriginalMessage>>(async () => ORIGINAL);
   const fetchBytes = vi.fn<(url: string) => Promise<FetchedBytes>>(async () => PNG);
   const setBusy = vi.fn<(busy: boolean) => void>();
+  const reportGmailSignature = vi.fn<(address: string, html: string) => void>();
   const handle = createComposeHandle({
     view,
     gmailAccount: GMAIL,
@@ -146,6 +150,7 @@ function build(parts: Parts = {}) {
     loadOriginal,
     fetchBytes,
     setBusy,
+    reportGmailSignature,
   });
 
   return {
@@ -156,6 +161,7 @@ function build(parts: Parts = {}) {
     loadOriginal,
     fetchBytes,
     setBusy,
+    reportGmailSignature,
     addRecipientRow,
     send,
     discard,
@@ -553,5 +559,79 @@ describe('when the From control has nowhere to go', () => {
       'From control could not be placed',
     );
     expect(root.classList.contains('ehlo-compose')).toBe(false);
+  });
+});
+
+describe('the signature', () => {
+  const FROM_GMAIL = '<div dir="ltr">Ada, from Gmail</div>';
+  const WORK_SIGNATURE = '<div>Ada at Work</div>';
+  const SIGNED = `<div><br></div><div class="gmail_signature" data-smartmail="gmail_signature">${FROM_GMAIL}</div>`;
+  const KNOWN = { ehlo: [WORK_SIGNATURE], gmail: [] };
+  const block = (body: HTMLElement) =>
+    body.querySelector('[data-smartmail="gmail_signature"]') as HTMLElement;
+
+  it('is put into the message, and what was there is put back', () => {
+    const { handle, body } = build({ body: SIGNED });
+    handle.knowSignatures(KNOWN);
+    handle.setSignature(WORK_SIGNATURE);
+    expect(block(body).innerHTML).toBe(WORK_SIGNATURE);
+    handle.setSignature(null);
+    expect(block(body).innerHTML).toBe(FROM_GMAIL);
+  });
+
+  it('goes out with the message', async () => {
+    const { handle } = build({ body: SIGNED });
+    handle.knowSignatures(KNOWN);
+    handle.setSignature(WORK_SIGNATURE);
+    expect((await handle.readDraft()).bodyHtml).toContain('Ada at Work');
+  });
+
+  it('is reported when Gmail put it in a window nobody has written in', () => {
+    const { handle, reportGmailSignature } = build({ body: SIGNED });
+    handle.knowSignatures(KNOWN);
+    expect(reportGmailSignature).toHaveBeenCalledWith(GMAIL, FROM_GMAIL);
+  });
+
+  it('is seen as Gmail’s when Gmail swaps it as its From changes', () => {
+    const { handle, body, reportGmailSignature } = build({
+      body: SIGNED,
+      onSetFrom: (message) => {
+        block(message).innerHTML = '<div>Old alias</div>';
+      },
+    });
+    handle.knowSignatures(KNOWN);
+    expect(handle.setGmailFrom('old@elsewhere.org')).toBe(true);
+    expect(reportGmailSignature).toHaveBeenLastCalledWith(
+      'Old@Elsewhere.org',
+      '<div>Old alias</div>',
+    );
+    handle.setSignature(WORK_SIGNATURE);
+    expect(block(body).innerHTML).toBe(WORK_SIGNATURE);
+  });
+
+  it('is seen as Gmail’s when Gmail swaps it a moment after its From changed', () => {
+    const { handle, body, reportGmailSignature, gmailChanges } = build({ body: SIGNED });
+    handle.knowSignatures(KNOWN);
+    handle.setGmailFrom('old@elsewhere.org');
+    handle.setSignature(WORK_SIGNATURE);
+    block(body).innerHTML = '<div>Old alias</div>';
+    gmailChanges('Old@Elsewhere.org');
+    expect(reportGmailSignature).toHaveBeenLastCalledWith(
+      'Old@Elsewhere.org',
+      '<div>Old alias</div>',
+    );
+  });
+
+  it('still changes Gmail’s From when the message body cannot be read', () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { handle, view, setFromEmail } = build({ body: SIGNED });
+    view.getBodyElement = () => {
+      throw new Error('no body');
+    };
+    expect(handle.setGmailFrom('old@elsewhere.org')).toBe(true);
+    expect(setFromEmail).toHaveBeenCalledWith('Old@Elsewhere.org');
+    expect(() => handle.setSignature(WORK_SIGNATURE)).not.toThrow();
+    expect(warned).toHaveBeenCalled();
+    warned.mockRestore();
   });
 });

@@ -12,6 +12,7 @@ import { DraftReadError } from './compose-handle';
 import type {
   ComposeHandle,
   ErrorAction,
+  KnownSignatures,
   OverlayState,
   SendingAsCue,
   SendRequest,
@@ -61,6 +62,10 @@ function fakeCompose() {
     gmailFromRequests: [] as string[],
     gmailFromHandler: null as ((address: string) => void) | null,
     sendingAs: null as SendingAsCue | null,
+    known: null as KnownSignatures | null,
+    // Undefined until the flow asks for one. Null is "put back what was there".
+    signature: undefined as string | null | undefined,
+    order: [] as string[],
   };
 
   const handle: ComposeHandle = {
@@ -95,6 +100,7 @@ function fakeCompose() {
     gmailFromChoices: () => state.gmailAliases,
     gmailFrom: () => state.gmailFrom,
     setGmailFrom: (address) => {
+      state.order.push('from');
       state.gmailFromRequests.push(address);
       if (!state.gmailAcceptsFromChange) return false;
       state.gmailFrom = address;
@@ -105,6 +111,14 @@ function fakeCompose() {
     },
     showSendingAs: (cue) => {
       state.sendingAs = cue;
+    },
+    knowSignatures: (known) => {
+      state.known = known;
+      state.order.push('know');
+    },
+    setSignature: (html) => {
+      state.signature = html;
+      state.order.push('signature');
     },
   };
 
@@ -1231,5 +1245,92 @@ describe('losing touch with ehlo while the message is being sent', () => {
     await settle();
     expect(notify.mock.calls.map(([notice]) => notice.kind)).toEqual(['unsent']);
     expect(notify.mock.calls[0]?.[0].text).toContain('cannot tell whether');
+  });
+});
+
+describe('signatures', () => {
+  const SIGNED = { ...WORK, signatureHtml: '<div>Work</div>' };
+  const PLAIN = { ...WORK, id: 'id-plain', address: 'plain@example.com' };
+  const config = { identities: [SIGNED, PLAIN], gmailSignatures: ['<div>Gmail</div>'] };
+
+  it('tells the window which signatures are ehlo’s and which Gmail’s before it sets one', async () => {
+    const { compose } = await setup({ config });
+    expect(compose.state.known).toEqual({ ehlo: ['<div>Work</div>'], gmail: ['<div>Gmail</div>'] });
+    expect(compose.state.order.indexOf('know')).toBe(0);
+  });
+
+  it('puts in the signature of the ehlo address that is chosen', async () => {
+    const { compose } = await setup({ config });
+    chooseFrom(compose, SIGNED.address);
+    expect(compose.state.signature).toBe('<div>Work</div>');
+  });
+
+  it('sets Gmail’s From first, so that what Gmail puts in is seen before ehlo’s goes over it', async () => {
+    const { compose } = await setup({ config });
+    compose.state.order.length = 0;
+    chooseFrom(compose, SIGNED.address);
+    expect(compose.state.order).toEqual(['from', 'signature']);
+  });
+
+  it('puts back the message’s own signature when a Gmail address is chosen', async () => {
+    const { compose } = await setup({ config });
+    chooseFrom(compose, SIGNED.address);
+    chooseFrom(compose, GMAIL);
+    expect(compose.state.signature).toBeNull();
+  });
+
+  it('puts it back for an ehlo address that has no signature', async () => {
+    const { compose } = await setup({ config });
+    chooseFrom(compose, SIGNED.address);
+    chooseFrom(compose, PLAIN.address);
+    expect(compose.state.signature).toBeNull();
+  });
+
+  it('reads an address saved before signatures existed as having none', async () => {
+    const { compose } = await setup();
+    chooseFrom(compose, WORK.address);
+    expect(compose.state.known).toEqual({ ehlo: [], gmail: [] });
+    expect(compose.state.signature).toBeNull();
+  });
+
+  it('opens a window on the default address with its signature', async () => {
+    const { compose } = await setup({
+      config: { ...config, identities: [{ ...SIGNED, isDefault: true }] },
+    });
+    expect(compose.state.signature).toBe('<div>Work</div>');
+  });
+
+  it('puts its signature in again when Gmail changes its From under an ehlo address', async () => {
+    const { compose } = await setup({ config });
+    chooseFrom(compose, SIGNED.address);
+    compose.state.signature = undefined;
+    compose.state.gmailFromHandler?.('old@elsewhere.org');
+    expect(compose.state.signature).toBe('<div>Work</div>');
+  });
+
+  it('leaves the signature as it is when Gmail refuses the change of From', async () => {
+    const { compose } = await setup({ config });
+    chooseFrom(compose, SIGNED.address);
+    compose.state.gmailAcceptsFromChange = false;
+    chooseFrom(compose, GMAIL);
+    expect(compose.state.signature).toBe('<div>Work</div>');
+  });
+
+  it('puts the message’s own signature back when it stands down', async () => {
+    const { compose } = await setup({
+      config: { ...config, identities: [{ ...SIGNED, isDefault: true }] },
+      prepare: (fake) => {
+        fake.handle.showFromControl = () => {
+          throw new Error('no row to put it in');
+        };
+      },
+    });
+    expect(compose.state.signature).toBeNull();
+  });
+
+  it('touches no signature for an account without ehlo addresses', async () => {
+    const { compose } = await setup({ config: { identities: [] } });
+    expect(compose.state.known).toBeNull();
+    expect(compose.state.signature).toBeUndefined();
   });
 });

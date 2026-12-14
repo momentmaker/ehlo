@@ -19,6 +19,7 @@ import { createImageReader } from './inline-images';
 import type { OriginalMessage } from './original-message';
 import type { FetchedBytes } from './page-fetch';
 import { createSendingChip } from './sending-chip';
+import { createSignatureBlock } from './signature-block';
 import { withTimeout } from './with-timeout';
 
 const READ_DRAFT_TIMEOUT_MS = 60_000;
@@ -64,6 +65,8 @@ export interface ComposeHandleDeps {
   loadOriginal(messageId: string): Promise<OriginalMessage>;
   fetchBytes(url: string): Promise<FetchedBytes>;
   setBusy(busy: boolean): void;
+  // Gmail put this signature in a message for this address.
+  reportGmailSignature(address: string, html: string): void;
 }
 
 function reading<T>(part: string, read: () => T): T {
@@ -83,6 +86,12 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
   const root = view.getElement();
   const overlay = createOverlay(root);
   const chip = createSendingChip(root);
+  const signature = createSignatureBlock({
+    body: () => view.getBodyElement(),
+    gmailFrom,
+    onGmailSignature: deps.reportGmailSignature,
+  });
+  view.onFromContactChanged(() => signature.gmailActed());
   let fromMenu: FromMenu | null = null;
   let notice: PlacedElement | null = null;
   let letNextSendThrough = false;
@@ -112,7 +121,7 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
     const offered = gmailFromChoices().find((choice) => sameAddress(choice.address, address));
     if (!offered) return false;
     try {
-      view.setFromEmail(offered.address);
+      signature.whileGmailActs(() => view.setFromEmail(offered.address));
       return true;
     } catch {
       return false;
@@ -247,6 +256,9 @@ export function createComposeHandle(deps: ComposeHandleDeps): ComposeHandle {
       if (cue === null) chip.hide();
       else chip.show(cue);
     },
+
+    knowSignatures: (known) => signature.know(known),
+    setSignature: (html) => signature.set(html),
 
     showOverlay(state) {
       if (state === null) overlay.hide();

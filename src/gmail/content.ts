@@ -50,6 +50,7 @@ function start(): void {
   let pageConfig: ComposeConfig | null = null;
   let aliasesSeen: GmailAlias[] = [];
   let aliasesReported = '';
+  const signaturesReported = new Map<string, string>();
   let gmailAccountSeen: string | null = null;
   let sentPlace: SentPlace | null = null;
 
@@ -122,6 +123,15 @@ function start(): void {
     aliasesSeen = aliases;
     client.reportAliases(gmailAccount, aliases).catch(warn('report Gmail’s aliases'));
     showNudge(gmailAccount);
+  }
+
+  function noteGmailSignature(gmailAccount: string, address: string, html: string): void {
+    const key = address.toLowerCase();
+    if (signaturesReported.get(key) === html) return;
+    signaturesReported.set(key, html);
+    client
+      .reportSignature(gmailAccount, address, html)
+      .catch(warn('report the signature Gmail uses'));
   }
 
   async function readIk(): Promise<string | null> {
@@ -204,6 +214,7 @@ function start(): void {
           loadOriginal,
           fetchBytes: fetcher.bytes,
           setBusy: (busy) => leaveGuard.set(owner, busy),
+          reportGmailSignature: (address, html) => noteGmailSignature(gmailAccount, address, html),
         });
         claimed.add(element);
         noteAliases(gmailAccount, compose.gmailFromChoices());

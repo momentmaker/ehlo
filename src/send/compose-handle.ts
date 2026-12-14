@@ -62,6 +62,11 @@ export interface ComposeHandle {
   setGmailFrom(address: string): boolean;
   onGmailFromChanged(handler: (address: string) => void): void;
   showSendingAs(cue: SendingAsCue | null): void;
+  // Tells the window which signatures it may replace. Call it before setSignature.
+  knowSignatures(known: KnownSignatures): void;
+  // Puts a signature in the message; null puts back what was there before ehlo changed it.
+  // A signature the user has edited is left alone. Never throws.
+  setSignature(html: string | null): void;
   showOverlay(overlay: OverlayState | null): void;
   showError(message: string, actions: ErrorAction[]): void;
   clearError(): void;

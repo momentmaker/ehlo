@@ -9,7 +9,7 @@ import type {
   SendResult,
 } from '../types';
 import { DraftReadError } from './compose-handle';
-import type { ComposeHandle, ErrorAction, SendRequest } from './compose-handle';
+import type { ComposeHandle, ErrorAction, KnownSignatures, SendRequest } from './compose-handle';
 import type { Countdown } from './countdown';
 import { ExtensionGoneError } from './extension-gone';
 import { describeFailure } from './failure-text';
@@ -113,12 +113,24 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     return compose.gmailFromChoices().some((choice) => sameAddress(choice.address, address));
   }
 
+  function knownSignatures(): KnownSignatures {
+    return {
+      ehlo: config.identities.flatMap((identity) =>
+        identity.signatureHtml ? [identity.signatureHtml] : [],
+      ),
+      gmail: config.gmailSignatures,
+    };
+  }
+
+  // Gmail's From is set before the signature: Gmail may put in a signature of its own when its
+  // From changes, and the window has to see that happen to know it was not the user.
   function applySelection(): void {
     if (config.identities.length === 0 && !controlShown) return;
     const identity = selectedIdentity();
     if (!identity) {
       compose.showSendingAs(null);
       if (!sameAddress(compose.gmailFrom(), selected)) compose.setGmailFrom(selected);
+      compose.setSignature(null);
       return;
     }
     compose.setGmailFrom(gmailOffers(identity.address) ? identity.address : gmailAccount);
@@ -128,6 +140,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       via: identity.providerLabel,
       color: identity.color,
     });
+    compose.setSignature(identity.signatureHtml ?? null);
   }
 
   function chooseFrom(address: string): void {
@@ -165,6 +178,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     controlShown = false;
     selected = gmailAccount;
     compose.showSendingAs(null);
+    compose.setSignature(null);
     compose.showError(
       'ehlo could not show its From control in this window, so this window sends through Gmail.',
       [],
@@ -191,7 +205,13 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   }
 
   function followGmail(address: string): void {
-    if (closed || state === 'loading' || selectedIdentity()) return;
+    if (closed || state === 'loading') return;
+    const identity = selectedIdentity();
+    if (identity) {
+      // Gmail may have swapped in a signature of its own a moment after its From changed.
+      compose.setSignature(identity.signatureHtml ?? null);
+      return;
+    }
     const entry = findEntry(entries, address);
     if (!entry || sameAddress(entry.address, selected)) return;
     selected = entry.address;
@@ -604,6 +624,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
 
     if (config.identities.length === 0) return;
 
+    compose.knowSignatures(knownSignatures());
     gmailFromAtOpen = compose.gmailFrom();
     entries = currentEntries();
     const rememberedEntry = findEntry(entries, remembered);
