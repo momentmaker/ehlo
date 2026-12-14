@@ -120,25 +120,27 @@ unrelated to the single purpose, and not used to determine creditworthiness or f
 
 **Privacy policy:** <https://ehlo.orchurate.com/privacy/>
 
-## Notes for the reviewer
+## Test instructions
+
+The dashboard has a username, a password and 500 characters of instructions. ehlo has no login
+of its own, so the two fields are free for what a reviewer needs to send one message: an
+address on a verified domain, and a Resend key.
+
+**With a key for the reviewer** (recommended). Make a Resend key for this purpose only, with
+"Sending access" for one domain, and delete it once the listing is approved.
+
+- **Username:** an address on that domain
+- **Password:** the key
+- **Additional instructions:**
 
 ```
-ehlo runs on mail.google.com. To see it work end to end you need a Gmail account, a domain you
-control, and a free Resend account (https://resend.com) with that domain verified.
+ehlo has no login of its own. To test: open Gmail, click ehlo's toolbar icon, then "Set up your first address". Enter your Gmail address, the address given above as Username, any name, and the Resend key given above as Password. Press "Send test". Then reload Gmail, compose, choose that address in From and press Send: a 5-second countdown, then a "Sent as" notice. A demo of the same interface needs no account: https://ehlo.orchurate.com
+```
 
-1. Open the extension's options (toolbar icon, "Set up your first address").
-2. Add an address on the domain, the name to show, and a Resend API key with "Sending access".
-3. Press "Send test" on the address's card. A message from that address arrives in Gmail.
-4. Reload Gmail and open a compose window. The From control lists the Gmail address and the
-   address just added. Choose the added one and press Send: a five-second countdown with
-   Cancel is shown, then a "Sent as …" notice.
+**Without one.** Leave username and password empty.
 
-Without a Resend key the From control and the options page can still be looked at; sending
-from an own address then stops with a message that says a key is missing.
-
-A demo of the same interface, built from the extension's own code, runs at
-https://ehlo.orchurate.com and needs no account. The setup guide is at
-https://ehlo.orchurate.com/guide/ and the source at https://github.com/momentmaker/ehlo.
+```
+ehlo has no login of its own. Sending needs the tester's own free Resend account (resend.com) with a verified domain: in ehlo's options add an address on that domain and a Resend key with "Sending access", press "Send test", then reload Gmail and choose the address in From. Without a key the options page and its forms can still be seen. A demo of the same interface, built from the extension's code, needs no account: https://ehlo.orchurate.com
 ```
 
 ## After the listing is public
