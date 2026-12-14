@@ -72,6 +72,9 @@ GitHub, install button) and footer (GitHub, Guide, Privacy, the license, and the
 counting visits from section 9). Each has a title, a description, a share image and the
 favicon, both made from the existing logo.
 
+The site also has a `sitemap.xml` and a `robots.txt`, and each guide page has an "On this page"
+list of its sections.
+
 ## 5. The home page
 
 Top to bottom:
@@ -106,6 +109,10 @@ The two boundaries are constants in one module; the second is the extension's ow
 `SEND_AS_CUTOFF`. All three texts are in the page and a script shows one. Without scripts the
 page shows the state that was current when it was built, and a scheduled run of the deploy
 workflow on the first of January and of February keeps that right.
+
+The number of days in the date line is written by the page's script, because a number baked in
+when the site is built would be wrong the next day. Without scripts the line reads "Starting
+in January 2027".
 
 ### 5.2 The install button
 
@@ -175,6 +182,12 @@ footer says: "No cookies. Visits are counted with Umami, which stores nothing on
 device." The privacy page says the same at length, and says that the extension counts
 nothing.
 
+The first plan's policy allows the site itself and Umami only. Google's DNS service is added to
+the policy, and to the privacy page's part about this website, by the second plan, together
+with the checker that uses it. The Umami tag carries no integrity hash: the script changes
+whenever Umami is updated, and a hash would then silently stop the counting. The policy limits
+what that script can reach to its own origin.
+
 ## 10. Motion
 
 | # | Effect | What happens | Reduced motion |
@@ -210,6 +223,9 @@ is off screen; no effect moves the page's layout; decoration is hidden from scre
 - `dist-site/` holds a `CNAME` file with `ehlo.orchurate.com`. The DNS record is a CNAME from
   `ehlo.orchurate.com` to `momentmaker.github.io`. HTTPS is enforced once GitHub has issued
   the certificate.
+
+GitHub ignores the `CNAME` file for a site deployed by a workflow. The domain is set in the
+repository's Pages settings.
 
 ## 13. Changes to the extension
 
@@ -247,7 +263,9 @@ on its own.
 
 ## 16. Still needed from the owner
 
-- The Umami script address and a website ID for `ehlo.orchurate.com`. The site ships without
-  counting until they are set.
-- The Chrome Web Store address, when the listing exists.
-- A yes before the DNS record for `ehlo.orchurate.com` is added.
+- The Chrome Web Store address, when the listing exists. It goes in `storeUrl` in
+  `site/config.ts`.
+- A release on GitHub with the zip attached, so that "Install from GitHub" leads somewhere
+  (`docs/release.md`, steps 4 to 6).
+
+Given on 2026-12-14: the Umami script address and website ID, and the yes for the DNS record.
