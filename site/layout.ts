@@ -16,7 +16,8 @@ export interface Page {
 
 export const INSTALL_SECTION = '/guide/#3-install-ehlo';
 
-const MARK =
+// The logo, also used by the pictures for the store listing.
+export const MARK =
   '<svg class="mark" viewBox="0 0 128 128" aria-hidden="true">' +
   '<rect width="128" height="128" rx="28" fill="#1c1b19"/>' +
   '<path d="M30 64H90A30 30 0 1 0 81.2 85.2" fill="none" stroke="#fbfaf7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>' +

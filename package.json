@@ -10,6 +10,7 @@
     "package": "node scripts/package.mjs",
     "icons": "node scripts/icons.mjs",
     "share-image": "node scripts/share-image.mjs",
+    "store-images": "node scripts/store-images.mjs",
     "site": "node scripts/site.mjs",
     "site:serve": "npm run site && node scripts/site-serve.mjs",
     "test": "vitest run",

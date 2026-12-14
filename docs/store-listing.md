@@ -56,16 +56,19 @@ address. It tells you what failed.
 
 ## Pictures
 
-- **Icon:** `icons/icon-128.png`
-- **Screenshots**, 1280 by 800, taken in real Gmail with example addresses on screen:
-  1. A compose window with the From list open, showing a Gmail address and two of your own
-  2. The countdown, "Sending as … in 5s", with Cancel
-  3. The "Sent as …" notice and the "Sent with ehlo" entry in the sidebar
-  4. The options page with an address card, its health chips and an open domain check
-  5. The address form with a signature and its preview
-- **Small promo tile**, 440 by 280: the logo, the word `ehlo`, and "Keep your own address in
-  Gmail's From." on the site's paper color. `assets/share.svg` is the same design at another
-  size.
+All in `store/images/`, made by `npm run store-images` from `store/scenes.ts`. Each one is drawn
+with the extension's own interface around made-up people and an example domain.
+
+| Field                           | File                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| Store icon, 128 by 128          | `icon-128.png` (the logo with the clear space the store asks for)            |
+| Screenshot 1                    | `screenshot-1-from.png`: the From list, open                                 |
+| Screenshot 2                    | `screenshot-2-send.png`: the countdown, with Cancel                          |
+| Screenshot 3                    | `screenshot-3-signatures.png`: two addresses, two signatures                 |
+| Screenshot 4                    | `screenshot-4-check.png`: the domain check, with advice for a missing record |
+| Screenshot 5                    | `screenshot-5-yours.png`: what leaves the browser, and what does not exist   |
+| Small promo tile, 440 by 280    | `promo-small-440x280.png`                                                    |
+| Marquee promo tile, 1400 by 560 | `promo-marquee-1400x560.png`                                                 |
 
 ## Privacy practices
 

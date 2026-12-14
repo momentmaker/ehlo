@@ -1,0 +1,299 @@
+/* The layout of the store pictures. Everything inside them is styled by the extension's and
+   the site's own stylesheets, which the picture script puts beside this file. */
+html,
+body {
+  margin: 0;
+}
+
+.picture {
+  overflow: hidden;
+}
+
+.picture::before {
+  background-image: url('grain.svg');
+  opacity: 0.1;
+}
+
+.shot {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: 288px minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+  width: 800px;
+  height: 500px;
+  padding: 34px 42px;
+}
+
+.shot-brand {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 22px;
+}
+
+.shot-brand .mark {
+  width: 28px;
+  height: 28px;
+}
+
+.shot-brand .wordmark {
+  font-size: 21px;
+}
+
+.shot h1 {
+  font-size: 36px;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.shot h1 s {
+  color: var(--bad-ink);
+  text-decoration-thickness: 0.09em;
+  white-space: nowrap;
+}
+
+.shot-text {
+  margin-top: 16px;
+  color: var(--quiet);
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+
+.shot-stage {
+  position: relative;
+  min-width: 0;
+}
+
+.shot .compose-window {
+  font-size: 13px;
+}
+
+.shot .demo-body {
+  min-height: 104px;
+}
+
+/* The postmark sits under the words, where nothing else is. */
+.shot .postmark {
+  top: auto;
+  right: auto;
+  bottom: 30px;
+  left: 42px;
+  width: 78px;
+  height: 78px;
+}
+
+/* The real list places itself at the From control and grows to the right, which in Gmail has
+   room. Here its right edge is held at the window's. */
+.picture .ehlo-from-list {
+  right: 50px;
+  left: auto !important;
+  font-size: 12px;
+}
+
+/* A picture is taken at one instant: the marker must not be caught fading in. */
+.picture .ehlo-chip {
+  max-width: 62%;
+  animation: none;
+}
+
+/* Two windows, one over the corner of the other, each with its own address and signature. */
+.picture-signatures .shot {
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+
+.picture-signatures .shot-stage {
+  height: 456px;
+}
+
+/* Without the empty line of the message, the first window's signature shows above the second. */
+.picture-signatures .demo-body {
+  min-height: 0;
+}
+
+.picture-signatures .demo-body > div:nth-child(2) {
+  display: none;
+}
+
+.picture-signatures .shot {
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 30px;
+}
+
+.picture-signatures .shot h1 {
+  font-size: 32px;
+}
+
+/* Each window is a layer of its own, so the marker of the one behind stays behind. */
+.picture-signatures .compose {
+  position: absolute;
+  width: 404px;
+  isolation: isolate;
+}
+
+.picture-signatures .compose:first-child {
+  top: 0;
+  left: 0;
+}
+
+.picture-signatures .compose:last-child {
+  right: 0;
+  bottom: 0;
+}
+
+.picture-signatures .compose-row:nth-child(3),
+.picture-signatures .compose-row:nth-child(4),
+.picture-marquee .compose-row:nth-child(3),
+.picture-marquee .compose-row:nth-child(4) {
+  display: none;
+}
+
+.shot-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 18px 40px -18px rgb(0 0 0 / 0.25);
+}
+
+.shot-card .checker {
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+
+.shot-card .checker label {
+  display: none;
+}
+
+.shot-card .checker .btn {
+  padding: 10px 13px;
+  font-size: 13.5px;
+}
+
+.shot-card .checker input {
+  width: 10.5em;
+}
+
+.shot-card .records {
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+
+.shot-card .checker-result {
+  min-height: 0;
+  font-size: 14.5px;
+}
+
+.shot-card .records .checked {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+
+.shot-card .route {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.shot-card .routes {
+  margin-top: 0;
+}
+
+.shot-card .node {
+  padding: 9px 12px;
+  font-size: 13.5px;
+}
+
+.shot-card .wire {
+  font-size: 12.5px;
+}
+
+.facts {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.facts li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* The marquee is short: no room for the postmark under its words. */
+.picture-marquee .postmark {
+  display: none;
+}
+
+.picture-marquee .shot {
+  grid-template-columns: 372px minmax(0, 1fr);
+  width: 875px;
+  height: 350px;
+}
+
+.picture-marquee .shot h1 {
+  font-size: 35px;
+}
+
+.tile {
+  position: relative;
+  box-sizing: border-box;
+  width: 550px;
+  height: 350px;
+  padding: 46px 50px;
+}
+
+.tile .shot-brand .mark {
+  width: 46px;
+  height: 46px;
+}
+
+.tile .shot-brand .wordmark {
+  font-size: 36px;
+}
+
+.tile h1 {
+  margin-top: 36px;
+  font-size: 46px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.tile > .dot {
+  position: absolute;
+  right: 50px;
+  bottom: 46px;
+  width: 22px;
+  height: 22px;
+}
+
+/* The store asks for a 128 pixel icon with 16 pixels of clear space around the artwork. */
+html:has(.picture-icon),
+.picture-icon {
+  background: transparent;
+}
+
+.picture-icon {
+  display: grid;
+  width: 512px;
+  height: 512px;
+  place-items: center;
+}
+
+.picture-icon::before {
+  display: none;
+}
+
+.picture-icon .mark {
+  width: 384px;
+  height: 384px;
+}
