@@ -1,3 +1,4 @@
+import { isDomainCheck } from '../domain/domain-check';
 import type { DomainCheck } from '../domain/domain-check';
 import type { Connection, GmailAlias, Identity, Settings, TestOutcome } from '../types';
 import { LEGACY_CONNECTION_ID, normalizeSettings, pickColor, sameAddress } from './schema';
@@ -23,6 +24,13 @@ export function createStore(area: KeyValueArea) {
     return typeof stored === 'object' && stored !== null && !Array.isArray(stored)
       ? (stored as Record<string, T>)
       : {};
+  }
+
+  async function readDomainChecks(): Promise<Record<string, DomainCheck>> {
+    const stored = await readRecord<unknown>('domainChecks');
+    const known: Record<string, DomainCheck> = {};
+    for (const [id, check] of Object.entries(stored)) if (isDomainCheck(check)) known[id] = check;
+    return known;
   }
 
   let conversion: Promise<void> | null = null;
@@ -165,11 +173,11 @@ export function createStore(area: KeyValueArea) {
     },
 
     getDomainChecks(): Promise<Record<string, DomainCheck>> {
-      return readRecord<DomainCheck>('domainChecks');
+      return readDomainChecks();
     },
 
     async saveDomainCheck(identityId: string, check: DomainCheck): Promise<void> {
-      const all = await readRecord<DomainCheck>('domainChecks');
+      const all = await readDomainChecks();
       await area.set({ domainChecks: { ...all, [identityId]: check } });
     },
 
@@ -182,7 +190,7 @@ export function createStore(area: KeyValueArea) {
     async forgetAddress(identityId: string): Promise<void> {
       const [tests, checks] = await Promise.all([
         readRecord<TestOutcome>('lastTests'),
-        readRecord<DomainCheck>('domainChecks'),
+        readDomainChecks(),
       ]);
       const without = <T>(all: Record<string, T>): Record<string, T> =>
         Object.fromEntries(Object.entries(all).filter(([id]) => id !== identityId));

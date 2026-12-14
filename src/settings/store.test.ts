@@ -203,6 +203,13 @@ describe('domain checks', () => {
     expect(await store.getDomainChecks()).toEqual({ a: { ...CHECK, at: 2 }, b: CHECK });
   });
 
+  it('reads a check of a shape it does not know as no check', async () => {
+    const store = createStore(
+      memoryArea({ domainChecks: { a: CHECK, b: { at: 1, domain: 'example.com' }, c: 'found' } }),
+    );
+    expect(await store.getDomainChecks()).toEqual({ a: CHECK });
+  });
+
   it('is forgotten together with the test result of a removed address', async () => {
     const store = createStore(memoryArea());
     await store.saveDomainCheck('a', CHECK);

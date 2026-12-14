@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkDomain, DMARC_RULE, domainOf } from './domain-check';
+import { checkDomain, DMARC_RULE, domainOf, isDomainCheck } from './domain-check';
 import type { DnsRule, TxtLookup } from './domain-check';
 
 const NOW = Date.UTC(2026, 11, 14);
@@ -139,5 +139,43 @@ describe('checkDomain', () => {
     const lookup = lookupIn({ '_dmarc.example.com': ['v=DMARC1; p=none;'] });
     const check = await checkDomain('example.com', [DMARC_RULE], lookup, NOW);
     expect(check.lines[0]?.advice).toBeNull();
+  });
+});
+
+describe('isDomainCheck', () => {
+  const LINE = {
+    key: 'dkim',
+    label: 'DKIM',
+    state: 'found',
+    name: 'resend._domainkey.example.com',
+    advice: null,
+    answered: true,
+  };
+  const STORED = { at: 1, domain: 'example.com', lines: [LINE] };
+
+  it('accepts a check as ehlo stores it', () => {
+    expect(isDomainCheck(STORED)).toBe(true);
+    expect(isDomainCheck({ ...STORED, lines: [{ ...LINE, advice: 'Add it.' }] })).toBe(true);
+  });
+
+  it.each([
+    ['nothing', null],
+    ['a bare string', 'found'],
+    ['no time', { ...STORED, at: undefined }],
+    ['a time that is not a number', { ...STORED, at: Number.NaN }],
+    ['no domain', { ...STORED, domain: 7 }],
+    ['lines that are not a list', { ...STORED, lines: {} }],
+    ['a line that is not an object', { ...STORED, lines: [null] }],
+    ['a line with an unknown record', { ...STORED, lines: [{ ...LINE, key: 'bimi' }] }],
+    ['a line with an unknown state', { ...STORED, lines: [{ ...LINE, state: 'ok' }] }],
+    ['a line without a label', { ...STORED, lines: [{ ...LINE, label: undefined }] }],
+    ['a line without a name', { ...STORED, lines: [{ ...LINE, name: undefined }] }],
+    ['a line whose advice is not text', { ...STORED, lines: [{ ...LINE, advice: 3 }] }],
+    [
+      'a line from before answers were recorded',
+      { ...STORED, lines: [{ ...LINE, answered: undefined }] },
+    ],
+  ])('rejects %s', (_what, value) => {
+    expect(isDomainCheck(value)).toBe(false);
   });
 });

@@ -31,6 +31,37 @@ export interface DomainCheck {
   lines: CheckLine[];
 }
 
+const KEYS: readonly string[] = ['dkim', 'spf', 'dmarc'];
+const STATES: readonly string[] = ['found', 'missing', 'unclear'];
+
+function isCheckLine(value: unknown): value is CheckLine {
+  if (typeof value !== 'object' || value === null) return false;
+  const line = value as Record<string, unknown>;
+  return (
+    typeof line.key === 'string' &&
+    KEYS.includes(line.key) &&
+    typeof line.state === 'string' &&
+    STATES.includes(line.state) &&
+    typeof line.label === 'string' &&
+    typeof line.name === 'string' &&
+    (line.advice === null || typeof line.advice === 'string') &&
+    typeof line.answered === 'boolean'
+  );
+}
+
+// Stored checks outlive the version that wrote them, so what is read back is not taken on trust.
+export function isDomainCheck(value: unknown): value is DomainCheck {
+  if (typeof value !== 'object' || value === null) return false;
+  const check = value as Record<string, unknown>;
+  return (
+    typeof check.at === 'number' &&
+    Number.isFinite(check.at) &&
+    typeof check.domain === 'string' &&
+    Array.isArray(check.lines) &&
+    check.lines.every(isCheckLine)
+  );
+}
+
 // Resolves to the TXT records at a name, or null when the DNS service had no usable answer.
 // Rejects when the service could not be reached.
 export type TxtLookup = (name: string) => Promise<string[] | null>;
