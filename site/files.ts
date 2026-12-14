@@ -5,6 +5,7 @@ import { escapeHtml } from './html';
 import { layout, type Page } from './layout';
 import { notFoundPage } from './not-found';
 import type { Manifest } from './permissions';
+import { privacyPage } from './privacy';
 
 export { SITE } from './config';
 
@@ -44,6 +45,7 @@ export function sitePages(input: SiteInput): Page[] {
       input.cloudflare,
       "Resend's DNS records for a domain at Cloudflare, and the DMARC record, step by step.",
     ),
+    privacyPage(input.site),
     notFoundPage(),
   ];
 }

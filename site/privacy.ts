@@ -1,0 +1,46 @@
+import type { SiteConfig } from './config';
+import { escapeHtml } from './html';
+import type { Page } from './layout';
+import { countsVisits } from './policy';
+
+// Change this whenever the words below change.
+export const PRIVACY_UPDATED = 'December 14, 2026';
+
+const COUNTED = `<p>Visits are counted with <a href="https://umami.is">Umami</a>, an open-source counter that uses no cookies and stores nothing on your device. For each page opened it records the page, the site you came from, and your browser, system, screen size, language and country in general terms. It does not store your IP address, and it cannot follow you to another site. It also counts presses of the install button and of links to the guide, by name only. If your browser sends Do Not Track, nothing is counted.</p>`;
+
+const UNCOUNTED = '<p>Visits are not counted.</p>';
+
+export function privacyPage(site: SiteConfig): Page {
+  const repo = escapeHtml(site.repoUrl);
+  return {
+    path: '/privacy/',
+    title: 'Privacy · ehlo',
+    description:
+      'What leaves your browser when you use ehlo, what is kept and where, and what this website records.',
+    body: `<section class="band narrow">
+<article class="prose">
+<h1>Privacy</h1>
+<p class="muted">Last changed ${PRIVACY_UPDATED}.</p>
+<p>ehlo is a browser extension with no server behind it. The people who make it receive nothing from it: no message, no address, no key, and no count of who uses it.</p>
+<h2 id="extension">The extension</h2>
+<h3>What leaves your browser</h3>
+<ul>
+<li><b>The messages you send from your own address</b> go to Resend (<code>api.resend.com</code>) with your own Resend key, so that Resend can deliver them. That is their recipients, their text and their attachments. Resend handles them under <a href="https://resend.com/legal/privacy-policy">its own privacy policy</a>.</li>
+<li><b>Your domain's name</b> goes to Google's public DNS service (<code>dns.google</code>), only when you press Check domain. No address, key or message goes with it.</li>
+<li><b>Nothing else.</b> ehlo uses the InboxSDK library to find Gmail's compose windows, and blocks that library's own reports to its maker.</li>
+</ul>
+<p>To send your attachments, ehlo fetches them from Gmail inside your own signed-in session. They go into the message and nowhere else.</p>
+<h3>What is kept, and where</h3>
+<p>Your addresses, names, colors, signatures, settings and Resend key are kept in Chrome's own storage for extensions, on your computer. The key is never given to Gmail's page. Removing the extension removes all of it.</p>
+<h3>What ehlo does not do</h3>
+<p>It has no accounts and no sign-in with Google. It counts nothing and reports nothing. It shows no advertising, and no data is sold or shared, because none is collected.</p>
+<h2 id="website">This website</h2>
+<p>This site sets no cookies and stores nothing on your device.</p>
+${countsVisits(site) ? COUNTED : UNCOUNTED}
+<p>The pages are served by GitHub Pages, which, like any web host, sees the requests made to it. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> covers that.</p>
+<h2 id="questions">Questions</h2>
+<p>Open an issue <a href="${repo}/issues">on GitHub</a>.</p>
+</article>
+</section>`,
+  };
+}

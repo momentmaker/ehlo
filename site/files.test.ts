@@ -32,6 +32,7 @@ describe('siteFiles', () => {
       'index.html',
       'guide/index.html',
       'guide/cloudflare/index.html',
+      'privacy/index.html',
       '404.html',
       'CNAME',
       'robots.txt',
@@ -59,6 +60,7 @@ describe('siteFiles', () => {
     expect(fileContent('sitemap.xml')).toContain(
       '<loc>https://ehlo.orchurate.com/guide/cloudflare/</loc>',
     );
+    expect(fileContent('sitemap.xml')).toContain('<loc>https://ehlo.orchurate.com/privacy/</loc>');
   });
 
   it('keeps the anchors that the extension and the install button lead to', () => {
@@ -97,5 +99,38 @@ describe.each(pages)('$path', ({ content }) => {
       element.getAttributeNames().filter((name) => name.startsWith('on')),
     );
     expect(handlers).toEqual([]);
+  });
+});
+
+describe('links', () => {
+  const documents = new Map(
+    pages.map((page) => [`/${page.path.replace(/index\.html$/, '')}`, parse(page.content)]),
+  );
+
+  function resolves(href: string, from: Document): boolean {
+    const [path = '', fragment = ''] = href.split('#');
+    const target = path === '' ? from : documents.get(path);
+    if (target === undefined) return STATIC_PATHS.includes(path);
+    return fragment === '' || target.getElementById(fragment) !== null;
+  }
+
+  it('inside the site all lead to a page, a file or a heading that exists', () => {
+    const broken: string[] = [];
+    for (const [from, doc] of documents)
+      for (const link of doc.querySelectorAll('a[href]')) {
+        const href = link.getAttribute('href') ?? '';
+        if (/^(https:|mailto:)/.test(href)) continue;
+        if (!resolves(href, doc)) broken.push(`${from} → ${href}`);
+      }
+    expect(broken).toEqual([]);
+  });
+
+  it('to other sites all use https', () => {
+    const plain = pages.flatMap((page) =>
+      [...parse(page.content).querySelectorAll('a[href^="http:"]')].map((a) =>
+        a.getAttribute('href'),
+      ),
+    );
+    expect(plain).toEqual([]);
   });
 });
