@@ -7,10 +7,10 @@ export interface Overlay {
   hide(): void;
 }
 
-function button(doc: Document, label: string): HTMLButtonElement {
+function button(doc: Document, label: string, className = 'ehlo-button'): HTMLButtonElement {
   const element = doc.createElement('button');
   element.type = 'button';
-  element.className = 'ehlo-button';
+  element.className = className;
   element.textContent = label;
   return element;
 }
@@ -22,23 +22,59 @@ export function createOverlay(host: HTMLElement): Overlay {
   element.setAttribute('role', 'status');
   element.tabIndex = -1;
 
-  const text = doc.createElement('div');
+  const tag = doc.createElement('div');
+  tag.className = 'ehlo-tag';
+  tag.textContent = 'ehlo';
+  const line = doc.createElement('div');
+  line.className = 'ehlo-overlay-line';
+  const dot = doc.createElement('span');
+  dot.className = 'ehlo-dot';
+  const text = doc.createElement('span');
   text.className = 'ehlo-overlay-text';
-  const cancel = button(doc, 'Cancel');
-  element.append(text, cancel);
+  line.append(dot, text);
+  const track = doc.createElement('div');
+  track.className = 'ehlo-overlay-track';
+  const fill = doc.createElement('div');
+  fill.className = 'ehlo-overlay-fill';
+  track.append(fill);
+  const cancel = button(doc, 'Cancel', 'ehlo-button ehlo-button-primary');
+  element.append(tag, line, track, cancel);
 
   let onCancel: (() => void) | null = null;
   cancel.addEventListener('click', () => onCancel?.());
 
   function keepFromDraft(event: Event): void {
+    if (event.type === 'keydown' && (event as KeyboardEvent).key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      onCancel?.();
+      return;
+    }
     if (event.target instanceof Node && element.contains(event.target)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   }
 
+  function drain(countdown: OverlayState['countdown']): void {
+    track.hidden = countdown === undefined || countdown.total <= 0;
+    if (countdown === undefined || countdown.total <= 0) return;
+    const share = (seconds: number): string =>
+      `${(Math.min(countdown.total, Math.max(0, seconds)) / countdown.total) * 100}%`;
+    // Start from where this second begins, then let the stylesheet glide to where it ends.
+    fill.style.transition = 'none';
+    fill.style.width = share(countdown.remaining);
+    void fill.offsetWidth;
+    fill.style.transition = '';
+    fill.style.width = share(countdown.remaining - 1);
+  }
+
   return {
     show(state) {
       text.textContent = state.text;
+      dot.hidden = state.color === undefined;
+      dot.style.backgroundColor = state.color ?? '';
+      fill.style.backgroundColor = state.color ?? '';
+      drain(state.countdown);
       onCancel = state.onCancel;
       cancel.hidden = state.onCancel === null;
       if (element.isConnected) return;
@@ -62,6 +98,8 @@ export function fillNotice(element: HTMLElement, message: string, actions: Error
   element.classList.add('ehlo-notice');
   element.setAttribute('role', 'alert');
 
+  const dot = doc.createElement('span');
+  dot.className = 'ehlo-status-dot';
   const text = doc.createElement('span');
   text.className = 'ehlo-notice-text';
   text.textContent = message;
@@ -71,5 +109,5 @@ export function fillNotice(element: HTMLElement, message: string, actions: Error
     actionButton.addEventListener('click', () => action.run());
     return actionButton;
   });
-  element.replaceChildren(text, ...buttons);
+  element.replaceChildren(dot, text, ...buttons);
 }

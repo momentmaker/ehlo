@@ -110,11 +110,12 @@ function start(): void {
   function notify(notice: PageNotice): void {
     noticesShown += 1;
     const key = `notice-${noticesShown}`;
+    const emphasis = notice.address === undefined ? [] : [notice.address];
     if (notice.kind === 'unsent') {
-      banner.show(key, notice.text);
+      banner.show(key, notice.text, { emphasis });
       return;
     }
-    banner.show(key, notice.text, { kind: 'done' });
+    banner.show(key, notice.text, { kind: 'done', emphasis, color: notice.color });
     setTimeout(() => banner.hide(key), SENT_NOTICE_MS);
   }
 

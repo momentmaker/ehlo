@@ -1169,3 +1169,38 @@ describe('a tab that lost touch with ehlo', () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe("the address's color", () => {
+  it('is carried by the countdown, with how much time is left', async () => {
+    const { compose, countdown } = await sendAsWork();
+    expect(compose.state.overlay).toMatchObject({
+      color: WORK.color,
+      countdown: { total: 5, remaining: 5 },
+    });
+    countdown.started[0]?.onTick(3);
+    expect(compose.state.overlay?.countdown).toEqual({ total: 5, remaining: 3 });
+  });
+
+  it('is carried while sending, without a countdown', async () => {
+    const { compose, countdown, send } = await sendAsWork();
+    send.mockImplementationOnce(() => new Promise(() => undefined));
+    countdown.finish();
+    await settle();
+    expect(compose.state.overlay).toMatchObject({
+      text: 'Sending as me@example.com…',
+      color: WORK.color,
+    });
+    expect(compose.state.overlay?.countdown).toBeUndefined();
+  });
+
+  it('is carried by the notice that the message was sent, with the address', async () => {
+    const { countdown, notify } = await sendAsWork();
+    countdown.finish();
+    await settle();
+    expect(notify.mock.calls[0]?.[0]).toMatchObject({
+      kind: 'sent',
+      address: WORK.address,
+      color: WORK.color,
+    });
+  });
+});

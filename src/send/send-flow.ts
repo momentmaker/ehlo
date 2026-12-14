@@ -39,6 +39,9 @@ export interface SendFlowDeps {
 export interface PageNotice {
   kind: 'sent' | 'unsent';
   text: string;
+  // The ehlo address the notice is about, when there is one.
+  address?: string;
+  color?: string;
 }
 
 const MAX_SHOWN_SUBJECT = 60;
@@ -260,7 +263,11 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     state = 'sending';
     if (!closed) {
       compose.clearError();
-      compose.showOverlay({ text: `Sending as ${identity.address}…`, onCancel: null });
+      compose.showOverlay({
+        text: `Sending as ${identity.address}…`,
+        onCancel: null,
+        color: identity.color,
+      });
     }
 
     let result: SendResult;
@@ -277,6 +284,8 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
         deps.notify({
           kind: 'sent',
           text: `Sent ${naming(payload.draft.subject)} as ${identity.address}. Its draft is still in Drafts and can be deleted.`,
+          address: identity.address,
+          color: identity.color,
         });
         return;
       }
@@ -285,6 +294,8 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       deps.notify({
         kind: 'sent',
         text: `Sent as ${identity.address}. Gmail's "Draft discarded" notice is about the leftover draft, not your message.`,
+        address: identity.address,
+        color: identity.color,
       });
       return;
     }
@@ -302,6 +313,8 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       deps.notify({
         kind: 'unsent',
         text: `ehlo could not send ${naming(payload.draft.subject)}. ${describeFailure(result, identity)} It is still in Drafts.`,
+        address: identity.address,
+        color: identity.color,
       });
       return;
     }
@@ -333,6 +346,8 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       compose.showOverlay({
         text: `Sending as ${identity.address} in ${remaining}s`,
         onCancel: cancelAttempt,
+        color: identity.color,
+        countdown: { total: seconds, remaining },
       });
     };
 
@@ -442,6 +457,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     compose.showOverlay({
       text: `Preparing to send as ${identity.address}…`,
       onCancel: cancelAttempt,
+      color: identity.color,
     });
     try {
       await prepare(identity, options, mine);

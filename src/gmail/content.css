@@ -148,6 +148,7 @@
     sans-serif;
   pointer-events: none;
   transform: translateY(-50%);
+  animation: ehlo-fade-in 160ms ease-out;
 }
 
 .ehlo-chip-text {
@@ -170,13 +171,40 @@
   justify-content: center;
   gap: 12px;
   padding: 16px;
-  background: rgb(255 255 255 / 92%);
-  color: #202124;
+  background: rgb(251 250 247 / 94%);
+  color: #1c1b19;
   font:
-    14px/1.4 Roboto,
+    14px/1.4 -apple-system,
+    'Segoe UI',
+    Roboto,
     Arial,
     sans-serif;
   text-align: center;
+}
+
+.ehlo-overlay [hidden] {
+  display: none;
+}
+
+.ehlo-overlay-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ehlo-overlay-track {
+  overflow: hidden;
+  width: min(220px, 60%);
+  height: 3px;
+  border-radius: 2px;
+  background: #e9e6df;
+}
+
+.ehlo-overlay-fill {
+  width: 100%;
+  height: 100%;
+  background: #1c1b19;
+  transition: width 1s linear;
 }
 
 .ehlo-notice {
@@ -185,12 +213,21 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: #fce8e6;
-  color: #b3261e;
+  border-top: 1px solid #e9e6df;
+  border-bottom: 1px solid #e9e6df;
+  background: #fbfaf7;
+  color: #1c1b19;
   font:
-    13px/1.4 Roboto,
+    13px/1.4 -apple-system,
+    'Segoe UI',
+    Roboto,
     Arial,
     sans-serif;
+}
+
+.ehlo-notice-text {
+  flex: 1;
+  min-width: 12em;
 }
 
 .ehlo-button {
@@ -358,5 +395,9 @@
   .ehlo-banner,
   .ehlo-chip {
     animation: none;
+  }
+
+  .ehlo-overlay-fill {
+    transition: none;
   }
 }

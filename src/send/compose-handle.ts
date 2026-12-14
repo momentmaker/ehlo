@@ -4,6 +4,10 @@ import type { FromEntry } from './from-entries';
 export interface OverlayState {
   text: string;
   onCancel: (() => void) | null;
+  // The color of the address being sent from.
+  color?: string;
+  // Present while the undo time runs.
+  countdown?: { total: number; remaining: number };
 }
 
 export interface ErrorAction {
