@@ -158,3 +158,32 @@ describe('store', () => {
     expect(await store.getDismissedNudges()).toEqual(['me@gmail.com|a@example.com']);
   });
 });
+
+describe('last test results', () => {
+  it('starts with none', async () => {
+    expect(await createStore(memoryArea()).getLastTests()).toEqual({});
+  });
+
+  it('keeps the latest result per address', async () => {
+    const store = createStore(memoryArea());
+    await store.saveLastTest('a', { at: 1, ok: false, text: 'Rejected' });
+    await store.saveLastTest('b', { at: 2, ok: true, text: 'Sent' });
+    await store.saveLastTest('a', { at: 3, ok: true, text: 'Sent' });
+    expect(await store.getLastTests()).toEqual({
+      a: { at: 3, ok: true, text: 'Sent' },
+      b: { at: 2, ok: true, text: 'Sent' },
+    });
+  });
+
+  it('forgets a removed address and keeps the others', async () => {
+    const store = createStore(memoryArea());
+    await store.saveLastTest('a', { at: 1, ok: true, text: 'Sent' });
+    await store.saveLastTest('b', { at: 2, ok: true, text: 'Sent' });
+    await store.forgetAddress('a');
+    expect(Object.keys(await store.getLastTests())).toEqual(['b']);
+  });
+
+  it('reads damaged data as none', async () => {
+    expect(await createStore(memoryArea({ lastTests: ['x'] })).getLastTests()).toEqual({});
+  });
+});

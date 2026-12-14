@@ -1,4 +1,4 @@
-import type { Connection, GmailAlias, Identity, Settings } from '../types';
+import type { Connection, GmailAlias, Identity, Settings, TestOutcome } from '../types';
 import { LEGACY_CONNECTION_ID, normalizeSettings, pickColor, sameAddress } from './schema';
 
 export interface KeyValueArea {
@@ -15,6 +15,13 @@ type FromChoice = [draftId: string, address: string];
 export function createStore(area: KeyValueArea) {
   async function read(key: string): Promise<unknown> {
     return (await area.get([key]))[key];
+  }
+
+  async function readRecord<T>(key: string): Promise<Record<string, T>> {
+    const stored = await read(key);
+    return typeof stored === 'object' && stored !== null && !Array.isArray(stored)
+      ? (stored as Record<string, T>)
+      : {};
   }
 
   let conversion: Promise<void> | null = null;
@@ -145,6 +152,21 @@ export function createStore(area: KeyValueArea) {
         (entry) => entry !== key,
       );
       await area.set({ dismissedNudges: [...others, key].slice(-MAX_DISMISSED_NUDGES) });
+    },
+
+    getLastTests(): Promise<Record<string, TestOutcome>> {
+      return readRecord<TestOutcome>('lastTests');
+    },
+
+    async saveLastTest(identityId: string, outcome: TestOutcome): Promise<void> {
+      const all = await readRecord<TestOutcome>('lastTests');
+      await area.set({ lastTests: { ...all, [identityId]: outcome } });
+    },
+
+    async forgetAddress(identityId: string): Promise<void> {
+      const all = await readRecord<TestOutcome>('lastTests');
+      const kept = Object.entries(all).filter(([id]) => id !== identityId);
+      await area.set({ lastTests: Object.fromEntries(kept) });
     },
   };
 }

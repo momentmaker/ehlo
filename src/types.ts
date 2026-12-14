@@ -33,6 +33,12 @@ export interface Settings {
   blindCopy: boolean;
 }
 
+export interface TestOutcome {
+  at: number;
+  ok: boolean;
+  text: string;
+}
+
 export interface Contact {
   name: string;
   address: string;
