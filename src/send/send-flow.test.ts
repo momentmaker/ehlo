@@ -1308,11 +1308,22 @@ describe('signatures', () => {
     expect(compose.state.signature).toBe('<div>Work</div>');
   });
 
-  it('leaves the signature as it is when Gmail refuses the change of From', async () => {
+  it('puts the message’s own signature back before it changes Gmail’s From to a Gmail address', async () => {
+    const { compose } = await setup({ config });
+    chooseFrom(compose, SIGNED.address);
+    compose.state.order.length = 0;
+    chooseFrom(compose, GMAIL);
+    expect(compose.state.order.slice(0, 2)).toEqual(['signature', 'from']);
+    expect(compose.state.signature).toBeNull();
+  });
+
+  it('puts ehlo’s signature in again when Gmail refuses the change of From', async () => {
     const { compose } = await setup({ config });
     chooseFrom(compose, SIGNED.address);
     compose.state.gmailAcceptsFromChange = false;
+    compose.state.order.length = 0;
     chooseFrom(compose, GMAIL);
+    expect(compose.state.order).toEqual(['signature', 'from', 'signature']);
     expect(compose.state.signature).toBe('<div>Work</div>');
   });
 

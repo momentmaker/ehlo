@@ -4,6 +4,7 @@ import {
   BLANK_SIGNATURE_KEY,
   cleanSignature,
   isBlankSignature,
+  keyOfElement,
   keyOfSignature,
   signatureFragment,
 } from '../signature/clean-signature';
@@ -43,8 +44,10 @@ function ownBlock(body: HTMLElement): HTMLElement | null {
   return null;
 }
 
+// Read from the page as it is. A cleaned copy would leave out what a signature may not hold, and
+// what the user added to the block would then read as not being there.
 function keyOf(block: HTMLElement | null): string {
-  return block === null ? BLANK_SIGNATURE_KEY : keyOfSignature(block.innerHTML);
+  return block === null ? BLANK_SIGNATURE_KEY : keyOfElement(block);
 }
 
 function isUsersWriting(node: Node): boolean {
@@ -87,12 +90,18 @@ export function createSignatureBlock(deps: SignatureBlockDeps): SignatureBlock {
     return keys;
   }
 
+  // Noted even when it says the same as one of ehlo's signatures, as it does for anyone who
+  // gave ehlo the signature they use in Gmail: taking it for ehlo's alone would end in removing
+  // Gmail's own signature from the message.
   function noteGmailPut(block: HTMLElement): void {
     const key = keyOf(block);
-    if (key === BLANK_SIGNATURE_KEY || isEhlos(key)) return;
+    if (key === BLANK_SIGNATURE_KEY) return;
     gmailPutHere.add(key);
     const html = cleanSignature(block.innerHTML);
-    if (html.length <= MAX_SIGNATURE_HTML) deps.onGmailSignature(deps.gmailFrom(), html);
+    // Reported only when cleaning lost nothing, or what is kept would not be what Gmail uses.
+    if (html.length <= MAX_SIGNATURE_HTML && keyOfSignature(html) === key) {
+      deps.onGmailSignature(deps.gmailFrom(), html);
+    }
   }
 
   // Only a window nobody has written in shows what Gmail itself put there.
@@ -106,8 +115,7 @@ export function createSignatureBlock(deps: SignatureBlockDeps): SignatureBlock {
   function noteIfGmailChanged(was: string): void {
     const block = ownBlock(deps.body());
     if (block === null) return;
-    const now = keyOf(block);
-    if (now !== was && now !== lastPut) noteGmailPut(block);
+    if (keyOf(block) !== was) noteGmailPut(block);
   }
 
   // Marked as Gmail marks its own, so that Gmail and a later visit of ehlo both find it again.
@@ -188,6 +196,8 @@ export function createSignatureBlock(deps: SignatureBlockDeps): SignatureBlock {
       attempt('change the signature', () => {
         if (html === null || isBlankSignature(html)) putBack();
         else put(html);
+        // What ehlo itself just wrote must not be taken for Gmail's doing when Gmail reports back.
+        if (keyBeforeGmailActed !== null) keyBeforeGmailActed = keyOf(ownBlock(deps.body()));
       });
     },
 

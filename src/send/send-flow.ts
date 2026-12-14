@@ -122,8 +122,9 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     };
   }
 
-  // Gmail's From is set before the signature: Gmail may put in a signature of its own when its
-  // From changes, and the window has to see that happen to know it was not the user.
+  // For an ehlo address Gmail's From is set before the signature: Gmail may put in a signature
+  // of its own when its From changes, and the window has to see that happen to know it was not
+  // the user.
   function applySelection(): void {
     if (config.identities.length === 0 && !controlShown) return;
     const identity = selectedIdentity();
@@ -146,7 +147,11 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
   function chooseFrom(address: string): void {
     const entry = findEntry(entries, address);
     if (!entry) return;
+    // For a Gmail address the message gets its own signature back first: Gmail swaps signatures
+    // by its own rule when its From changes, and only over a signature it knows.
+    if (entry.route === 'gmail') compose.setSignature(null);
     if (entry.route === 'gmail' && !compose.setGmailFrom(entry.address)) {
+      compose.setSignature(selectedIdentity()?.signatureHtml ?? null);
       renderFromControl();
       if (state === 'idle') {
         compose.showError(

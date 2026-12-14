@@ -48,6 +48,10 @@ function build(bodyHtml: string, known: Partial<KnownSignatures> = {}) {
       const mine = own();
       if (mine) mine.innerHTML = html;
     },
+    // What Gmail does in an account with one signature for every address.
+    gmailNowSendsFrom: (address: string) => {
+      gmailFrom = address;
+    },
   };
 }
 
@@ -222,7 +226,79 @@ describe('putting back what was there', () => {
   });
 });
 
+describe('a Gmail signature that says the same as one of ehlo’s', () => {
+  const SAME_AS_WORK = '<div dir="ltr">Ada at Work</div>';
+
+  it('is left in place when a Gmail address is chosen', () => {
+    const { signature, own } = build(EMPTY_LINE + block(SAME_AS_WORK));
+    signature.set(null);
+    expect(own()?.innerHTML).toBe(SAME_AS_WORK);
+  });
+
+  it('is put back after another ehlo signature took its place', () => {
+    const { signature, own } = build(EMPTY_LINE + block(SAME_AS_WORK));
+    signature.set(OTHER);
+    signature.set(null);
+    expect(own()?.innerHTML).toBe(SAME_AS_WORK);
+  });
+
+  it('is reported, so that later windows know it is Gmail’s too', () => {
+    const { onGmailSignature } = build(EMPTY_LINE + block(SAME_AS_WORK));
+    expect(onGmailSignature).toHaveBeenCalledWith(GMAIL, SAME_AS_WORK);
+  });
+});
+
+describe('what the user added to a signature', () => {
+  const ADDED: [string, string][] = [
+    ['a picture pasted from the computer', '<img src="data:image/png;base64,AAAA">'],
+    ['a picture from an http address', '<img src="http://example.com/a.png">'],
+    ['text nested deeper than a signature goes', `${'<div>'.repeat(45)}mine${'</div>'.repeat(45)}`],
+    ['text in a list box', '<select><option>mine</option></select>'],
+    ['a drawing with text', '<svg><text>mine</text></svg>'],
+    ['a very long text', `<div>${'my own words '.repeat(20_000)}</div>`],
+  ];
+
+  it.each(ADDED)('is kept when it is %s', (_what, added) => {
+    const { signature, own } = build(EMPTY_LINE + block(FROM_GMAIL));
+    const mine = own() as HTMLElement;
+    mine.insertAdjacentHTML('beforeend', added);
+    const edited = mine.innerHTML;
+    signature.set(WORK);
+    expect(own()?.innerHTML).toBe(edited);
+  });
+
+  it.each(ADDED)('is not taken for an empty signature when it is only %s', (_what, added) => {
+    const { signature, own } = build(`<div>Dear Bob</div>${block(added)}`);
+    const before = own()?.innerHTML;
+    signature.set(WORK);
+    expect(own()?.innerHTML).toBe(before);
+  });
+});
+
 describe('learning what Gmail uses', () => {
+  it('does not report a signature it could not keep whole, yet still puts it back whole', () => {
+    const withOldPicture = '<div>Ada</div><img src="http://example.com/a.png">';
+    const { signature, own, onGmailSignature } = build(EMPTY_LINE + block(withOldPicture));
+    expect(onGmailSignature).not.toHaveBeenCalled();
+    signature.set(WORK);
+    expect(own()?.innerHTML).toBe(WORK);
+    signature.set(null);
+    expect(own()?.innerHTML).toBe(withOldPicture);
+  });
+
+  it('does not take what it put back itself for something Gmail put in', () => {
+    const { signature, own, onGmailSignature, gmailNowSendsFrom } = build(
+      EMPTY_LINE + block(FROM_GMAIL),
+    );
+    signature.set(WORK);
+    signature.whileGmailActs(() => gmailNowSendsFrom('old@elsewhere.org'));
+    signature.set(null);
+    signature.gmailActed();
+    expect(own()?.innerHTML).toBe(FROM_GMAIL);
+    expect(onGmailSignature).toHaveBeenCalledTimes(1);
+    expect(onGmailSignature).toHaveBeenCalledWith(GMAIL, FROM_GMAIL);
+  });
+
   it('reports the signature a new window opened with, for the address Gmail sends from', () => {
     const { signature, onGmailSignature } = build(EMPTY_LINE + block(FROM_GMAIL) + QUOTE);
     expect(onGmailSignature).toHaveBeenCalledTimes(1);
@@ -234,7 +310,6 @@ describe('learning what Gmail uses', () => {
   it.each([
     ['already holds text', `<div>Dear Bob</div>${block(FROM_GMAIL)}`],
     ['already holds a picture', `<img src="https://example.com/a.png">${block(FROM_GMAIL)}`],
-    ['holds one of ehlo’s signatures', EMPTY_LINE + block(WORK)],
     ['has an empty signature', EMPTY_LINE + block('<br>')],
     ['has no signature', EMPTY_LINE],
     ['has a signature too long to keep', EMPTY_LINE + block(`<div>${'x'.repeat(20_001)}</div>`)],
