@@ -15,13 +15,6 @@ const MINE: Identity = {
   connectionId: 'c1',
   color: '#1a73e8',
 };
-const READY = {
-  level: 'ok' as const,
-  label: 'ready',
-  detail: 'test sent · just now',
-  needsAttention: false,
-};
-
 function model(overrides: Partial<PanelModel> = {}): PanelModel {
   return {
     account: 'me@gmail.com',
@@ -30,7 +23,7 @@ function model(overrides: Partial<PanelModel> = {}): PanelModel {
     groups: [
       {
         gmailAccount: 'me@gmail.com',
-        rows: [{ identity: MINE, health: READY }],
+        rows: [{ identity: MINE, chip: { label: 'ready', level: 'ok' as const } }],
         awaiting: [{ address: 'old@three.example', name: 'Old' }],
       },
     ],
@@ -125,5 +118,17 @@ describe('panelView', () => {
     click(root, 'Guide');
     expect(handlers.onOptions).toHaveBeenCalledTimes(1);
     expect(handlers.onGuide).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a warning chip as a warning', () => {
+    const groups = [
+      {
+        gmailAccount: 'me@gmail.com',
+        rows: [{ identity: MINE, chip: { label: 'no DMARC', level: 'warn' as const } }],
+        awaiting: [],
+      },
+    ];
+    const root = render(model({ groups }), actions());
+    expect(root.querySelector('.chip.warn')?.textContent).toBe('no DMARC');
   });
 });

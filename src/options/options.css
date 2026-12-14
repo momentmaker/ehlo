@@ -48,6 +48,32 @@
   color: var(--quiet);
 }
 
+.sub {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.checks {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.advice {
+  flex-basis: 100%;
+  color: var(--quiet);
+}
+
 .found {
   border-style: dashed;
 }

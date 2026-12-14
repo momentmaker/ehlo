@@ -1,8 +1,8 @@
 import type { WhoReply } from '../background/tab-protocol';
+import type { DomainCheck } from '../domain/domain-check';
 import { sameAddress } from '../settings/schema';
 import { groupByAccount } from '../status/groups';
-import { addressHealth } from '../status/health';
-import type { Health } from '../status/health';
+import { addressHealth, domainHealth, summaryChip } from '../status/health';
 import type { Connection, GmailAlias, Identity, TestOutcome } from '../types';
 
 export interface PanelTab {
@@ -17,13 +17,15 @@ export interface PanelInput {
   identities: Identity[];
   connections: Connection[];
   lastTests: Record<string, TestOutcome>;
+  domainChecks: Record<string, DomainCheck>;
   aliases: Record<string, GmailAlias[]>;
   now: number;
 }
 
 export interface PanelRow {
   identity: Identity;
-  health: Health;
+  // The most serious thing about the address.
+  chip: { label: string; level: 'ok' | 'warn' | 'bad' | 'none' };
 }
 
 export interface PanelGroup {
@@ -42,7 +44,7 @@ export interface PanelModel {
 }
 
 export function buildPanel(input: PanelInput): PanelModel {
-  const { tab, identities, connections, lastTests, aliases, now } = input;
+  const { tab, identities, connections, lastTests, domainChecks, aliases, now } = input;
   const account = tab.reply?.gmailAccount ?? null;
   const all = groupByAccount({ identities, aliases, now });
   const shown =
@@ -56,11 +58,14 @@ export function buildPanel(input: PanelInput): PanelModel {
       gmailAccount: group.gmailAccount,
       rows: group.identities.map((identity) => ({
         identity,
-        health: addressHealth({
-          connection: connections.find((connection) => connection.id === identity.connectionId),
-          lastTest: lastTests[identity.id],
-          now,
-        }),
+        chip: summaryChip(
+          addressHealth({
+            connection: connections.find((connection) => connection.id === identity.connectionId),
+            lastTest: lastTests[identity.id],
+            now,
+          }),
+          domainHealth(domainChecks[identity.id]),
+        ),
       })),
       awaiting: group.awaiting,
     })),

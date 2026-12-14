@@ -14,7 +14,7 @@ export interface PanelActions {
 function groupView(group: PanelGroup, actions: PanelActions): HTMLElement[] {
   return [
     el('div', { class: 'heading panel-heading', text: group.gmailAccount }),
-    ...group.rows.map(({ identity, health }) =>
+    ...group.rows.map(({ identity, chip: summary }) =>
       el('div', { class: 'row panel-row' }, [
         dot(identity.color),
         el('div', { class: 'grow who' }, [
@@ -24,7 +24,7 @@ function groupView(group: PanelGroup, actions: PanelActions): HTMLElement[] {
             text: identity.isDefault ? `${identity.address} · default` : identity.address,
           }),
         ]),
-        chip(health.label, health.level),
+        chip(summary.label, summary.level),
       ]),
     ),
     ...group.awaiting.map((alias) =>

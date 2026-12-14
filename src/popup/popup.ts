@@ -29,15 +29,24 @@ function openTab(url: string): void {
 }
 
 async function render(): Promise<void> {
-  const [tab, identities, connections, lastTests, aliases] = await Promise.all([
+  const [tab, identities, connections, lastTests, aliases, domainChecks] = await Promise.all([
     tabInFront(),
     store.getIdentities(),
     store.getConnections(),
     store.getLastTests(),
     store.getGmailAliases(),
+    store.getDomainChecks(),
   ]);
   const options = chrome.runtime.getURL('options.html');
-  const model = buildPanel({ tab, identities, connections, lastTests, aliases, now: Date.now() });
+  const model = buildPanel({
+    tab,
+    identities,
+    connections,
+    lastTests,
+    domainChecks,
+    aliases,
+    now: Date.now(),
+  });
 
   const panel = document.getElementById('panel');
   if (!panel) throw new Error('popup.html is missing #panel');

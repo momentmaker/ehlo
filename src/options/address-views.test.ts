@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
+import type { DomainCheck } from '../domain/domain-check';
 import type { Health } from '../status/health';
 import type { Identity } from '../types';
 import { accountSection, addressCard, foundRow } from './address-views';
+import type { DomainView } from './address-views';
 
 const IDENTITY: Identity = {
   id: 'i1',
@@ -20,7 +22,55 @@ const READY: Health = {
   detail: 'test sent · 2 days ago',
   needsAttention: false,
 };
-const NO_ACTIONS = { onTest: () => undefined, onEdit: () => undefined, onRemove: () => undefined };
+const DOMAIN_IDLE: DomainView = {
+  health: { level: 'none', label: 'domain not checked' },
+  check: undefined,
+  when: '',
+  open: false,
+  checking: false,
+  note: null,
+};
+const CHECK: DomainCheck = {
+  at: 0,
+  domain: 'one.example',
+  lines: [
+    {
+      key: 'dkim',
+      label: 'DKIM',
+      state: 'found',
+      name: 'resend._domainkey.one.example',
+      advice: null,
+    },
+    {
+      key: 'spf',
+      label: 'SPF',
+      state: 'unclear',
+      name: 'send.one.example',
+      advice: 'It may be elsewhere.',
+    },
+    {
+      key: 'dmarc',
+      label: 'DMARC',
+      state: 'missing',
+      name: '_dmarc.one.example',
+      advice: 'Add <b>it</b>.',
+    },
+  ],
+};
+const DOMAIN_CHECKED: DomainView = {
+  health: { level: 'warn', label: 'no DMARC' },
+  check: CHECK,
+  when: '2 minutes ago',
+  open: true,
+  checking: false,
+  note: null,
+};
+const NO_ACTIONS = {
+  onTest: () => undefined,
+  onCheckDomain: () => undefined,
+  onEdit: () => undefined,
+  onRemove: () => undefined,
+};
 
 function click(root: HTMLElement, label: string): void {
   const found = [...root.querySelectorAll('button')].find((b) => b.textContent === label);
@@ -31,7 +81,14 @@ function click(root: HTMLElement, label: string): void {
 describe('addressCard', () => {
   it('shows who the address is, that it is the default, and its health', () => {
     const card = addressCard(
-      { identity: IDENTITY, health: READY, note: null, testing: false },
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: DOMAIN_IDLE,
+        nextStep: null,
+      },
       NO_ACTIONS,
     );
     expect(card.textContent).toContain('Me One');
@@ -48,7 +105,14 @@ describe('addressCard', () => {
 
   it('leaves out the default chip and the note when there is neither', () => {
     const card = addressCard(
-      { identity: { ...IDENTITY, isDefault: false }, health: READY, note: null, testing: false },
+      {
+        identity: { ...IDENTITY, isDefault: false },
+        health: READY,
+        note: null,
+        testing: false,
+        domain: DOMAIN_IDLE,
+        nextStep: null,
+      },
       NO_ACTIONS,
     );
     expect(card.querySelectorAll('.chip')).toHaveLength(1);
@@ -57,22 +121,38 @@ describe('addressCard', () => {
 
   it('shows a note, such as what the last test said', () => {
     const card = addressCard(
-      { identity: IDENTITY, health: READY, note: 'Resend rejected the API key.', testing: false },
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: 'Resend rejected the API key.',
+        testing: false,
+        domain: DOMAIN_IDLE,
+        nextStep: null,
+      },
       NO_ACTIONS,
     );
     expect(card.querySelector('.note')?.textContent).toBe('Resend rejected the API key.');
   });
 
   it('runs each action from its button', () => {
-    const actions = { onTest: vi.fn(), onEdit: vi.fn(), onRemove: vi.fn() };
+    const actions = { onTest: vi.fn(), onCheckDomain: vi.fn(), onEdit: vi.fn(), onRemove: vi.fn() };
     const card = addressCard(
-      { identity: IDENTITY, health: READY, note: null, testing: false },
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: DOMAIN_IDLE,
+        nextStep: null,
+      },
       actions,
     );
     click(card, 'Send test');
+    click(card, 'Check domain');
     click(card, 'Edit');
     click(card, 'Remove');
     expect(actions.onTest).toHaveBeenCalledTimes(1);
+    expect(actions.onCheckDomain).toHaveBeenCalledTimes(1);
     expect(actions.onEdit).toHaveBeenCalledTimes(1);
     expect(actions.onRemove).toHaveBeenCalledTimes(1);
   });
@@ -80,7 +160,14 @@ describe('addressCard', () => {
   it('cannot start a second test while one is running, yet keeps its button focusable', () => {
     const onTest = vi.fn();
     const card = addressCard(
-      { identity: IDENTITY, health: READY, note: null, testing: true },
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: true,
+        domain: DOMAIN_IDLE,
+        nextStep: null,
+      },
       { ...NO_ACTIONS, onTest },
     );
     const test = card.querySelector('button') as HTMLButtonElement;
@@ -93,11 +180,19 @@ describe('addressCard', () => {
 
   it('names each button with its address, for people who hear the page', () => {
     const card = addressCard(
-      { identity: IDENTITY, health: READY, note: null, testing: false },
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: DOMAIN_IDLE,
+        nextStep: null,
+      },
       NO_ACTIONS,
     );
     expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual([
       'Send test for me@one.example',
+      'Check domain for me@one.example',
       'Edit me@one.example',
       'Remove me@one.example',
     ]);
@@ -105,12 +200,20 @@ describe('addressCard', () => {
 
   it('marks the card and its buttons so focus can be put back after a redraw', () => {
     const card = addressCard(
-      { identity: IDENTITY, health: READY, note: null, testing: false },
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: DOMAIN_IDLE,
+        nextStep: null,
+      },
       NO_ACTIONS,
     );
     expect(card.getAttribute('data-id')).toBe('i1');
     expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('data-action'))).toEqual([
       'test',
+      'domain',
       'edit',
       'remove',
     ]);
@@ -123,11 +226,134 @@ describe('addressCard', () => {
         health: READY,
         note: null,
         testing: false,
+        domain: DOMAIN_IDLE,
+        nextStep: null,
       },
       NO_ACTIONS,
     );
     expect(card.querySelector('img')).toBeNull();
     expect(card.textContent).toContain('<img src=x>');
+  });
+
+  it('shows the domain chip once the domain was checked', () => {
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: { ...DOMAIN_CHECKED, open: false },
+        nextStep: null,
+      },
+      NO_ACTIONS,
+    );
+    expect(card.querySelector('.chip.warn')?.textContent).toBe('no DMARC');
+    expect(card.querySelector('.checks')).toBeNull();
+  });
+
+  it('lists each record with its state, where it was looked for, and what to do', () => {
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: DOMAIN_CHECKED,
+        nextStep: null,
+      },
+      NO_ACTIONS,
+    );
+    expect(card.textContent).toContain('Domain check · one.example · checked 2 minutes ago');
+    const lines = [...card.querySelectorAll('.checks li')].map((item) => [
+      item.querySelector('.chip')?.textContent,
+      item.querySelector('.chip')?.className,
+      item.querySelector('b')?.textContent,
+      item.querySelector('.muted')?.textContent,
+      item.querySelector('.advice')?.textContent ?? null,
+    ]);
+    expect(lines).toEqual([
+      ['found', 'chip ok', 'DKIM', 'resend._domainkey.one.example', null],
+      ['unclear', 'chip plain', 'SPF', 'send.one.example', 'It may be elsewhere.'],
+      ['missing', 'chip warn', 'DMARC', '_dmarc.one.example', 'Add <b>it</b>.'],
+    ]);
+    expect(card.querySelector('.advice b')).toBeNull();
+  });
+
+  it('marks a missing signing record as the serious one', () => {
+    const dkimMissing: DomainCheck = {
+      ...CHECK,
+      lines: [{ key: 'dkim', label: 'DKIM', state: 'missing', name: 'n', advice: 'Add it.' }],
+    };
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: { ...DOMAIN_CHECKED, check: dkimMissing },
+        nextStep: null,
+      },
+      NO_ACTIONS,
+    );
+    expect(card.querySelector('.checks .chip')?.className).toBe('chip bad');
+  });
+
+  it('says why a check could not run, above the earlier result', () => {
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: { ...DOMAIN_CHECKED, note: 'ehlo could not reach the DNS service.' },
+        nextStep: null,
+      },
+      NO_ACTIONS,
+    );
+    const panel = card.querySelector('.sub') as HTMLElement;
+    expect(panel.firstElementChild?.textContent).toBe('ehlo could not reach the DNS service.');
+    expect(panel.querySelector('.checks')).not.toBeNull();
+  });
+
+  it('cannot start a second check while one is running', () => {
+    const onCheckDomain = vi.fn();
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: { ...DOMAIN_IDLE, checking: true },
+        nextStep: null,
+      },
+      { ...NO_ACTIONS, onCheckDomain },
+    );
+    const check = card.querySelector('[data-action="domain"]') as HTMLButtonElement;
+    expect(check.textContent).toBe('Checking…');
+    expect(check.getAttribute('aria-disabled')).toBe('true');
+    check.click();
+    check.click();
+    expect(onCheckDomain).not.toHaveBeenCalled();
+  });
+
+  it('makes the next step of a new address its main button', () => {
+    const mainButtons = (nextStep: 'test' | 'domain' | null) =>
+      [
+        ...addressCard(
+          {
+            identity: IDENTITY,
+            health: READY,
+            note: null,
+            testing: false,
+            domain: DOMAIN_IDLE,
+            nextStep,
+          },
+          NO_ACTIONS,
+        ).querySelectorAll('button.primary'),
+      ].map((b) => b.textContent);
+    expect(mainButtons('test')).toEqual(['Send test']);
+    expect(mainButtons('domain')).toEqual(['Check domain']);
+    expect(mainButtons(null)).toEqual([]);
   });
 });
 

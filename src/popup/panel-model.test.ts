@@ -34,6 +34,7 @@ function input(overrides: Partial<PanelInput> = {}): PanelInput {
     identities: [MINE, OTHERS],
     connections: [KEY],
     lastTests: {},
+    domainChecks: {},
     aliases: {},
     now: NOW,
     ...overrides,
@@ -45,7 +46,7 @@ describe('buildPanel', () => {
     const panel = buildPanel(input({ lastTests: { i1: { at: NOW, ok: true, text: 'Sent' } } }));
     expect(panel.account).toBe('me@gmail.com');
     expect(panel.groups.map((group) => group.gmailAccount)).toEqual(['me@gmail.com']);
-    expect(panel.groups[0]?.rows.map((row) => [row.identity.id, row.health.label])).toEqual([
+    expect(panel.groups[0]?.rows.map((row) => [row.identity.id, row.chip.label])).toEqual([
       ['i1', 'ready'],
     ]);
     expect(panel.needsReload).toBe(false);
@@ -100,5 +101,21 @@ describe('buildPanel', () => {
   it('is a first run when no address exists at all', () => {
     const panel = buildPanel(input({ identities: [] }));
     expect(panel.firstRun).toBe(true);
+  });
+
+  it('shows a missing DNS record ahead of "ready"', () => {
+    const panel = buildPanel(
+      input({
+        lastTests: { i1: { at: NOW, ok: true, text: 'Sent' } },
+        domainChecks: {
+          i1: {
+            at: NOW,
+            domain: 'one.example',
+            lines: [{ key: 'dmarc', label: 'DMARC', state: 'missing', name: 'n', advice: 'a' }],
+          },
+        },
+      }),
+    );
+    expect(panel.groups[0]?.rows[0]?.chip).toEqual({ label: 'no DMARC', level: 'warn' });
   });
 });

@@ -5,7 +5,7 @@ import { chromeLocalArea } from '../settings/chrome-area';
 import { parseSetupFragment } from '../settings/setup-link';
 import { createStore } from '../settings/store';
 import { groupByAccount } from '../status/groups';
-import { addressHealth } from '../status/health';
+import { addressHealth, ago, domainHealth, nextStepFor } from '../status/health';
 import type { Identity } from '../types';
 import { button, el } from '../ui/dom';
 import { GUIDE_URL } from '../ui/links';
@@ -14,6 +14,7 @@ import { addressForm } from './address-form';
 import { blankForm, formValuesFor, suggestedColor } from './address-form-model';
 import type { AddressFormValues } from './address-form-model';
 import { accountSection, addressCard, foundRow } from './address-views';
+import { createBusy } from './busy';
 import { connectionRow } from './connection-views';
 import { buildFilterFile, FILTER_FILE_NAME } from './filter-file';
 import { markFocus, restoreFocus } from './focus';
@@ -35,7 +36,10 @@ const actions = createActions({
 });
 
 let formState: FormState = { open: false };
-const testing = new Set<string>();
+const testing = createBusy();
+const checking = createBusy();
+const domainOpen = new Set<string>();
+const domainNotes = new Map<string, string>();
 const notes = new Map<string, string>();
 
 function region<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -79,15 +83,33 @@ function focusAddButton(): void {
 
 async function runTest(identity: Identity): Promise<void> {
   const { id } = identity;
-  testing.add(id);
-  notes.delete(id);
-  await renderAddresses();
   try {
-    const outcome = await actions.sendTest(id);
-    notes.set(id, outcome.text);
-    region('announcer').textContent = `${identity.address}: ${outcome.text}`;
+    await testing.run(id, async () => {
+      notes.delete(id);
+      await renderAddresses();
+      const outcome = await actions.sendTest(id);
+      notes.set(id, outcome.text);
+      region('announcer').textContent = `${identity.address}: ${outcome.text}`;
+    });
   } finally {
-    testing.delete(id);
+    await renderAddresses();
+  }
+}
+
+async function runDomainCheck(identity: Identity): Promise<void> {
+  const { id } = identity;
+  try {
+    await checking.run(id, async () => {
+      domainOpen.add(id);
+      domainNotes.delete(id);
+      await renderAddresses();
+      const outcome = await actions.checkDomain(id);
+      if (typeof outcome === 'string') domainNotes.set(id, outcome);
+      const said =
+        typeof outcome === 'string' ? outcome : `Domain checked: ${domainHealth(outcome).label}.`;
+      region('announcer').textContent = `${identity.address}: ${said}`;
+    });
+  } finally {
     await renderAddresses();
   }
 }
@@ -98,17 +120,20 @@ async function removeAddress(identity: Identity): Promise<void> {
   }
   await actions.removeAddress(identity.id);
   notes.delete(identity.id);
+  domainOpen.delete(identity.id);
+  domainNotes.delete(identity.id);
   if (formState.open && formState.editingId === identity.id) formState = { open: false };
   await renderAroundForm();
 }
 
 async function renderAddresses(): Promise<void> {
-  const [identities, connections, aliases, settings, lastTests] = await Promise.all([
+  const [identities, connections, aliases, settings, lastTests, domainChecks] = await Promise.all([
     store.getIdentities(),
     store.getConnections(),
     store.getGmailAliases(),
     store.getSettings(),
     store.getLastTests(),
+    store.getDomainChecks(),
   ]);
   const now = Date.now();
 
@@ -116,6 +141,7 @@ async function renderAddresses(): Promise<void> {
     const copies = group.identities.length === 0 ? 'none' : settings.blindCopy ? 'kept' : 'off';
     const cards = group.identities.map((identity) => {
       const lastTest = lastTests[identity.id];
+      const check = domainChecks[identity.id];
       const health = addressHealth({
         connection: connections.find((connection) => connection.id === identity.connectionId),
         lastTest,
@@ -128,9 +154,19 @@ async function renderAddresses(): Promise<void> {
           health,
           note: notes.get(identity.id) ?? failedBefore,
           testing: testing.has(identity.id),
+          domain: {
+            health: domainHealth(check),
+            check,
+            when: check ? ago(check.at, now) : '',
+            open: domainOpen.has(identity.id),
+            checking: checking.has(identity.id),
+            note: domainNotes.get(identity.id) ?? null,
+          },
+          nextStep: nextStepFor(lastTest, check),
         },
         {
           onTest: () => run('send the test', () => runTest(identity)),
+          onCheckDomain: () => run('check the domain', () => runDomainCheck(identity)),
           onEdit: () => openForm(identity.id, {}),
           onRemove: () => run('remove the address', () => removeAddress(identity)),
         },
