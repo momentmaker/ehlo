@@ -104,11 +104,11 @@ Reading InboxSDK's bundle (2.2.37) also settled two things without Gmail:
 - InboxSDK has its own hook for Schedule send: `scheduleSendMenuOpening`, with `cancel()`,
   raised on Enter on the "More send options" button and on a click of the Schedule send item.
 
-## 4. Behaviour
+## 4. Behavior
 
 ### 4.1 From control
 
-A row labelled From sits with the recipient rows (InboxSDK `addRecipientRow`). It lists the
+A row labeled From sits with the recipient rows (InboxSDK `addRecipientRow`). It lists the
 Gmail account's own address followed by the custom addresses configured for that account.
 
 Initial selection:
@@ -155,7 +155,7 @@ sent, and the draft stays open with the reason shown.
 ehlo never sends from the Gmail address on the user's behalf. When it cannot do its job it
 blocks and explains. Sending from Gmail instead is always a button the user presses.
 
-| Situation | Behaviour |
+| Situation | Behavior |
 | --- | --- |
 | Custom address selected and a required read fails (body, recipients, attachment bytes, inline image bytes) | Block. Show which read failed. Offer "Send from Gmail address instead" |
 | Reply, and the threading headers cannot be read | Block. Offer "Send without threading" and "Send from Gmail address instead" |
@@ -289,7 +289,7 @@ A state machine per compose window:
 the service worker. All are injected, so the whole flow is tested with fakes.
 
 The decision to block Gmail's send is made synchronously inside the send-request handler,
-because that is the only moment Gmail's send can be cancelled.
+because that is the only moment Gmail's send can be canceled.
 
 ### 5.4 `providers/`
 

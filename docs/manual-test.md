@@ -75,7 +75,7 @@ Tick each line only when you saw the expected result yourself.
     Expected: the date picker does not open, and a message says Schedule send is not supported
     for custom addresses.
 18. **Schedule send, Gmail address.** From = Gmail address, schedule a message.
-    Expected: Gmail schedules it as usual. Delete it from Scheduled afterwards.
+    Expected: Gmail schedules it as usual. Delete it from Scheduled afterward.
 
 ## From and fail closed
 
@@ -151,7 +151,7 @@ Tick each line only when you saw the expected result yourself.
 35. **Two copies.** Copy `dist/` to a second folder, load it as a second extension, reload
     Gmail.
     Expected: a red notice says two copies are installed. There is one From row, and a message
-    sent now arrives once. Remove the second copy afterwards.
+    sent now arrives once. Remove the second copy afterward.
 36. **Cc and Bcc.** Send with one address each in To, Cc and Bcc.
     Expected: all three receive it, and the Bcc address is not visible to the others.
 
@@ -160,7 +160,7 @@ Tick each line only when you saw the expected result yourself.
 37. **One row.** Open a compose window in an account that has the address both in Gmail's
     "Send mail as" and in ehlo.
     Expected: a single From row, lined up with To. It shows your Gmail address or your custom
-    address, with a coloured dot for the custom one.
+    address, with a colored dot for the custom one.
 38. **The list.** Open the control.
     Expected: the Gmail address marked "Gmail", the custom address once, marked
     "ehlo · Resend". Arrow keys move, Enter chooses, Escape closes.
@@ -195,7 +195,7 @@ Tick each line only when you saw the expected result yourself.
     that address: Resend's rejection is shown, and the first address still works.
 48. **An install from before connections.** Only if you have one: after updating, open the
     options.
-    Expected: one connection labelled "Resend", and every address listed as sending through
+    Expected: one connection labeled "Resend", and every address listed as sending through
     it.
 49. **Removing an address under an open window.** Select the ehlo address in a compose window.
     In the options, remove that address. Back in the window, press Send.
@@ -213,4 +213,4 @@ Tick each line only when you saw the expected result yourself.
     Expected: the caret starts in To as usual, and no draft is left in Drafts.
 53. **Changing a key and a connection.** Replace a connection's key, and switch an address to
     another connection with the list beside it.
-    Expected: both take effect on the next Send, and the address keeps its colour and default.
+    Expected: both take effect on the next Send, and the address keeps its color and default.

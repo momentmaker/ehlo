@@ -57,7 +57,7 @@ describe('overlay', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the Cancel button once the send cannot be cancelled', () => {
+  it('hides the Cancel button once the send cannot be canceled', () => {
     const compose = host();
     createOverlay(compose).show({ text: 'Sending…', onCancel: null });
     expect((compose.querySelector('button') as HTMLButtonElement).hidden).toBe(true);

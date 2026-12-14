@@ -7,7 +7,7 @@ document changes it.
 
 ## 1. Why
 
-The first run of ehlo in real Gmail showed two rows labelled From: Gmail's own "Send mail as"
+The first run of ehlo in real Gmail showed two rows labeled From: Gmail's own "Send mail as"
 row, and ehlo's row under it. Until January 2027 every person who needs ehlo is in that state,
 because the feature ehlo replaces still exists. After January most of them will have only
 ehlo's row. The transition is the product's first impression, and two From rows fail it.
@@ -52,7 +52,7 @@ replacing Gmail's Send button, schedule send through Resend, a full dark-theme p
 ehlo draws inside Gmail, and everything the base spec lists under "Later" that is not named
 above.
 
-## 3. Behaviour
+## 3. Behavior
 
 ### 3.1 When ehlo's From control appears
 
@@ -65,7 +65,7 @@ not attached to keeps Gmail's row without ehlo doing anything.
 
 ### 3.2 What it lists
 
-A closed control shows the selected entry as `Name <address>` with a colour dot. Opened, it
+A closed control shows the selected entry as `Name <address>` with a color dot. Opened, it
 lists, in this order:
 
 1. The Gmail account's own address.
@@ -79,10 +79,10 @@ Every entry carries a marker of how it is sent:
 
 | Entry | Dot | Marker |
 | --- | --- | --- |
-| Gmail's own address, and aliases on `gmail.com` or `googlemail.com` | grey | `Gmail` |
-| ehlo address | the address's colour | `ehlo · Resend` (the provider's name) |
-| Any other Gmail alias, before 1 February 2027 | grey | `Gmail · may end Jan 2027`, and a "Set up" link |
-| Any other Gmail alias, from 1 February 2027 | grey | `Gmail` |
+| Gmail's own address, and aliases on `gmail.com` or `googlemail.com` | gray | `Gmail` |
+| ehlo address | the address's color | `ehlo · Resend` (the provider's name) |
+| Any other Gmail alias, before 1 February 2027 | gray | `Gmail · may end Jan 2027`, and a "Set up" link |
+| Any other Gmail alias, from 1 February 2027 | gray | `Gmail` |
 
 Google removes "Send mail as" only for addresses it does not host, and ehlo cannot tell from
 Gmail's menu whether an alias on another domain is hosted by Google. That is why the marker
@@ -135,7 +135,7 @@ While an ehlo entry is selected, a chip sits in the free space at the right of t
 
 > ● as you@yourdomain.com
 
-The dot and the chip's tint are in the address's colour. Hovering it shows the full name and
+The dot and the chip's tint are in the address's color. Hovering it shows the full name and
 the provider. A long address is cut short with an ellipsis. With a Gmail entry selected there
 is no chip, and the window looks like plain Gmail. Gmail's Send button is not changed.
 
@@ -144,10 +144,10 @@ pass through it. A compose window has a fixed height, so anything that takes a l
 pushes the Send row out of the window: the probe showed exactly that with a strip above the
 Send row, which is what was first chosen.
 
-### 3.6 Colours
+### 3.6 Colors
 
-Each ehlo address has a colour from a fixed palette of eight. A new address gets the first
-colour no other address of that account uses. The colour can be changed in the options.
+Each ehlo address has a color from a fixed palette of eight. A new address gets the first
+color no other address of that account uses. The color can be changed in the options.
 
 ### 3.7 Signatures (second build)
 
@@ -160,7 +160,7 @@ Gmail put in the message.
 - Selecting a Gmail entry after that puts back the signature the message had before ehlo first
   changed it. Gmail may then change it again by its own rules.
 - ehlo never overwrites a signature block the user has edited. It replaces a block only when
-  it recognises what is in it: the signature Gmail put in a window nobody had written in yet,
+  it recognizes what is in it: the signature Gmail put in a window nobody had written in yet,
   a signature ehlo has seen Gmail use for this account, or one of the account's ehlo
   signatures. Text and picture addresses are compared, not markup, so Gmail tidying the HTML
   does not count as an edit. Anything else is the user's own and is left alone.
@@ -205,7 +205,7 @@ Several addresses can share one.
 - A connection's key can be replaced, and an address can be switched to another connection,
   without removing and re-adding anything.
 - An install that has the single key of the base spec is converted once: one connection is
-  created from that key, labelled `Resend`, and every address is pointed at it.
+  created from that key, labeled `Resend`, and every address is pointed at it.
 
 Keys stay in the service worker and the options page, as in the base spec. What the content
 script receives about a connection is its provider's name and whether a key is present.
@@ -216,7 +216,7 @@ One page.
 
 - **Header:** the `ehlo` wordmark and a Settings button for the undo delay and the blind copy.
 - **Addresses**, grouped by Gmail account. Each address is a card:
-  - colour dot, name, address, and "default" when it is;
+  - color dot, name, address, and "default" when it is;
   - health at a glance: the result of the last test message, and of the last domain check;
   - its actions: Send test, Signature, Check domain, Edit, Remove.
 - Beside each Gmail account's heading: the address its copies arrive at, and "Gmail filter"
@@ -229,7 +229,7 @@ First run shows a single card, "Add your first address", holding the address fie
 key field together, with the found-in-Gmail rows above it when there are any.
 
 Adding or editing an address asks for: the Gmail account (offered from the accounts ehlo has
-seen), the address, the name, an optional reply-to, the colour, the connection, and whether it
+seen), the address, the name, an optional reply-to, the color, the connection, and whether it
 is the default.
 
 ### 3.11 Domain check (second build)
@@ -273,7 +273,7 @@ own export writes. Google does not document the format. The match is the propert
 
 ### 3.13 When things go wrong
 
-| Situation | Behaviour |
+| Situation | Behavior |
 | --- | --- |
 | Gmail's From row cannot be found to hide | It stays visible. The user sees two rows, as before this change. ehlo's control still works |
 | Gmail's alias list cannot be read | ehlo's control lists the Gmail address and the ehlo addresses only |
@@ -392,7 +392,7 @@ untouched.
 New requests from the content script: report the aliases (and in the second build the
 signature) seen for an account; open the options page with an address filled in; record a
 dismissed nudge. The compose config returned to the content script gains each address's
-colour, signature and provider name, and the single `hasApiKey` becomes a per-address "ready"
+color, signature and provider name, and the single `hasApiKey` becomes a per-address "ready"
 flag. The content script reads Gmail's aliases from the page itself, so the stored list is
 for the options page only.
 
@@ -414,8 +414,8 @@ of DNS answers into found, missing or unclear, and the cleaning of signature HTM
 
 ## 6. Look
 
-Inside Gmail, ehlo's pieces follow Gmail: Roboto, Gmail's greys, rounded menus with a soft
-shadow, 14-pixel text. The only colour ehlo adds is the address's own.
+Inside Gmail, ehlo's pieces follow Gmail: Roboto, Gmail's grays, rounded menus with a soft
+shadow, 14-pixel text. The only color ehlo adds is the address's own.
 
 The options page has ehlo's own look: a warm paper background (`#fbfaf7`), ink-black text and
 primary buttons (`#1c1b19`), hairline borders (`#e9e6df`), muted text (`#8a857a`), green and

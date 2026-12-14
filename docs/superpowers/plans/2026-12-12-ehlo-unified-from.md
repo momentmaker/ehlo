@@ -21,7 +21,7 @@
 - Addresses are compared without regard to case, with `sameAddress` from `src/settings/schema.ts`.
 - An account with no ehlo address sees plain Gmail: ehlo adds no control, hides nothing and never changes Gmail's own From there.
 - The date after which alias notes are dropped is 1 February 2027 (UTC), in one constant.
-- Out of scope here, built in the second plan: signatures, the domain check, the Gmail filter file, the redesigned options page, and changing an address's colour.
+- Out of scope here, built in the second plan: signatures, the domain check, the Gmail filter file, the redesigned options page, and changing an address's color.
 - No comments that restate what code does. Never use `--no-verify`. Never disable a test to make it pass.
 - Stage files by name. Never `git add -A` or `git add .`: an untracked `.env` holding a live key sits in the repository root.
 - End every commit message with the attribution line the session requires.
@@ -33,7 +33,7 @@ Unlike the Gmail plan, the code in this plan has not been run before being writt
 
 1. The same address in Gmail's alias list and in ehlo, written with different letter case. It must appear once, as ehlo's. Task 2, `from-entries.test.ts`.
 2. Gmail refuses a From change, for example because the alias was removed in another tab. The control must not show an address Gmail is not using. Task 4, `send-flow.test.ts`.
-3. An install with the old single key is opened by the service worker and the options page at the same moment. There must be one connection afterwards, and the key must be gone from its old place. Task 1, `store.test.ts`.
+3. An install with the old single key is opened by the service worker and the options page at the same moment. There must be one connection afterward, and the key must be gone from its old place. Task 1, `store.test.ts`.
 4. An address whose connection was removed. The send must be refused, never sent with another connection's key. Task 1, `handle-send.test.ts`.
 5. The alias list reported by a page is not what it should be: entries that are not addresses, or thousands of them. The service worker must store only well-formed entries and a bounded number. Task 5, `router.test.ts`.
 
@@ -41,7 +41,7 @@ Unlike the Gmail plan, the code in this plan has not been run before being writt
 
 ```
 src/types.ts                         Connection, ComposeIdentity, GmailAlias; Identity gains connectionId and color
-src/settings/schema.ts               colours, connection helpers
+src/settings/schema.ts               colors, connection helpers
 src/settings/store.ts                connections, one-time conversion, aliases, dismissed nudges
 src/settings/setup-link.ts           the options-page link that pre-fills an address (new)
 src/providers/registry.ts            provider name to label and factory (new)
@@ -123,7 +123,7 @@ function identity(overrides: Partial<Identity> = {}): Identity {
 
 ```ts
 describe('createIdentity', () => {
-  it('carries the connection and the colour it was given', () => {
+  it('carries the connection and the color it was given', () => {
     expect(createIdentity(input, 'id-9', { connectionId: 'c2', color: '#d93025' })).toEqual({
       id: 'id-9',
       ...input,
@@ -135,18 +135,18 @@ describe('createIdentity', () => {
 });
 
 describe('pickColor', () => {
-  it('offers eight distinct colours', () => {
+  it('offers eight distinct colors', () => {
     expect(new Set(ADDRESS_COLORS).size).toBe(8);
   });
 
-  it('gives the first colour nobody uses', () => {
+  it('gives the first color nobody uses', () => {
     expect(pickColor([])).toBe(ADDRESS_COLORS[0]);
     expect(pickColor([ADDRESS_COLORS[0] as string, ADDRESS_COLORS[2] as string])).toBe(
       ADDRESS_COLORS[1],
     );
   });
 
-  it('starts over when every colour is used', () => {
+  it('starts over when every color is used', () => {
     expect(pickColor([...ADDRESS_COLORS])).toBe(ADDRESS_COLORS[0]);
     expect(pickColor([...ADDRESS_COLORS, ADDRESS_COLORS[0] as string])).toBe(ADDRESS_COLORS[1]);
   });
@@ -231,7 +231,7 @@ and append, inside the same `describe`:
       ]);
     });
 
-    it('points every address at that connection and gives each a colour of its account', async () => {
+    it('points every address at that connection and gives each a color of its account', async () => {
       const identities = await createStore(legacyArea()).getIdentities();
       expect(identities.map((identity) => identity.connectionId)).toEqual([
         LEGACY_CONNECTION_ID,
@@ -1165,7 +1165,7 @@ describe('buildFromEntries', () => {
     expect(entries([])[0]).toMatchObject({ address: GMAIL, name: '', route: 'gmail' });
   });
 
-  it('marks an ehlo address with its colour and its provider', () => {
+  it('marks an ehlo address with its color and its provider', () => {
     expect(entries([ME_IN_GMAIL])[1]).toEqual({
       address: WORK.address,
       name: 'Me Example',
@@ -1542,7 +1542,7 @@ describe('From menu', () => {
     expect(list()).toBeNull();
   });
 
-  it('gives an ehlo address a dot of its own colour, unlike a Gmail address', () => {
+  it('gives an ehlo address a dot of its own color, unlike a Gmail address', () => {
     const gmailDot = setup().button.querySelector<HTMLElement>('.ehlo-dot')?.style.backgroundColor;
     document.body.replaceChildren();
     const ehloDot = setup(WORK_ENTRY.address).button.querySelector<HTMLElement>('.ehlo-dot')?.style
@@ -1729,7 +1729,7 @@ describe('placeFromRow', () => {
     expect(row.querySelector('td.az3 > .content')).not.toBeNull();
   });
 
-  it("is not mistaken for Gmail's From row afterwards", () => {
+  it("is not mistaken for Gmail's From row afterward", () => {
     const root = compose(TO_ROW);
     placeFromRow(root, content());
     expect(findGmailFromRow(root)).toBeNull();
@@ -3488,7 +3488,7 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
 - [ ] **Step 5: Run the flow tests**
 
 Run: `npx vitest run src/send src/settings src/background src/gmail/background-client.test.ts`
-Expected: PASS. If an older flow test now fails, read it against spec 3.3 and 3.4 before changing anything: the new behaviour is that Gmail's own From is set on a selection, and that a starting selection can come from Gmail's own pick.
+Expected: PASS. If an older flow test now fails, read it against spec 3.3 and 3.4 before changing anything: the new behavior is that Gmail's own From is set on a selection, and that a starting selection can come from Gmail's own pick.
 
 - [ ] **Step 6: Implement the Gmail side**
 
@@ -4342,7 +4342,7 @@ Append:
 37. **One row.** Open a compose window in an account that has the address both in Gmail's
     "Send mail as" and in ehlo.
     Expected: a single From row, lined up with To. It shows your Gmail address or your custom
-    address, with a coloured dot for the custom one.
+    address, with a colored dot for the custom one.
 38. **The list.** Open the control.
     Expected: the Gmail address marked "Gmail", the custom address once, marked
     "ehlo · Resend". Arrow keys move, Enter chooses, Escape closes.
@@ -4377,7 +4377,7 @@ Append:
     that address: Resend's rejection is shown, and the first address still works.
 48. **An install from before connections.** Only if you have one: after updating, open the
     options.
-    Expected: one connection labelled "Resend", and every address listed as sending through
+    Expected: one connection labeled "Resend", and every address listed as sending through
     it.
 ```
 
@@ -4401,7 +4401,7 @@ npm run build
 ```
 
 1. At `chrome://extensions`, reload ehlo, with the spike switched off. Reload Gmail.
-2. Open ehlo's options. Expected: your old key appears as one connection labelled "Resend", and `you@yourdomain.com` sends through it.
+2. Open ehlo's options. Expected: your old key appears as one connection labeled "Resend", and `you@yourdomain.com` sends through it.
 3. Run checklist items 37 to 44.
 
 For each item that fails: reproduce it, write a failing unit test where a unit test can capture the cause, fix it under superpowers:systematic-debugging, and re-run the item. Three of these were left open by the probe and are the likeliest to need a fix: item 40 (where the chip sits in a narrow window), item 41 (whether an error notice pushes the Send row) and item 42 (whether the address area collapses with ehlo's row in it). Commit each fix on its own with the item number in the message body.
@@ -4410,4 +4410,4 @@ For each item that fails: reproduce it, write a failing unit test where a unit t
 
 ## After this plan
 
-The second build: the redesigned options page as address cards, per-address signatures, the domain check, the Gmail filter file, and changing an address's colour. Its plan is written once this build has run in real Gmail. The manual checklist of the Gmail plan (items 1 to 36) is still to be run in full, and is best run after this build, since items about the From row change with it.
+The second build: the redesigned options page as address cards, per-address signatures, the domain check, the Gmail filter file, and changing an address's color. Its plan is written once this build has run in real Gmail. The manual checklist of the Gmail plan (items 1 to 36) is still to be run in full, and is best run after this build, since items about the From row change with it.

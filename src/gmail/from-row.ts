@@ -38,7 +38,7 @@ export function placeFromRow(compose: Element, content: HTMLElement): (() => voi
   contentCell.append(content);
 
   row.append(labelCell, contentCell);
-  const neighbour = findGmailFromRow(compose) ?? first;
-  (neighbour.parentElement ?? parent).insertBefore(row, neighbour);
+  const neighbor = findGmailFromRow(compose) ?? first;
+  (neighbor.parentElement ?? parent).insertBefore(row, neighbor);
   return () => row.remove();
 }

@@ -24,13 +24,13 @@ describe('store', () => {
     expect(await store.getIdentities()).toEqual([WORK]);
   });
 
-  it('normalises settings on the way in', async () => {
+  it('normalizes settings on the way in', async () => {
     const store = createStore(memoryArea());
     await store.saveSettings({ undoSeconds: 99, blindCopy: false });
     expect(await store.getSettings()).toEqual({ undoSeconds: 30, blindCopy: false });
   });
 
-  it('normalises corrupt stored settings on the way out', async () => {
+  it('normalizes corrupt stored settings on the way out', async () => {
     const store = createStore(memoryArea({ settings: 'garbage' }));
     expect(await store.getSettings()).toEqual(DEFAULT_SETTINGS);
   });
@@ -96,7 +96,7 @@ describe('store', () => {
       ]);
     });
 
-    it('points every address at that connection and gives each a colour of its account', async () => {
+    it('points every address at that connection and gives each a color of its account', async () => {
       const identities = await createStore(legacyArea()).getIdentities();
       expect(identities.map((identity) => identity.connectionId)).toEqual([
         LEGACY_CONNECTION_ID,

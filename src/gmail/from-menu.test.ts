@@ -63,7 +63,7 @@ describe('From menu', () => {
     expect(list()).toBeNull();
   });
 
-  it('gives an ehlo address a dot of its own colour, unlike a Gmail address', () => {
+  it('gives an ehlo address a dot of its own color, unlike a Gmail address', () => {
     const gmailDot = setup().button.querySelector<HTMLElement>('.ehlo-dot')?.style.backgroundColor;
     document.body.replaceChildren();
     const ehloDot = setup(WORK_ENTRY.address).button.querySelector<HTMLElement>('.ehlo-dot')?.style

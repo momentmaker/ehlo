@@ -23,7 +23,7 @@ describe('startCountdown', () => {
     expect(done).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing further once cancelled', () => {
+  it('does nothing further once canceled', () => {
     const tick = vi.fn();
     const done = vi.fn();
     const countdown = startCountdown(2, tick, done);

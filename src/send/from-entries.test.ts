@@ -76,7 +76,7 @@ describe('buildFromEntries', () => {
     expect(entries([])[0]).toMatchObject({ address: GMAIL, name: '', route: 'gmail' });
   });
 
-  it('marks an ehlo address with its colour and its provider', () => {
+  it('marks an ehlo address with its color and its provider', () => {
     expect(entries([ME_IN_GMAIL])[1]).toEqual({
       address: WORK.address,
       name: 'Me Example',

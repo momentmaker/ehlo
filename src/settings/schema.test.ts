@@ -148,7 +148,7 @@ describe('markDefault', () => {
 });
 
 describe('createIdentity', () => {
-  it('carries the connection and the colour it was given', () => {
+  it('carries the connection and the color it was given', () => {
     expect(createIdentity(input, 'id-9', { connectionId: 'c2', color: '#d93025' })).toEqual({
       id: 'id-9',
       ...input,
@@ -160,18 +160,18 @@ describe('createIdentity', () => {
 });
 
 describe('pickColor', () => {
-  it('offers eight distinct colours', () => {
+  it('offers eight distinct colors', () => {
     expect(new Set(ADDRESS_COLORS).size).toBe(8);
   });
 
-  it('gives the first colour nobody uses', () => {
+  it('gives the first color nobody uses', () => {
     expect(pickColor([])).toBe(ADDRESS_COLORS[0]);
     expect(pickColor([ADDRESS_COLORS[0] as string, ADDRESS_COLORS[2] as string])).toBe(
       ADDRESS_COLORS[1],
     );
   });
 
-  it('starts over when every colour is used', () => {
+  it('starts over when every color is used', () => {
     expect(pickColor([...ADDRESS_COLORS])).toBe(ADDRESS_COLORS[0]);
     expect(pickColor([...ADDRESS_COLORS, ADDRESS_COLORS[0] as string])).toBe(ADDRESS_COLORS[1]);
   });
@@ -247,7 +247,7 @@ describe('changing what is already set up', () => {
     ]);
   });
 
-  it('points one address at another connection, keeping its colour and default', () => {
+  it('points one address at another connection, keeping its color and default', () => {
     const first = identity({ id: 'a', isDefault: true, color: '#d93025' });
     const second = identity({ id: 'b' });
     expect(repointIdentity([first, second], 'a', 'c2')).toEqual([

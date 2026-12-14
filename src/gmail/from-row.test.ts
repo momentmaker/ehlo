@@ -57,7 +57,7 @@ describe('placeFromRow', () => {
     expect(row.querySelector('td.az3 > .content')).not.toBeNull();
   });
 
-  it("is not mistaken for Gmail's From row afterwards", () => {
+  it("is not mistaken for Gmail's From row afterward", () => {
     const root = compose(TO_ROW);
     placeFromRow(root, content());
     expect(findGmailFromRow(root)).toBeNull();

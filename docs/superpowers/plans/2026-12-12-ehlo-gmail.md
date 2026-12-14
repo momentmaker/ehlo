@@ -1265,7 +1265,7 @@ describe('overlay', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the Cancel button once the send cannot be cancelled', () => {
+  it('hides the Cancel button once the send cannot be canceled', () => {
     const compose = host();
     createOverlay(compose).show({ text: 'Sending…', onCancel: null });
     expect((compose.querySelector('button') as HTMLButtonElement).hidden).toBe(true);
@@ -3012,7 +3012,7 @@ In `src/send/send-flow.ts`, in `start()`, between `renderFromControl();` and `co
     if (config.identities.length === 0) return;
 ```
 
-An account with no addresses configured gets no From row and no behaviour from ehlo, so it should cost no fetch either.
+An account with no addresses configured gets no From row and no behavior from ehlo, so it should cost no fetch either.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -3369,7 +3369,7 @@ Tick each line only when you saw the expected result yourself.
     Expected: the date picker does not open, and a message says Schedule send is not supported
     for custom addresses.
 18. **Schedule send, Gmail address.** From = Gmail address, schedule a message.
-    Expected: Gmail schedules it as usual. Delete it from Scheduled afterwards.
+    Expected: Gmail schedules it as usual. Delete it from Scheduled afterward.
 
 ## From and fail closed
 

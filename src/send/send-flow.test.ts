@@ -117,22 +117,22 @@ function manualCountdown() {
     seconds: number;
     onTick: (remaining: number) => void;
     onDone: () => void;
-    cancelled: boolean;
+    canceled: boolean;
   }[] = [];
   return {
     started,
     start(seconds: number, onTick: (remaining: number) => void, onDone: () => void) {
-      const entry = { seconds, onTick, onDone, cancelled: false };
+      const entry = { seconds, onTick, onDone, canceled: false };
       started.push(entry);
       return {
         cancel: () => {
-          entry.cancelled = true;
+          entry.canceled = true;
         },
       };
     },
     finish() {
       const last = started[started.length - 1];
-      if (last && !last.cancelled) last.onDone();
+      if (last && !last.canceled) last.onDone();
     },
   };
 }
@@ -339,7 +339,7 @@ describe('sending from a custom address', () => {
     expect(compose.state.overlay?.text).toBe('Sending as me@example.com in 3s');
   });
 
-  it('sends nothing when the user cancels, and can send again afterwards', async () => {
+  it('sends nothing when the user cancels, and can send again afterward', async () => {
     const { compose, countdown, send } = await sendAsWork();
     compose.state.overlay?.onCancel?.();
     countdown.finish();
@@ -356,7 +356,7 @@ describe('sending from a custom address', () => {
   it('sends nothing when the compose window closes during the undo window', async () => {
     const { compose, countdown, send } = await sendAsWork();
     compose.state.closedHandler?.();
-    expect(countdown.started[0]?.cancelled).toBe(true);
+    expect(countdown.started[0]?.canceled).toBe(true);
     countdown.finish();
     await settle();
     expect(send).not.toHaveBeenCalled();
@@ -652,7 +652,7 @@ describe('loading', () => {
 });
 
 describe('while the draft is being prepared', () => {
-  it('shows a cancellable overlay, and cancelling sends nothing', async () => {
+  it('shows a cancellable overlay, and canceling sends nothing', async () => {
     const draft = deferred<Draft>();
     const { compose, countdown, send } = await setup({
       prepare: (fake) => {
@@ -713,7 +713,7 @@ describe('while the draft is being prepared', () => {
 describe('a reply whose original recipients are unknown', () => {
   const never = () => new Promise<string[]>(() => undefined);
 
-  it('asks to check From before letting Gmail send, then honours the second Send', async () => {
+  it('asks to check From before letting Gmail send, then honors the second Send', async () => {
     const { compose } = await setup({
       prepare: (fake) => {
         fake.state.isReply = true;
