@@ -16,11 +16,6 @@ export interface ActionDeps {
   lookupTxt: TxtLookup;
 }
 
-// A passed test says nothing about an address once it sends from elsewhere or with another key.
-function sendsDifferently(before: Identity, after: Identity): boolean {
-  return !sameAddress(before.address, after.address) || before.connectionId !== after.connectionId;
-}
-
 // Each action reads what is stored at that moment, because another tab may have changed it
 // since this page was drawn. A returned string is a problem to show; null means done.
 export function createActions(deps: ActionDeps) {
@@ -48,7 +43,11 @@ export function createActions(deps: ActionDeps) {
 
       const before = current.identities.find((identity) => identity.id === editingId);
       const after = next.identities.find((identity) => identity.id === editingId);
-      if (before && after && sendsDifferently(before, after)) await store.forgetAddress(before.id);
+      // A test says nothing once the key changes. A domain check says nothing once the address does.
+      if (before && after) {
+        if (!sameAddress(before.address, after.address)) await store.forgetAddress(before.id);
+        else if (before.connectionId !== after.connectionId) await store.forgetTest(before.id);
+      }
       return null;
     },
 
@@ -104,6 +103,15 @@ export function createActions(deps: ActionDeps) {
       } catch (error) {
         return `ehlo could not reach the DNS service, so nothing was checked. ${String(error)}`;
       }
+      if (check.lines.every((line) => !line.answered)) {
+        return 'The DNS service gave no usable answer, so nothing was checked. Try again in a minute.';
+      }
+      // The lookups take a moment, and the address may have been edited or removed meanwhile.
+      const latest = (await store.getIdentities()).find((candidate) => candidate.id === id);
+      if (!latest) return 'This address was removed.';
+      if (domainOf(latest.address) !== check.domain) {
+        return 'This address changed while its domain was being checked. Press Check domain again.';
+      }
       await store.saveDomainCheck(id, check);
       return check;
     },
@@ -116,7 +124,7 @@ export function createActions(deps: ActionDeps) {
       }
       await store.saveConnections(replaceConnectionKey(connections, connectionId, apiKey));
       for (const identity of await store.getIdentities()) {
-        if (identity.connectionId === connectionId) await store.forgetAddress(identity.id);
+        if (identity.connectionId === connectionId) await store.forgetTest(identity.id);
       }
       return null;
     },

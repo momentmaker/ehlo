@@ -24,10 +24,12 @@ lists. Copy every value from Resend's page: the values differ from one account t
 | An MX record named `send`              | Type **MX**, Name `send`, Mail server: the value from Resend, Priority `10` |
 
 Type the name without your domain: `send`, not `send.yourdomain.com`. Cloudflare adds the
-domain by itself.
+domain by itself. If you send from a subdomain, Resend shows names such as `send.mail`: type
+them as shown, still without the main domain.
 
-If Resend lists a CNAME record instead of the two `send` records, add it with Proxy status set
-to **DNS only** (the gray cloud). A proxied record never verifies.
+For domains added more recently, Resend lists CNAME records instead of the two `send` records,
+usually one named `send` and one named `rsend`. Add each with Proxy status set to **DNS only**
+(the gray cloud). A proxied record never verifies.
 
 ## The DMARC record
 

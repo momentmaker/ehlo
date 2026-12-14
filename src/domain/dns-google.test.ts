@@ -45,4 +45,10 @@ describe('createTxtLookup', () => {
     const fetchFn = vi.fn<typeof fetch>(async () => new Response('<html>', { status: 200 }));
     await expect(createTxtLookup(fetchFn)('x.example.com')).rejects.toThrow();
   });
+
+  it('never accepts an answer from the browser cache, so a record just added is seen', async () => {
+    const fetchFn = answering(200, { Status: 3 });
+    await createTxtLookup(fetchFn)('_dmarc.example.com');
+    expect(fetchFn.mock.calls[0]?.[1]?.cache).toBe('no-store');
+  });
 });

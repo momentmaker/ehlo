@@ -40,6 +40,7 @@ const CHECK: DomainCheck = {
       state: 'found',
       name: 'resend._domainkey.one.example',
       advice: null,
+      answered: true,
     },
     {
       key: 'spf',
@@ -47,6 +48,7 @@ const CHECK: DomainCheck = {
       state: 'unclear',
       name: 'send.one.example',
       advice: 'It may be elsewhere.',
+      answered: true,
     },
     {
       key: 'dmarc',
@@ -54,6 +56,7 @@ const CHECK: DomainCheck = {
       state: 'missing',
       name: '_dmarc.one.example',
       advice: 'Add <b>it</b>.',
+      answered: true,
     },
   ],
 };
@@ -282,7 +285,16 @@ describe('addressCard', () => {
   it('marks a missing signing record as the serious one', () => {
     const dkimMissing: DomainCheck = {
       ...CHECK,
-      lines: [{ key: 'dkim', label: 'DKIM', state: 'missing', name: 'n', advice: 'Add it.' }],
+      lines: [
+        {
+          key: 'dkim',
+          label: 'DKIM',
+          state: 'missing',
+          name: 'n',
+          advice: 'Add it.',
+          answered: true,
+        },
+      ],
     };
     const card = addressCard(
       {
@@ -354,6 +366,36 @@ describe('addressCard', () => {
     expect(mainButtons('test')).toEqual(['Send test']);
     expect(mainButtons('domain')).toEqual(['Check domain']);
     expect(mainButtons(null)).toEqual([]);
+  });
+
+  it('opens no panel while there is nothing to put in it', () => {
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: { ...DOMAIN_IDLE, open: true, checking: true },
+        nextStep: null,
+      },
+      NO_ACTIONS,
+    );
+    expect(card.querySelector('.sub')).toBeNull();
+  });
+
+  it('shows the chip for a domain that is only unclear', () => {
+    const card = addressCard(
+      {
+        identity: IDENTITY,
+        health: READY,
+        note: null,
+        testing: false,
+        domain: { ...DOMAIN_IDLE, health: { level: 'plain', label: 'domain unclear' } },
+        nextStep: null,
+      },
+      NO_ACTIONS,
+    );
+    expect(card.querySelector('.chip.plain:last-of-type')?.textContent).toBe('domain unclear');
   });
 });
 

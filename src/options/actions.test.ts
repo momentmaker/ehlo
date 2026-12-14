@@ -254,6 +254,7 @@ describe('checkDomain', () => {
     expect(lookupTxt.mock.calls.map(([name]) => name)).toEqual([
       'resend._domainkey.one.example',
       'send.one.example',
+      'rsend.one.example',
       '_dmarc.one.example',
     ]);
     expect(check).toMatchObject({ at: NOW, domain: 'one.example' });
@@ -296,5 +297,87 @@ describe('checkDomain', () => {
     const { actions } = setup({ identities: [FIRST], connections: [] });
     const check = await actions.checkDomain('i1');
     expect(typeof check).toBe('object');
+  });
+});
+
+describe('a domain check that cannot be trusted', () => {
+  it('stores nothing when the DNS service had no usable answer for any name', async () => {
+    const { store, actions, lookupTxt } = setup();
+    const earlier = await actions.checkDomain('i1');
+    lookupTxt.mockResolvedValue(null);
+    expect(await actions.checkDomain('i1')).toBe(
+      'The DNS service gave no usable answer, so nothing was checked. Try again in a minute.',
+    );
+    expect((await store.getDomainChecks()).i1).toEqual(earlier);
+  });
+
+  it('keeps a check in which only some names went unanswered', async () => {
+    const { store, actions, lookupTxt } = setup();
+    lookupTxt.mockImplementation(async (name) =>
+      name.startsWith('_dmarc.') ? null : ['p=MIGfMA0G', 'v=spf1 ~all'],
+    );
+    const check = await actions.checkDomain('i1');
+    expect(typeof check).toBe('object');
+    expect((await store.getDomainChecks()).i1).toEqual(check);
+  });
+
+  it('drops the result when the address moved to another domain while it was being checked', async () => {
+    const { store, actions, lookupTxt } = setup();
+    lookupTxt.mockImplementationOnce(async () => {
+      await store.saveIdentities([{ ...FIRST, address: 'me@elsewhere.example' }]);
+      return [];
+    });
+    expect(await actions.checkDomain('i1')).toBe(
+      'This address changed while its domain was being checked. Press Check domain again.',
+    );
+    expect(await store.getDomainChecks()).toEqual({});
+  });
+
+  it('drops the result when the address was removed while it was being checked', async () => {
+    const { store, actions, lookupTxt } = setup();
+    lookupTxt.mockImplementationOnce(async () => {
+      await store.saveIdentities([]);
+      return [];
+    });
+    expect(await actions.checkDomain('i1')).toBe('This address was removed.');
+    expect(await store.getDomainChecks()).toEqual({});
+  });
+});
+
+describe('what a change of key or address forgets', () => {
+  const PASSED = { at: NOW, ok: true, text: 'Sent' };
+  const CHECKED = { at: NOW, domain: 'one.example', lines: [] };
+
+  function seeded() {
+    return setup({
+      identities: [FIRST],
+      connections: [KEY],
+      lastTests: { i1: PASSED },
+      domainChecks: { i1: CHECKED },
+    });
+  }
+
+  it('keeps the domain check when a key is replaced, and forgets the test', async () => {
+    const { store, actions } = seeded();
+    await actions.replaceKey('c1', 're_new');
+    expect(await store.getLastTests()).toEqual({});
+    expect(await store.getDomainChecks()).toEqual({ i1: CHECKED });
+  });
+
+  it('keeps the domain check when an address is only given another key', async () => {
+    const { store, actions } = seeded();
+    await actions.saveAddress(
+      values({ address: 'me@one.example', connectionId: NEW_KEY, newKey: 're_2' }),
+      'i1',
+    );
+    expect(await store.getLastTests()).toEqual({});
+    expect(await store.getDomainChecks()).toEqual({ i1: CHECKED });
+  });
+
+  it('forgets both when the address itself changes', async () => {
+    const { store, actions } = seeded();
+    await actions.saveAddress(values({ address: 'me@other.example' }), 'i1');
+    expect(await store.getLastTests()).toEqual({});
+    expect(await store.getDomainChecks()).toEqual({});
   });
 });

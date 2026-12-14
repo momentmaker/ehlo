@@ -17,7 +17,7 @@ describe('the records Resend needs', () => {
   });
 
   it('looks for the bounce record under send, and treats its absence as unclear', () => {
-    expect(spf?.names('example.com')).toEqual(['send.example.com']);
+    expect(spf?.names('example.com')).toEqual(['send.example.com', 'rsend.example.com']);
     expect(spf?.matches('v=spf1 include:amazonses.com ~all')).toBe(true);
     expect(spf?.matches('V=SPF1 ip4:192.0.2.1 ~all')).toBe(true);
     expect(spf?.matches('p=MIGfMA0G')).toBe(false);

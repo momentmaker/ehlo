@@ -42,6 +42,7 @@ describe('checkDomain', () => {
         state: 'found',
         name: 'key._domainkey.example.com',
         advice: null,
+        answered: true,
       },
     ]);
   });
@@ -54,6 +55,7 @@ describe('checkDomain', () => {
       state: 'missing',
       name: 'key._domainkey.example.com',
       advice: 'Add the signing record for example.com.',
+      answered: true,
     });
   });
 
@@ -113,5 +115,29 @@ describe('checkDomain', () => {
       throw new Error('offline');
     };
     await expect(checkDomain('example.com', [SIGNING], lookup, NOW)).rejects.toThrow('offline');
+  });
+
+  it('marks a line the DNS service had no answer for, and does not tell the user to add a record', async () => {
+    const lookup = lookupIn({ 'key._domainkey.example.com': null });
+    const check = await checkDomain('example.com', [SIGNING], lookup, NOW);
+    expect(check.lines[0]).toMatchObject({ state: 'unclear', answered: false });
+    expect(check.lines[0]?.advice).toBe(
+      'The DNS service had no answer for this name. Try again in a minute.',
+    );
+  });
+
+  it('says so when DMARC was found at a parent and not at the domain itself', async () => {
+    const lookup = lookupIn({ '_dmarc.uk.com': ['v=DMARC1; p=none;'] });
+    const check = await checkDomain('brand.uk.com', [DMARC_RULE], lookup, NOW);
+    expect(check.lines[0]).toMatchObject({ state: 'found', name: '_dmarc.uk.com' });
+    expect(check.lines[0]?.advice).toBe(
+      'Found at uk.com, not at brand.uk.com itself. That covers brand.uk.com only if uk.com is your own domain. If it is not, add a TXT record at _dmarc.brand.uk.com with the value v=DMARC1; p=none;',
+    );
+  });
+
+  it('adds nothing to a DMARC record found at the domain itself', async () => {
+    const lookup = lookupIn({ '_dmarc.example.com': ['v=DMARC1; p=none;'] });
+    const check = await checkDomain('example.com', [DMARC_RULE], lookup, NOW);
+    expect(check.lines[0]?.advice).toBeNull();
   });
 });

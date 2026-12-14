@@ -259,12 +259,28 @@ domain is trusted, and shows each as found, missing, or unclear:
 | --- | --- |
 | DKIM | The provider's signing record for the domain. For Resend, a TXT record at `resend._domainkey.<domain>` |
 | DMARC | A TXT record at `_dmarc.<domain>` starting `v=DMARC1` |
-| SPF and return path | The provider's record for its bounce address. For Resend, a TXT record at `send.<domain>` starting `v=spf1`. Advisory: shown as unclear, not missing, when absent, because Resend lets the `send` name be changed |
+| SPF and return path | The provider's record for its bounce address. For Resend, a TXT record at `send.<domain>` or `rsend.<domain>` starting `v=spf1`. Advisory: shown as unclear, not missing, when absent, because Resend lets the `send` name be changed |
 
 Resend's documentation, read on 2026-12-13, gives the signing record as a TXT at
 `resend._domainkey` and the bounce records as an MX and a TXT at `send`. DMARC is looked for
 at `_dmarc.<domain>` and then at each parent domain, because a subdomain without a record of
 its own inherits its parent's.
+
+Three rules keep the check from saying more than it knows:
+
+- **No answer is not an answer.** When the DNS service answers but has nothing usable for a
+  name, that line is unclear and says so, without telling the user to add a record. A domain
+  is not shown as fine while DKIM or DMARC is unclear. A check in which no name was answered
+  is treated as one that could not run: nothing is stored.
+- **Found at a parent is said so.** ehlo has no list of public suffixes, so it cannot tell
+  `example.com` from `uk.com`. A DMARC record found at a parent is reported as found, with a
+  line naming the parent and asking the user to add their own if that parent is not theirs.
+- **Never from the cache.** The request tells the browser not to reuse an earlier answer, so a
+  record added a moment ago is seen.
+
+A check is forgotten when its address changes, and dropped when the address changed or was
+removed while it ran. Replacing a key forgets the test result but keeps the check, because a
+key says nothing about DNS.
 
 A looked-up name may be an alias: Resend's newer setup makes `send.<domain>` an alias for a
 name of Resend's own (seen on the owner's domain on 2026-12-14). The DNS service follows
@@ -428,7 +444,7 @@ because it tells an outside service the domain name (section 5).
 provider: what each record is for, in a sentence; where it goes; how to tell that it worked.
 It gains:
 
-- **"Receiving mail for your domain".** Sending and receiving are separate. Whatever forwards
+- **"Receiving and sending, side by side".** Sending and receiving are separate. Whatever forwards
   mail for the domain to Gmail (ImprovMX, Cloudflare Email Routing, a registrar's forwarding)
   owns the MX and SPF records at the domain's root. Resend's records live under `send` and
   `resend._domainkey`, so the two do not collide, and one DMARC record at `_dmarc` covers both.

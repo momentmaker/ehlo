@@ -213,3 +213,16 @@ describe('domain checks', () => {
     expect(await store.getLastTests()).toEqual({});
   });
 });
+
+describe('forgetting only a test result', () => {
+  it('keeps the domain check, which a key says nothing about', async () => {
+    const store = createStore(memoryArea());
+    const check = { at: 1, domain: 'example.com', lines: [] };
+    await store.saveDomainCheck('a', check);
+    await store.saveLastTest('a', { at: 1, ok: true, text: 'Sent' });
+    await store.saveLastTest('b', { at: 1, ok: true, text: 'Sent' });
+    await store.forgetTest('a');
+    expect(Object.keys(await store.getLastTests())).toEqual(['b']);
+    expect(await store.getDomainChecks()).toEqual({ a: check });
+  });
+});

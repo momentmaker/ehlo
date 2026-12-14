@@ -15,10 +15,11 @@ export const RESEND_DNS_RULES: DnsRule[] = [
   {
     key: 'spf',
     label: 'SPF',
-    names: (domain) => [`send.${domain}`],
+    // Domains added to Resend more recently use rsend as well as send.
+    names: (domain) => [`send.${domain}`, `rsend.${domain}`],
     matches: (record) => /^v=spf1\b/i.test(record.trim()),
     whenAbsent: 'unclear',
     advice: (domain) =>
-      `No SPF record was found at send.${domain}. That is fine if Resend's Domains page shows another name for it. Otherwise add the records listed there.`,
+      `No SPF record was found at send.${domain} or rsend.${domain}. That is fine if Resend's Domains page shows another name for it. Otherwise add the records listed there.`,
   },
 ];

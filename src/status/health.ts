@@ -74,17 +74,21 @@ export function accountNeedsAttention(input: AccountHealthInput): boolean {
 }
 
 export interface DomainHealth {
-  level: 'ok' | 'warn' | 'bad' | 'none';
+  // 'none' is a domain never checked. 'plain' is one the check could not make out.
+  level: 'ok' | 'warn' | 'bad' | 'plain' | 'none';
   label: string;
 }
 
-// An unclear record does not count against a domain: for some records absence proves nothing.
+// An unclear SPF record does not count against a domain, because Resend lets it live under
+// another name. DKIM and DMARC are only ever unclear when the DNS service had no answer, and a
+// domain is not called fine on the strength of an answer that never came.
 export function domainHealth(check: DomainCheck | undefined): DomainHealth {
   if (!check) return { level: 'none', label: 'domain not checked' };
   const missing = check.lines.filter((line) => line.state === 'missing');
   const first = missing.find((line) => line.key === 'dkim') ?? missing[0];
-  if (!first) return { level: 'ok', label: 'domain ok' };
-  return { level: first.key === 'dkim' ? 'bad' : 'warn', label: `no ${first.label}` };
+  if (first) return { level: first.key === 'dkim' ? 'bad' : 'warn', label: `no ${first.label}` };
+  const unsure = check.lines.some((line) => line.state === 'unclear' && line.key !== 'spf');
+  return unsure ? { level: 'plain', label: 'domain unclear' } : { level: 'ok', label: 'domain ok' };
 }
 
 // The one chip the toolbar panel has room for: the most serious thing about an address.
@@ -93,7 +97,9 @@ export function summaryChip(
   domain: DomainHealth,
 ): { label: string; level: 'ok' | 'warn' | 'bad' | 'none' } {
   if (health.level === 'bad') return { label: health.label, level: 'bad' };
-  if (domain.level === 'bad' || domain.level === 'warn') return domain;
+  if (domain.level === 'bad' || domain.level === 'warn') {
+    return { label: domain.label, level: domain.level };
+  }
   return { label: health.label, level: health.level };
 }
 

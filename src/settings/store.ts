@@ -173,6 +173,12 @@ export function createStore(area: KeyValueArea) {
       await area.set({ domainChecks: { ...all, [identityId]: check } });
     },
 
+    async forgetTest(identityId: string): Promise<void> {
+      const all = await readRecord<TestOutcome>('lastTests');
+      const kept = Object.entries(all).filter(([id]) => id !== identityId);
+      await area.set({ lastTests: Object.fromEntries(kept) });
+    },
+
     async forgetAddress(identityId: string): Promise<void> {
       const [tests, checks] = await Promise.all([
         readRecord<TestOutcome>('lastTests'),

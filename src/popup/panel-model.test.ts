@@ -111,7 +111,16 @@ describe('buildPanel', () => {
           i1: {
             at: NOW,
             domain: 'one.example',
-            lines: [{ key: 'dmarc', label: 'DMARC', state: 'missing', name: 'n', advice: 'a' }],
+            lines: [
+              {
+                key: 'dmarc',
+                label: 'DMARC',
+                state: 'missing',
+                name: 'n',
+                advice: 'a',
+                answered: true,
+              },
+            ],
           },
         },
       }),

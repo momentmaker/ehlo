@@ -137,7 +137,7 @@ export function addressCard(model: CardModel, actions: CardActions): HTMLElement
   card.append(
     el('div', { class: 'row actions' }, [test, check, el('span', { class: 'grow' }), edit, remove]),
   );
-  if (domain.open) card.append(domainPanel(domain));
+  if (domain.open && (domain.note !== null || domain.check)) card.append(domainPanel(domain));
   return card;
 }
 

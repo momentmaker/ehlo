@@ -234,6 +234,10 @@ async function renderForm(): Promise<void> {
       onSubmit: async (values) => {
         const problem = await actions.saveAddress(values, editing?.id ?? null);
         if (problem === null) {
+          if (editing) {
+            domainOpen.delete(editing.id);
+            domainNotes.delete(editing.id);
+          }
           formState = { open: false };
           await renderAll();
           focusAddButton();

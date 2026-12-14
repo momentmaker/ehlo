@@ -10,6 +10,8 @@ export interface DnsRule {
   // 'unclear' is for a record a provider lets the user put elsewhere.
   whenAbsent: 'missing' | 'unclear';
   advice(domain: string): string;
+  // What to say when the record turned up at a later name than the first.
+  foundElsewhere?(domain: string, name: string): string;
 }
 
 export interface CheckLine {
@@ -19,6 +21,8 @@ export interface CheckLine {
   // Where the record was found, or the first place it was looked for.
   name: string;
   advice: string | null;
+  // False when the DNS service had no answer for a name and the record was not found elsewhere.
+  answered: boolean;
 }
 
 export interface DomainCheck {
@@ -54,7 +58,15 @@ export const DMARC_RULE: DnsRule = {
   matches: (record) => /^v=DMARC1\b/i.test(record.trim()),
   whenAbsent: 'missing',
   advice: (domain) => `Add a TXT record at _dmarc.${domain} with the value v=DMARC1; p=none;`,
+  // Without the list of public suffixes ehlo cannot tell "example.com" from "uk.com", so it says
+  // where the record was found and leaves the judgment to the person who knows.
+  foundElsewhere: (domain, name) => {
+    const parent = name.replace(/^_dmarc\./, '');
+    return `Found at ${parent}, not at ${domain} itself. That covers ${domain} only if ${parent} is your own domain. If it is not, add a TXT record at _dmarc.${domain} with the value v=DMARC1; p=none;`;
+  },
 };
+
+const NO_ANSWER = 'The DNS service had no answer for this name. Try again in a minute.';
 
 async function checkRule(rule: DnsRule, domain: string, lookup: TxtLookup): Promise<CheckLine> {
   const names = rule.names(domain);
@@ -66,7 +78,15 @@ async function checkRule(rule: DnsRule, domain: string, lookup: TxtLookup): Prom
       continue;
     }
     if (records.some((record) => rule.matches(record))) {
-      return { key: rule.key, label: rule.label, state: 'found', name, advice: null };
+      const elsewhere = name !== names[0] && rule.foundElsewhere;
+      return {
+        key: rule.key,
+        label: rule.label,
+        state: 'found',
+        name,
+        advice: elsewhere ? elsewhere(domain, name) : null,
+        answered: true,
+      };
     }
   }
   return {
@@ -74,7 +94,8 @@ async function checkRule(rule: DnsRule, domain: string, lookup: TxtLookup): Prom
     label: rule.label,
     state: unanswered ? 'unclear' : rule.whenAbsent,
     name: names[0] ?? domain,
-    advice: rule.advice(domain),
+    advice: unanswered ? NO_ANSWER : rule.advice(domain),
+    answered: !unanswered,
   };
 }
 

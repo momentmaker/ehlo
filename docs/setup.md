@@ -20,17 +20,17 @@ runs its name servers).
 3. Add each one at your DNS provider, with the name, type and value exactly as Resend shows
    them. Using Cloudflare? Follow [Resend's records in Cloudflare](dns-cloudflare.md), where
    one button can add them for you. For other providers, Resend's documentation has a page per
-   provider, such as <https://resend.com/docs/guides/dns/cloudflare>.
+   provider, such as <https://resend.com/docs/guides/dns/namecheap>.
 4. Press **Verify** in Resend and wait until the domain shows as verified. This can take a few
    minutes, sometimes longer.
 
 What the records are for:
 
-| Record     | Name                | What it does                                                                   |
-| ---------- | ------------------- | ------------------------------------------------------------------------------ |
-| TXT        | `resend._domainkey` | DKIM. Lets a receiver check that Resend may sign mail for your domain          |
-| TXT and MX | `send`              | SPF, and the address bounces return to                                         |
-| TXT        | `_dmarc`            | DMARC. Tells receivers your domain has a policy. Resend does not list this one |
+| Record               | Name                           | What it does                                                                                                                                                     |
+| -------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TXT                  | `resend._domainkey`            | DKIM. Lets a receiver check that Resend may sign mail for your domain                                                                                            |
+| TXT and MX, or CNAME | `send`, sometimes also `rsend` | SPF, and the address bounces return to. Resend lists a TXT and an MX record, or for domains added more recently one or two CNAME records. Add whichever it lists |
+| TXT                  | `_dmarc`                       | DMARC. Tells receivers your domain has a policy. Resend does not list this one                                                                                   |
 
 Two things trip people up:
 

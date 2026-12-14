@@ -118,8 +118,15 @@ describe('accountNeedsAttention', () => {
   });
 });
 
-function line(key: CheckLine['key'], state: CheckLine['state']): CheckLine {
-  return { key, label: key.toUpperCase(), state, name: `${key}.example.com`, advice: null };
+function line(key: CheckLine['key'], state: CheckLine['state'], answered = true): CheckLine {
+  return {
+    key,
+    label: key.toUpperCase(),
+    state,
+    name: `${key}.example.com`,
+    advice: null,
+    answered,
+  };
 }
 
 function checkWith(...lines: CheckLine[]): DomainCheck {
@@ -139,6 +146,26 @@ describe('domainHealth', () => {
   it('is still fine when a record is only unclear', () => {
     const check = checkWith(line('dkim', 'found'), line('spf', 'unclear'), line('dmarc', 'found'));
     expect(domainHealth(check)).toEqual({ level: 'ok', label: 'domain ok' });
+  });
+
+  it('does not call a domain fine while the DNS service had no answer about DKIM or DMARC', () => {
+    const dkim = checkWith(
+      line('dkim', 'unclear', false),
+      line('spf', 'found'),
+      line('dmarc', 'found'),
+    );
+    const dmarc = checkWith(
+      line('dkim', 'found'),
+      line('spf', 'found'),
+      line('dmarc', 'unclear', false),
+    );
+    expect(domainHealth(dkim)).toEqual({ level: 'plain', label: 'domain unclear' });
+    expect(domainHealth(dmarc)).toEqual({ level: 'plain', label: 'domain unclear' });
+  });
+
+  it('puts a record known to be missing ahead of one that is only unclear', () => {
+    const check = checkWith(line('dkim', 'unclear', false), line('dmarc', 'missing'));
+    expect(domainHealth(check)).toEqual({ level: 'warn', label: 'no DMARC' });
   });
 
   it('warns about a missing DMARC record', () => {
@@ -171,6 +198,13 @@ describe('summaryChip', () => {
       level: 'ok',
     });
     expect(summaryChip(ready, domainHealth(undefined))).toEqual({ label: 'ready', level: 'ok' });
+  });
+
+  it('shows "ready" when the domain is only unclear', () => {
+    expect(summaryChip(ready, { level: 'plain', label: 'domain unclear' })).toEqual({
+      label: 'ready',
+      level: 'ok',
+    });
   });
 
   it('shows a missing record ahead of "ready"', () => {
