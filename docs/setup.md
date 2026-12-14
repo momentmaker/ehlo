@@ -11,14 +11,37 @@ reach Gmail yet, set that up first.
 
 ## 1. Verify your domain in Resend
 
-1. Create a Resend account and open **Domains → Add Domain**.
-2. Enter your domain.
-3. Resend lists DNS records to add. Add each one at your DNS provider exactly as shown.
-4. Press **Verify** in Resend and wait until the domain shows as verified.
+Resend will only send for a domain once you have shown that it is yours. You show it by adding
+a few DNS records where the domain's DNS is managed (your registrar, Cloudflare, or whoever
+runs its name servers).
 
-Add a DMARC record too if your domain has none. Without one, some receivers treat your mail
-with more suspicion. A minimal one is a TXT record at `_dmarc.yourdomain.com` with the value
-`v=DMARC1; p=none;`.
+1. Create a Resend account and open [Domains](https://resend.com/domains) → **Add Domain**.
+2. Enter your domain. Resend lists the records to add.
+3. Add each one at your DNS provider, with the name, type and value exactly as Resend shows
+   them. Using Cloudflare? Follow [Resend's records in Cloudflare](dns-cloudflare.md), where
+   one button can add them for you. For other providers, Resend's documentation has a page per
+   provider, such as <https://resend.com/docs/guides/dns/cloudflare>.
+4. Press **Verify** in Resend and wait until the domain shows as verified. This can take a few
+   minutes, sometimes longer.
+
+What the records are for:
+
+| Record     | Name                | What it does                                                                   |
+| ---------- | ------------------- | ------------------------------------------------------------------------------ |
+| TXT        | `resend._domainkey` | DKIM. Lets a receiver check that Resend may sign mail for your domain          |
+| TXT and MX | `send`              | SPF, and the address bounces return to                                         |
+| TXT        | `_dmarc`            | DMARC. Tells receivers your domain has a policy. Resend does not list this one |
+
+Two things trip people up:
+
+- **Names.** Many providers add the domain by themselves. If Resend shows
+  `resend._domainkey.yourdomain.com`, you may have to type only `resend._domainkey`.
+- **DMARC.** If your domain has no DMARC record, add one yourself: a TXT record named `_dmarc`
+  with the value `v=DMARC1; p=none;`. Without it, receivers are more likely to file your mail
+  as spam, most of all from an address they have not seen before.
+
+Once your address is in ehlo (step 4), **Check domain** on its card shows which of these
+records the outside world can actually see.
 
 ## 2. Create a key that can only send
 
@@ -144,6 +167,22 @@ A small amber "!" on the icon means that tab needs something: either it was open
 was updated and has to be reloaded (the panel has a **Reload tab** button), or one of the
 account's addresses has no key or failed its last test.
 
+## Receiving and sending, side by side
+
+ehlo and Resend only send. Mail _to_ your domain reaches Gmail through whatever forwards it
+there: ImprovMX, Cloudflare Email Routing, your registrar's forwarding, or similar.
+
+The two do not get in each other's way, because they use different records:
+
+|                            | Records                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| Your forwarder (receiving) | MX records at the domain itself, and usually an SPF record (TXT) at the domain itself |
+| Resend (sending)           | Records under `send` and `resend._domainkey`                                          |
+| Both                       | One DMARC record at `_dmarc`                                                          |
+
+So leave your forwarder's records as they are. Do not merge Resend's SPF value into the SPF
+record at the domain itself: Resend's lives under `send` on purpose.
+
 ## What ehlo does not do
 
 - It does not work in the Gmail mobile apps or in other browsers.
@@ -161,6 +200,7 @@ account's addresses has no key or failed its last test.
 | A notice saying ehlo is not active                        | Reload the Gmail tab. Until you do, that window sends from your Gmail address                                                                                                           |
 | "This tab was open before ehlo was updated or turned off" | Press **Reload tab** on the notice or in the toolbar panel. Until you do, nothing is sent through ehlo from that tab                                                                    |
 | The card says "test sent" but nothing arrived             | Look in Gmail's Spam folder and press **Not spam**. Add the DMARC record from step 1 if the domain has none. Resend's dashboard shows, under Emails, whether each message was delivered |
+| The card shows "no DMARC" or "no DKIM"                    | Open **Check domain** on the card: it names the missing record and what to add. Step 1 explains each record                                                                             |
 | "Resend rejected the API key"                             | In the options, under Connections, press **Replace key**, paste the new key and press **Save key**. Check that the key was not deleted in Resend                                        |
 | "Resend says … is not verified"                           | Finish step 1. The domain must show as verified in Resend                                                                                                                               |
 | "Could not reach Resend"                                  | Check your connection and press Retry. ehlo will not send the message twice                                                                                                             |
@@ -172,3 +212,7 @@ The message goes to Resend, using your key. Nothing goes to the ehlo project: it
 server. ehlo uses the InboxSDK library to find Gmail's compose windows, and blocks that
 library's own usage reporting. Your key is stored in Chrome's extension storage on your
 computer and is never given to the Gmail page.
+
+When you press **Check domain**, ehlo asks Google's public DNS service (`dns.google`) for your
+domain's mail records. That request carries the domain name and nothing else: no address, no
+key, nothing about any message. ehlo never makes it unless you press the button.

@@ -285,3 +285,32 @@ Tick each line only when you saw the expected result yourself.
     and a countdown.
     Expected: the notice appears without sliding, and the countdown line steps instead of
     gliding.
+
+## The domain check and getting started
+
+72. **A healthy domain.** On an address whose domain is verified in Resend and has a DMARC
+    record, press **Check domain**.
+    Expected: a panel listing DKIM, SPF and DMARC, each "found" (SPF may say "unclear"), with
+    the name each was looked for at and when it was checked. The card shows "domain ok".
+73. **A gap.** Add an address on a subdomain you have never set up, such as
+    `x@nothing.yourdomain.com`, and press **Check domain**.
+    Expected: DKIM "missing" with what to add, and DMARC "found" at your main domain. The card
+    shows "no DKIM". Remove the address afterward.
+74. **No network.** In the options page's DevTools, switch Network to Offline and press
+    **Check domain** on an address that was checked before.
+    Expected: a line saying ehlo could not reach the DNS service. The earlier result is still
+    listed below it, and the chip has not changed.
+75. **What is asked, and when.** With DevTools → Network open on the options page, reload the
+    page, then press **Check domain**.
+    Expected: no request to `dns.google` until the press. After it, only requests to
+    `dns.google/resolve`, each carrying a name under your domain and nothing else.
+76. **The next step.** Add a new address.
+    Expected: its **Send test** button is the dark one. After a test was sent, **Check
+    domain** is. After the check, neither.
+77. **In the toolbar panel.** With an address showing "no DMARC" or "no DKIM", click ehlo's
+    icon on a Gmail tab.
+    Expected: that address's chip says the same. The icon shows no "!" for it.
+78. **Getting started.** In a fresh Chrome profile with ehlo loaded, open the options.
+    Expected: four numbered steps above the form. The two Resend links open Resend's Domains
+    and API Keys pages, and the two help links open the guide. After a first address exists,
+    adding another with **A new Resend key** shows one line starting "New domain?".

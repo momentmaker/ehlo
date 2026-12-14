@@ -25,6 +25,8 @@ address. It tells you what failed. Sending from Gmail instead is always a button
 ## What leaves your browser
 
 - The message, to `api.resend.com`, using your key.
+- Your domain name, to Google's public DNS service, only when you press **Check domain** in
+  the options. No address, key or message goes with it.
 - Nothing else. ehlo uses [InboxSDK](https://www.inboxsdk.com) to find Gmail's compose windows.
   That library reports usage to its maker; ehlo ships a rule that blocks those requests
   (`rules/block-inboxsdk.json`).
