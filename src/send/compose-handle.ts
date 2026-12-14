@@ -38,6 +38,14 @@ export class DraftReadError extends Error {
   }
 }
 
+// The signatures that are not the user's own writing.
+export interface KnownSignatures {
+  // The signatures of this account's ehlo addresses.
+  ehlo: string[];
+  // Signatures Gmail has been seen to put in a message for this account.
+  gmail: string[];
+}
+
 // Every promise returned here must settle. An implementation puts its own time limit on
 // anything that waits on Gmail or the network and rejects with DraftReadError when it runs out.
 export interface ComposeHandle {
