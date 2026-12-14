@@ -42,6 +42,8 @@ export function ago(at: number, now: number): string {
   return counted(Math.floor(elapsed / DAY), 'day');
 }
 
+// A test that Resend accepted is "sent", not "passed": whether it reached the inbox or the spam
+// folder is the receiving side's decision, and ehlo cannot see it.
 export function addressHealth({ connection, lastTest, now }: HealthInput): Health {
   if (!connection || connection.apiKey === '') {
     return { level: 'bad', label: 'no key', detail: 'no key', needsAttention: true };
@@ -51,7 +53,7 @@ export function addressHealth({ connection, lastTest, now }: HealthInput): Healt
   }
   const when = ago(lastTest.at, now);
   return lastTest.ok
-    ? { level: 'ok', label: 'ready', detail: `test passed · ${when}`, needsAttention: false }
+    ? { level: 'ok', label: 'ready', detail: `test sent · ${when}`, needsAttention: false }
     : { level: 'bad', label: 'test failed', detail: `test failed · ${when}`, needsAttention: true };
 }
 

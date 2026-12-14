@@ -59,7 +59,10 @@ tells you to remove one.
    the name recipients should see, optionally a reply-to address, and the Resend key from
    step 2. A line under the fields shows what recipients will see. Press **Add address**.
 3. Press **Send test** on the address's card. A message from your address should arrive in
-   Gmail within a few seconds, and the card shows "test passed".
+   Gmail within a few seconds, and the card shows "test sent". That means Resend accepted
+   the message. If it is not in your inbox, look in Spam and press **Not spam**: Gmail is often
+   wary of an address it has not seen before, more so when the domain has no DMARC record
+   (step 1).
 
 If ehlo has already seen the address in Gmail's own "Send mail as" list, it is offered as a
 row marked "found in Gmail": press **Set up** and the fields are filled in.
@@ -152,15 +155,16 @@ account's addresses has no key or failed its last test.
 
 ## If something goes wrong
 
-| What you see                                              | What to do                                                                                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| No From row                                               | Reload Gmail. Check that the address in the options is listed under the Gmail account you are signed in to                                       |
-| A notice saying ehlo is not active                        | Reload the Gmail tab. Until you do, that window sends from your Gmail address                                                                    |
-| "This tab was open before ehlo was updated or turned off" | Press **Reload tab** on the notice or in the toolbar panel. Until you do, nothing is sent through ehlo from that tab                             |
-| "Resend rejected the API key"                             | In the options, under Connections, press **Replace key**, paste the new key and press **Save key**. Check that the key was not deleted in Resend |
-| "Resend says … is not verified"                           | Finish step 1. The domain must show as verified in Resend                                                                                        |
-| "Could not reach Resend"                                  | Check your connection and press Retry. ehlo will not send the message twice                                                                      |
-| "ehlo could not read …"                                   | Nothing was sent. Try again, or use the "Send through Gmail as … instead" button, which names the address Gmail will use                         |
+| What you see                                              | What to do                                                                                                                                                                              |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No From row                                               | Reload Gmail. Check that the address in the options is listed under the Gmail account you are signed in to                                                                              |
+| A notice saying ehlo is not active                        | Reload the Gmail tab. Until you do, that window sends from your Gmail address                                                                                                           |
+| "This tab was open before ehlo was updated or turned off" | Press **Reload tab** on the notice or in the toolbar panel. Until you do, nothing is sent through ehlo from that tab                                                                    |
+| The card says "test sent" but nothing arrived             | Look in Gmail's Spam folder and press **Not spam**. Add the DMARC record from step 1 if the domain has none. Resend's dashboard shows, under Emails, whether each message was delivered |
+| "Resend rejected the API key"                             | In the options, under Connections, press **Replace key**, paste the new key and press **Save key**. Check that the key was not deleted in Resend                                        |
+| "Resend says … is not verified"                           | Finish step 1. The domain must show as verified in Resend                                                                                                                               |
+| "Could not reach Resend"                                  | Check your connection and press Retry. ehlo will not send the message twice                                                                                                             |
+| "ehlo could not read …"                                   | Nothing was sent. Try again, or use the "Send through Gmail as … instead" button, which names the address Gmail will use                                                                |
 
 ## What leaves your browser
 

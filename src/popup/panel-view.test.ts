@@ -18,7 +18,7 @@ const MINE: Identity = {
 const READY = {
   level: 'ok' as const,
   label: 'ready',
-  detail: 'test passed · just now',
+  detail: 'test sent · just now',
   needsAttention: false,
 };
 

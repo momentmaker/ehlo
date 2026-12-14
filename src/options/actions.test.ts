@@ -109,11 +109,15 @@ describe('removeAddress', () => {
 });
 
 describe('sendTest', () => {
-  it('sends through the address own connection and records a pass', async () => {
+  it('sends through the address own connection and records that Resend accepted it', async () => {
     const { store, actions, sendTestMessage } = setup();
     const outcome = await actions.sendTest('i1');
     expect(sendTestMessage).toHaveBeenCalledWith(FIRST, KEY);
-    expect(outcome).toEqual({ at: NOW, ok: true, text: 'Sent. Check me@gmail.com.' });
+    expect(outcome).toEqual({
+      at: NOW,
+      ok: true,
+      text: 'Resend accepted the test. Look for it in me@gmail.com, and in Spam if it is not in the inbox.',
+    });
     expect((await store.getLastTests()).i1).toEqual(outcome);
   });
 

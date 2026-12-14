@@ -78,7 +78,7 @@ export function createActions(deps: ActionDeps) {
           at: deps.now(),
           ok: result.ok,
           text: result.ok
-            ? `Sent. Check ${identity.gmailAccount}.`
+            ? `Resend accepted the test. Look for it in ${identity.gmailAccount}, and in Spam if it is not in the inbox.`
             : describeFailure(result, identity),
         };
       }

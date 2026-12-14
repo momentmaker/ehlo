@@ -17,7 +17,7 @@ const IDENTITY: Identity = {
 const READY: Health = {
   level: 'ok',
   label: 'ready',
-  detail: 'test passed · 2 days ago',
+  detail: 'test sent · 2 days ago',
   needsAttention: false,
 };
 const NO_ACTIONS = { onTest: () => undefined, onEdit: () => undefined, onRemove: () => undefined };
@@ -38,9 +38,9 @@ describe('addressCard', () => {
     expect(card.textContent).toContain('me@one.example');
     expect([...card.querySelectorAll('.chip')].map((chip) => chip.textContent)).toEqual([
       'default',
-      'test passed · 2 days ago',
+      'test sent · 2 days ago',
     ]);
-    expect(card.querySelector('.chip.ok')?.textContent).toBe('test passed · 2 days ago');
+    expect(card.querySelector('.chip.ok')?.textContent).toBe('test sent · 2 days ago');
     expect((card.querySelector('.dot') as HTMLElement).style.backgroundColor).toBe(
       'rgb(26, 115, 232)',
     );

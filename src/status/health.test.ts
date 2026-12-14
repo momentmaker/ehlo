@@ -67,7 +67,7 @@ describe('addressHealth', () => {
     });
   });
 
-  it('is ready after a passed test', () => {
+  it('is ready once Resend has accepted a test', () => {
     const health = addressHealth({
       connection: CONNECTION,
       lastTest: { at: NOW - 2 * DAY, ok: true, text: 'Sent' },
@@ -76,7 +76,7 @@ describe('addressHealth', () => {
     expect(health).toEqual({
       level: 'ok',
       label: 'ready',
-      detail: 'test passed · 2 days ago',
+      detail: 'test sent · 2 days ago',
       needsAttention: false,
     });
   });
