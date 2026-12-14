@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import manifestText from '../manifest.json?raw';
+import { SEND_AS_CUTOFF } from '../src/send/from-entries';
+import { SITE, type SiteConfig } from './config';
+import { DATE_STATES, JANUARY_START, type DateState } from './dates';
+import { homePage } from './home';
+import { permissionList, type Manifest } from './permissions';
+
+const manifest = JSON.parse(manifestText) as Manifest;
+const MOMENTS: Record<DateState, number> = {
+  before: Date.UTC(2026, 11, 14),
+  during: JANUARY_START,
+  after: SEND_AS_CUTOFF,
+};
+const COUNTED: SiteConfig = {
+  ...SITE,
+  storeUrl: '',
+  umamiScriptUrl: 'https://stats.example/script.js',
+  umamiWebsiteId: 'abc-123',
+};
+
+function home(state: DateState = 'before', site: SiteConfig = COUNTED): Document {
+  const page = homePage({ now: MOMENTS[state], manifest, site });
+  return new DOMParser().parseFromString(page.body, 'text/html');
+}
+
+function shown(doc: Document, selector: string): string | null {
+  return doc.querySelector(`${selector} [data-when]:not([hidden])`)?.textContent ?? null;
+}
+
+function texts(doc: Document, selector: string): (string | null)[] {
+  return [...doc.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+describe('homePage', () => {
+  it('is the front page, and asks for the page script', () => {
+    const page = homePage({ now: MOMENTS.before, manifest, site: COUNTED });
+    expect(page.path).toBe('/');
+    expect(page.title).toBe("ehlo: keep your own address in Gmail's From");
+    expect(page.script).toBe(true);
+  });
+
+  it('describes itself in the tense of the day it was built', () => {
+    const description = (state: DateState) =>
+      homePage({ now: MOMENTS[state], manifest, site: COUNTED }).description;
+    expect(description('before')).toContain('Gmail is dropping "Send mail as" in January 2027.');
+    expect(description('during')).toContain('Gmail is dropping "Send mail as" in January 2027.');
+    expect(description('after')).toContain('Gmail dropped "Send mail as" in January 2027.');
+  });
+
+  it.each([
+    ['before', 'Gmail is dropping Send mail as. Keep your address.'],
+    ['during', 'Gmail is dropping Send mail as this month. Keep your address.'],
+    ['after', 'Gmail dropped Send mail as. Get your address back.'],
+  ] as const)('has the headline of the moment, %s', (state, headline) => {
+    expect(shown(home(state), 'h1')).toBe(headline);
+  });
+
+  it.each(DATE_STATES)('shows one state and keeps the other two in the page, %s', (state) => {
+    const doc = home(state);
+    const visible = [...doc.querySelectorAll<HTMLElement>('[data-when]:not([hidden])')];
+    expect(visible.map((element) => element.dataset.when)).toEqual([state, state, state, state]);
+    for (const other of DATE_STATES)
+      expect(doc.querySelectorAll(`[data-when="${other}"]`)).toHaveLength(4);
+  });
+
+  it.each([
+    ['before', 'Starting in January 2027'],
+    ['during', 'Happening this month'],
+    ['after', 'Gone since January 2027. Back in about ten minutes.'],
+  ] as const)('has the date line of the moment, %s', (state, line) => {
+    expect(shown(home(state), '.date-line')).toBe(line);
+  });
+
+  it('leaves the number of days to the script, with words that are true without it', () => {
+    expect(home('before').querySelector('[data-days]')?.textContent).toBe(
+      'Starting in January 2027',
+    );
+  });
+
+  it.each([
+    ['before', 'What is changing in January 2027'],
+    ['during', 'What is changing this month'],
+    ['after', 'What changed in January 2027'],
+  ] as const)('heads the second section for the moment, %s', (state, heading) => {
+    expect(shown(home(state), '#changing h2')).toBe(heading);
+  });
+
+  it('opens the second section for someone whose address has just stopped', () => {
+    expect(shown(home('after'), '#changing p')).toMatch(
+      /^Did your address stop sending from Gmail\? Here is why, and the fix\./,
+    );
+    expect(shown(home('before'), '#changing p')).toContain('will stop');
+    expect(shown(home('during'), '#changing p')).toContain('is stopping');
+  });
+
+  it('has its eight sections in order', () => {
+    expect([...home().querySelectorAll('section')].map((section) => section.id)).toEqual([
+      'top',
+      'changing',
+      'how',
+      'check',
+      'features',
+      'leaves',
+      'source',
+      'install',
+    ]);
+  });
+
+  it('offers the install button at the top and at the end, and the source beside it', () => {
+    const doc = home();
+    expect(texts(doc, '#top .actions a')).toEqual(['Install from GitHub', 'Read the source']);
+    expect(doc.querySelector('#top .actions a:last-child')?.getAttribute('href')).toBe(
+      'https://github.com/momentmaker/ehlo',
+    );
+    expect(texts(doc, '#install .actions a')).toEqual(['Install from GitHub', 'Read the guide']);
+  });
+
+  it('describes the picture of the compose window to someone who cannot see it', () => {
+    const label = home().querySelector('#top [role="img"]')?.getAttribute('aria-label');
+    expect(label).toContain('you@yourdomain.com');
+    expect(label).toContain('ehlo');
+  });
+
+  it('leads from each of the three steps into the guide', () => {
+    const doc = home();
+    expect(texts(doc, '#how h3')).toEqual([
+      'Verify your domain in Resend',
+      'Make a key that can only send',
+      'Pick your address in From',
+    ]);
+    expect([...doc.querySelectorAll('#how a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/guide/#1-verify-your-domain-in-resend',
+      '/guide/#2-create-a-key-that-can-only-send',
+      '/guide/#5-use-it',
+    ]);
+  });
+
+  it('names the three records ehlo looks for', () => {
+    expect(texts(home(), '#check .chip')).toEqual(['DKIM', 'SPF', 'DMARC']);
+  });
+
+  it('names the five things you get', () => {
+    expect(texts(home(), '#features h3')).toEqual([
+      'A signature per address',
+      'A copy of everything you send',
+      'A few seconds to cancel',
+      'A color per address',
+      'Several Gmail accounts',
+    ]);
+  });
+
+  it('draws the two things that leave the browser, and says there is nothing else', () => {
+    const doc = home();
+    expect(texts(doc, '#leaves .node')).toEqual([
+      'Your browser',
+      'Resend',
+      'Your browser',
+      "Google's public DNS",
+    ]);
+    expect(doc.querySelector('#leaves .caption')?.textContent).toBe(
+      'That is all of it. There is no ehlo server, and the extension counts nothing.',
+    );
+  });
+
+  it('lists every permission with its sentence', () => {
+    const doc = home();
+    const list = permissionList(manifest);
+    expect(texts(doc, '#leaves dt')).toEqual(list.map((permission) => permission.name));
+    expect(texts(doc, '#leaves dd')).toEqual(list.map((permission) => permission.sentence));
+  });
+
+  it('counts a press on any link to the guide', () => {
+    const named = [...home().querySelectorAll('a[href^="/guide/"]')].map((a) =>
+      a.getAttribute('data-umami-event'),
+    );
+    expect(named).toEqual([
+      'install pressed',
+      'guide opened',
+      'guide opened',
+      'guide opened',
+      'guide opened',
+      'install pressed',
+      'guide opened',
+    ]);
+  });
+});

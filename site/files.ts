@@ -1,14 +1,18 @@
 import type { SiteConfig } from './config';
 import { guidePage } from './guide';
+import { homePage } from './home';
 import { escapeHtml } from './html';
 import { layout, type Page } from './layout';
 import { notFoundPage } from './not-found';
+import type { Manifest } from './permissions';
 
 export { SITE } from './config';
 
 export interface SiteInput {
   setup: string;
   cloudflare: string;
+  manifest: Manifest;
+  now: number;
   site: SiteConfig;
 }
 
@@ -29,6 +33,7 @@ export const STATIC_PATHS = [
 
 export function sitePages(input: SiteInput): Page[] {
   return [
+    homePage(input),
     guidePage(
       '/guide/',
       input.setup,

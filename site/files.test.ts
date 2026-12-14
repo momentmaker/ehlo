@@ -2,11 +2,19 @@
 import { describe, expect, it } from 'vitest';
 import cloudflare from '../docs/dns-cloudflare.md?raw';
 import setup from '../docs/setup.md?raw';
+import manifestText from '../manifest.json?raw';
 import { SITE } from './config';
 import { siteFiles, STATIC_PATHS, type SiteInput } from './files';
+import type { Manifest } from './permissions';
 import { contentSecurityPolicy } from './policy';
 
-const INPUT: SiteInput = { setup, cloudflare, site: SITE };
+const INPUT: SiteInput = {
+  setup,
+  cloudflare,
+  manifest: JSON.parse(manifestText) as Manifest,
+  now: Date.UTC(2026, 11, 14),
+  site: SITE,
+};
 const files = siteFiles(INPUT);
 const pages = files.filter((file) => file.path.endsWith('.html'));
 
@@ -21,6 +29,7 @@ function fileContent(path: string): string | undefined {
 describe('siteFiles', () => {
   it('makes every file of the site', () => {
     expect(files.map((file) => file.path)).toEqual([
+      'index.html',
       'guide/index.html',
       'guide/cloudflare/index.html',
       '404.html',
@@ -45,6 +54,7 @@ describe('siteFiles', () => {
   });
 
   it('lists the guide pages for search engines', () => {
+    expect(fileContent('sitemap.xml')).toContain('<loc>https://ehlo.orchurate.com/</loc>');
     expect(fileContent('sitemap.xml')).toContain('<loc>https://ehlo.orchurate.com/guide/</loc>');
     expect(fileContent('sitemap.xml')).toContain(
       '<loc>https://ehlo.orchurate.com/guide/cloudflare/</loc>',
