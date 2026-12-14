@@ -101,7 +101,7 @@ export function validateAddressForm(
   }
   return stored.connections.some((connection) => connection.id === values.connectionId)
     ? null
-    : 'That key was removed in another tab. Choose another, or enter a new key.';
+    : 'That key is no longer in ehlo. Choose another, or enter a new key.';
 }
 
 // Call only with values that validateAddressForm accepted against the same stored data.

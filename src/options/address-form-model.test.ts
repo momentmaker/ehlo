@@ -115,7 +115,7 @@ describe('validateAddressForm', () => {
 
   it('refuses a connection that no longer exists', () => {
     expect(validateAddressForm(values({ connectionId: 'gone' }), STORED, null)).toBe(
-      'That key was removed in another tab. Choose another, or enter a new key.',
+      'That key is no longer in ehlo. Choose another, or enter a new key.',
     );
   });
 });

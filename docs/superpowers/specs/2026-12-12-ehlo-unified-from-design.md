@@ -344,7 +344,7 @@ Clicking the icon opens a small panel.
 
 - **Header:** logo, wordmark, and a button that opens the options page.
 - **A reload strip**, only when the tab in front is a Gmail tab that cannot reach ehlo: "This
-  Gmail tab was open before ehlo updated." with a "Reload tab" button.
+  Gmail tab cannot reach ehlo." with a "Reload tab" button.
 - **Addresses** of the Gmail account in the tab in front, or of every account when that tab is
   not Gmail. Each row: color dot, name, address, "default", and one health chip, the most
   serious of: no key, last test failed, a domain record missing, ready.
@@ -546,7 +546,7 @@ Section 3.14 describes the look and where it applies. The values:
 | Card | `#ffffff` | `#262522` |
 | Text and primary button | `#1c1b19` | `#f3f1ea` |
 | Border | `#e9e6df` | `#3a3835` |
-| Muted text | `#8a857a` | `#a9a498` |
+| Muted text | `#6f6a60` | `#a9a498` |
 
 Status chips are green (`#1e6b3a` on `#eef6ee`), amber (`#8a5a00` on `#fef7e0`) and red
 (`#b3261e` on `#fce8e6`). The logo's orange is `#ff5a36`. The wordmark is set in the system's

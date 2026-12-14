@@ -276,7 +276,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #8a857a;
+  color: #6f6a60;
   font:
     600 11px/1 ui-monospace,
     'SF Mono',
@@ -359,7 +359,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: #8a857a;
+  color: #6f6a60;
   font:
     16px/1 -apple-system,
     'Segoe UI',

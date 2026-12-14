@@ -84,7 +84,7 @@ describe('saveAddress', () => {
     const { store, actions } = setup();
     await store.saveConnections([]);
     expect(await actions.saveAddress(values(), null)).toBe(
-      'That key was removed in another tab. Choose another, or enter a new key.',
+      'That key is no longer in ehlo. Choose another, or enter a new key.',
     );
     expect(await store.getIdentities()).toEqual([FIRST]);
   });

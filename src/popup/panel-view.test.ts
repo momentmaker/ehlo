@@ -90,7 +90,7 @@ describe('panelView', () => {
     const handlers = actions();
     expect(labels(render(model(), handlers))).not.toContain('Reload tab');
     const root = render(model({ needsReload: true }), handlers);
-    expect(root.textContent).toContain('This Gmail tab was open before ehlo updated.');
+    expect(root.textContent).toContain('This Gmail tab cannot reach ehlo.');
     click(root, 'Reload tab');
     expect(handlers.onReload).toHaveBeenCalledTimes(1);
   });

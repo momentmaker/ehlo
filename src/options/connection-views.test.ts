@@ -54,4 +54,20 @@ describe('connectionRow', () => {
     await settle();
     expect(error.textContent).toBe('An address still sends through this key.');
   });
+
+  it('names its buttons with the key they act on, and says whether the key field is open', () => {
+    const row = connectionRow(KEY, 1, {
+      onReplaceKey: async () => null,
+      onRemove: async () => null,
+    });
+    const named = (label: string) =>
+      [...row.querySelectorAll('button')].find((b) => b.textContent === label);
+    const replace = named('Replace key');
+    const remove = named('Remove');
+    expect(replace?.getAttribute('aria-label')).toBe('Replace key one.example');
+    expect(remove?.getAttribute('aria-label')).toBe('Remove key one.example');
+    expect(replace?.getAttribute('aria-expanded')).toBe('false');
+    replace?.click();
+    expect(replace?.getAttribute('aria-expanded')).toBe('true');
+  });
 });

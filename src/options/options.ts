@@ -16,6 +16,7 @@ import { accountSection, addressCard, foundRow } from './address-views';
 import { connectionRow } from './connection-views';
 import { buildFilterFile, FILTER_FILE_NAME } from './filter-file';
 import { markFocus, restoreFocus } from './focus';
+import { settingsFromForm } from './settings-form';
 
 type FormState =
   { open: false } | { open: true; editingId: string | null; prefill: Partial<AddressFormValues> };
@@ -41,6 +42,14 @@ function region<T extends HTMLElement = HTMLElement>(id: string): T {
   return found as T;
 }
 
+// Runs something a button started, and says so on the page if it fails.
+function run(what: string, work: () => Promise<void>): void {
+  region('page-error').textContent = '';
+  work().catch((error: unknown) => {
+    region('page-error').textContent = `ehlo could not ${what}. ${String(error)}`;
+  });
+}
+
 function download(name: string, content: string): void {
   const url = URL.createObjectURL(new Blob([content], { type: 'application/xml' }));
   const link = el('a', { attrs: { href: url, download: name } });
@@ -53,7 +62,8 @@ function download(name: string, content: string): void {
 function openForm(editingId: string | null, prefill: Partial<AddressFormValues>): void {
   formState = { open: true, editingId, prefill };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  void renderForm().then(() => {
+  run('open the form', async () => {
+    await renderForm();
     const form = region('address-form');
     form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
     form.querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
@@ -87,7 +97,7 @@ async function removeAddress(identity: Identity): Promise<void> {
   await actions.removeAddress(identity.id);
   notes.delete(identity.id);
   if (formState.open && formState.editingId === identity.id) formState = { open: false };
-  await renderAll();
+  await renderAroundForm();
 }
 
 async function renderAddresses(): Promise<void> {
@@ -118,9 +128,9 @@ async function renderAddresses(): Promise<void> {
           testing: testing.has(identity.id),
         },
         {
-          onTest: () => void runTest(identity),
+          onTest: () => run('send the test', () => runTest(identity)),
           onEdit: () => openForm(identity.id, {}),
-          onRemove: () => void removeAddress(identity),
+          onRemove: () => run('remove the address', () => removeAddress(identity)),
         },
       );
     });
@@ -194,7 +204,10 @@ async function renderForm(): Promise<void> {
         },
         onCancel: () => {
           formState = { open: false };
-          void renderForm().then(focusAddButton);
+          run('close the form', async () => {
+            await renderForm();
+            focusAddButton();
+          });
         },
       },
     ),
@@ -206,24 +219,28 @@ async function renderConnections(): Promise<void> {
     store.getIdentities(),
     store.getConnections(),
   ]);
-  const rows = connections.map((connection) =>
-    connectionRow(
-      connection,
-      identities.filter((identity) => identity.connectionId === connection.id).length,
-      {
-        onReplaceKey: async (apiKey) => {
-          const problem = await actions.replaceKey(connection.id, apiKey);
-          if (problem === null) await renderAll();
-          return problem;
-        },
-        onRemove: async () => {
-          const problem = await actions.removeConnection(connection.id);
-          if (problem === null) await renderAll();
-          return problem;
-        },
+  const rows = connections.map((connection) => {
+    const usedBy = identities.filter((identity) => identity.connectionId === connection.id).length;
+    return connectionRow(connection, usedBy, {
+      onReplaceKey: async (apiKey) => {
+        const problem = await actions.replaceKey(connection.id, apiKey);
+        if (problem === null) await renderAroundForm();
+        return problem;
       },
-    ),
-  );
+      onRemove: async () => {
+        // A key still in use is refused by the action itself, with its own explanation.
+        const sure =
+          usedBy > 0 ||
+          confirm(
+            `Remove the key "${connection.label}" from ehlo? Resend shows a key only once, so it cannot be copied back from there.`,
+          );
+        if (!sure) return null;
+        const problem = await actions.removeConnection(connection.id);
+        if (problem === null) await renderAroundForm();
+        return problem;
+      },
+    });
+  });
   const empty = el('p', {
     class: 'muted small',
     text: 'No keys yet. A key is added together with your first address.',
@@ -233,6 +250,15 @@ async function renderConnections(): Promise<void> {
 
 async function renderAll(): Promise<void> {
   await Promise.all([renderAddresses(), renderForm(), renderConnections()]);
+}
+
+// Leaves an open form alone, so an unrelated action does not discard what was typed in it.
+async function renderAroundForm(): Promise<void> {
+  await Promise.all([
+    renderAddresses(),
+    renderConnections(),
+    formState.open ? Promise.resolve() : renderForm(),
+  ]);
 }
 
 async function renderSettings(): Promise<void> {
@@ -249,14 +275,17 @@ region('settings-toggle').addEventListener('click', () => {
 
 region('settings-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  void (async () => {
-    await actions.saveSettings({
-      undoSeconds: Number(region<HTMLInputElement>('settings-undo').value),
-      blindCopy: region<HTMLInputElement>('settings-blind-copy').checked,
-    });
+  region('settings-status').textContent = '';
+  run('save the settings', async () => {
+    await actions.saveSettings(
+      settingsFromForm(
+        region<HTMLInputElement>('settings-undo').value,
+        region<HTMLInputElement>('settings-blind-copy').checked,
+      ),
+    );
     await Promise.all([renderSettings(), renderAddresses()]);
     region('settings-status').textContent = 'Saved.';
-  })();
+  });
 });
 
 region<HTMLAnchorElement>('guide').href = GUIDE_URL;
@@ -274,4 +303,6 @@ if (request) {
   };
 }
 
-void Promise.all([renderAll(), renderSettings()]);
+run('load your settings', async () => {
+  await Promise.all([renderAll(), renderSettings()]);
+});

@@ -59,4 +59,7 @@ async function render(): Promise<void> {
   );
 }
 
-void render();
+render().catch((error: unknown) => {
+  const panel = document.getElementById('panel');
+  if (panel) panel.textContent = `ehlo could not show this panel. ${String(error)}`;
+});

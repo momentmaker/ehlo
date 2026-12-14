@@ -91,6 +91,18 @@ describe('addressCard', () => {
     expect(onTest).not.toHaveBeenCalled();
   });
 
+  it('names each button with its address, for people who hear the page', () => {
+    const card = addressCard(
+      { identity: IDENTITY, health: READY, note: null, testing: false },
+      NO_ACTIONS,
+    );
+    expect([...card.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Send test for me@one.example',
+      'Edit me@one.example',
+      'Remove me@one.example',
+    ]);
+  });
+
   it('marks the card and its buttons so focus can be put back after a redraw', () => {
     const card = addressCard(
       { identity: IDENTITY, health: READY, note: null, testing: false },

@@ -36,6 +36,16 @@ export function connectionRow(
   ]);
   replace.hidden = true;
 
+  const replaceToggle = button('Replace key', () => {
+    replace.hidden = !replace.hidden;
+    replaceToggle.setAttribute('aria-expanded', String(!replace.hidden));
+    if (!replace.hidden) newKey.focus();
+  });
+  replaceToggle.setAttribute('aria-label', `Replace key ${connection.label}`);
+  replaceToggle.setAttribute('aria-expanded', 'false');
+  const remove = button('Remove', () => void actions.onRemove().then(show, failed), 'quiet');
+  remove.setAttribute('aria-label', `Remove key ${connection.label}`);
+
   const uses = usedBy === 1 ? 'used by 1 address' : `used by ${usedBy} addresses`;
   return el('div', { class: 'box connection' }, [
     el('div', { class: 'row' }, [
@@ -45,11 +55,8 @@ export function connectionRow(
         text: `${providerLabel(connection.provider)} · key ${maskKey(connection.apiKey)} · ${uses}`,
       }),
       el('span', { class: 'grow' }),
-      button('Replace key', () => {
-        replace.hidden = !replace.hidden;
-        if (!replace.hidden) newKey.focus();
-      }),
-      button('Remove', () => void actions.onRemove().then(show, failed), 'quiet'),
+      replaceToggle,
+      remove,
     ]),
     replace,
     error,

@@ -277,7 +277,7 @@ Tick each line only when you saw the expected result yourself.
     Connections and can then be removed; a key an address still uses cannot.
 69. **Two options tabs.** Open the options twice. In the first, remove a key no address uses.
     In the second, without reloading, add an address that sends through that key.
-    Expected: the second tab refuses and says the key was removed in another tab.
+    Expected: the second tab refuses and says the key is no longer in ehlo.
 70. **Dark.** Switch the system to a dark appearance.
     Expected: the options page and the panel turn dark, with readable chips and buttons.
     Notices inside Gmail stay paper.

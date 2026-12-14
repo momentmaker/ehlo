@@ -255,6 +255,19 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     compose.showOverlay(null);
   }
 
+  // The request may or may not have reached Resend before the tab was cut off, and a retry from
+  // this tab cannot work, so the honest answer is "check first".
+  function lostTouchWhileSending(payload: SendPayload): void {
+    uncertain = null;
+    const text = `${TAB_LOST_TOUCH} That happened while ${naming(payload.draft.subject)} was being sent, so ehlo cannot tell whether it went. Check before sending it again.`;
+    if (closed) {
+      state = 'idle';
+      deps.notify({ kind: 'unsent', text });
+      return;
+    }
+    stop(text, []);
+  }
+
   async function deliver(
     identity: ComposeIdentity,
     payload: SendPayload,
@@ -274,6 +287,10 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     try {
       result = await deps.send(payload);
     } catch (error) {
+      if (error instanceof ExtensionGoneError) {
+        lostTouchWhileSending(payload);
+        return;
+      }
       result = { ok: false, kind: 'network', detail: String(error) };
     }
 

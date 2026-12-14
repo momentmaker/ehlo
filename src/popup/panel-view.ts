@@ -52,7 +52,7 @@ export function panelView(model: PanelModel, actions: PanelActions): HTMLElement
   if (model.needsReload) {
     parts.push(
       el('div', { class: 'row strip', attrs: { role: 'alert' } }, [
-        el('span', { class: 'grow', text: 'This Gmail tab was open before ehlo updated.' }),
+        el('span', { class: 'grow', text: 'This Gmail tab cannot reach ehlo.' }),
         button('Reload tab', actions.onReload, 'primary'),
       ]),
     );

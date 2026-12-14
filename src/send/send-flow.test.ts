@@ -1204,3 +1204,31 @@ describe("the address's color", () => {
     });
   });
 });
+
+describe('losing touch with ehlo while the message is being sent', () => {
+  it('says it cannot tell whether the message went, and offers no retry', async () => {
+    const { compose, countdown, send } = await sendAsWork();
+    send.mockRejectedValueOnce(new ExtensionGoneError());
+    countdown.finish();
+    await settle();
+    expect(compose.state.overlay).toBeNull();
+    expect(compose.state.error?.message).toContain('cannot tell whether');
+    expect(compose.state.error?.message).toContain('Reload the tab');
+    expect(compose.state.error?.message).not.toContain('Could not reach Resend');
+    expect(compose.state.error?.actions).toEqual([]);
+    expect(compose.state.discards).toBe(0);
+  });
+
+  it('says the same on the page when the window is already closed', async () => {
+    const { compose, countdown, send, notify } = await sendAsWork();
+    let fail!: (error: unknown) => void;
+    send.mockImplementationOnce(() => new Promise((_resolve, reject) => (fail = reject)));
+    countdown.finish();
+    await settle();
+    compose.state.closedHandler?.();
+    fail(new ExtensionGoneError());
+    await settle();
+    expect(notify.mock.calls.map(([notice]) => notice.kind)).toEqual(['unsent']);
+    expect(notify.mock.calls[0]?.[0].text).toContain('cannot tell whether');
+  });
+});

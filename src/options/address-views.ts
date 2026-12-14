@@ -32,6 +32,12 @@ export function addressCard(model: CardModel, actions: CardActions): HTMLElement
   if (model.testing) test.setAttribute('aria-disabled', 'true');
   const edit = button('Edit', actions.onEdit, 'quiet');
   const remove = button('Remove', actions.onRemove, 'quiet');
+  test.setAttribute(
+    'aria-label',
+    `${model.testing ? 'Sending test' : 'Send test'} for ${identity.address}`,
+  );
+  edit.setAttribute('aria-label', `Edit ${identity.address}`);
+  remove.setAttribute('aria-label', `Remove ${identity.address}`);
   test.dataset.action = 'test';
   edit.dataset.action = 'edit';
   remove.dataset.action = 'remove';
