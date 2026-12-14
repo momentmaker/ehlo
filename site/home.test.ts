@@ -124,8 +124,32 @@ describe('homePage', () => {
 
   it('describes the picture of the compose window to someone who cannot see it', () => {
     const label = home().querySelector('#top [role="img"]')?.getAttribute('aria-label');
-    expect(label).toContain('you@yourdomain.com');
+    expect(label).toContain('ada@yourdomain.com');
     expect(label).toContain('ehlo');
+  });
+
+  it('has the box for a domain, hidden until scripts can use it', () => {
+    const row = home().querySelector<HTMLElement>('#top .yours');
+    expect(row?.hasAttribute('hidden')).toBe(true);
+    expect(row?.querySelector('label')?.textContent).toBe('Make it yours');
+    expect(row?.querySelector('input')?.getAttribute('placeholder')).toBe('yourdomain.com');
+  });
+
+  it('marks every example address, so the box can change them', () => {
+    const doc = home();
+    const marked = [...doc.querySelectorAll('[data-with-domain]')];
+    expect(marked.length).toBeGreaterThanOrEqual(3);
+    for (const element of marked)
+      expect(element.textContent).toBe(
+        (element.getAttribute('data-with-domain') ?? '').replaceAll('%', 'yourdomain.com'),
+      );
+    const unmarked = [...doc.querySelectorAll('section *')].filter(
+      (element) =>
+        element.children.length === 0 &&
+        (element.textContent ?? '').includes('yourdomain.com') &&
+        !element.hasAttribute('data-with-domain'),
+    );
+    expect(unmarked.map((element) => element.outerHTML)).toEqual([]);
   });
 
   it('leads from each of the three steps into the guide', () => {

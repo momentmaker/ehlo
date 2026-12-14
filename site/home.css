@@ -1,2 +1,35 @@
 /* The home page's own styles: the demo, the checker and the effects. The extension's styles
    for its parts (src/gmail/content.css) are put in front of this file by the build. */
+
+.yours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+.yours label {
+  color: var(--quiet);
+}
+
+.yours input {
+  width: 13em;
+  padding: 7px 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
+  font: 14px var(--mono);
+}
+
+.yours-note {
+  flex-basis: 100%;
+  min-height: 1.4em;
+  font-size: 13px;
+}
+
+[data-with-domain] {
+  font-variant-ligatures: none;
+}

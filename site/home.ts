@@ -13,7 +13,13 @@ export interface HomeInput {
 
 const STRUCK = '<s>Send mail as</s>';
 const SEND_AS = 'Gmail\'s "Send mail as"';
-const EXAMPLE = '<code>you@yourdomain.com</code>';
+
+// An example address the "Make it yours" box can rewrite. The % is where the domain goes.
+function yours(template: string, tag = 'span'): string {
+  return `<${tag} data-with-domain="${template}">${template.replaceAll('%', 'yourdomain.com')}</${tag}>`;
+}
+
+const EXAMPLE = yours('you@%', 'code');
 
 // All three texts are in the page. The one for the day of the build is shown, and the page's
 // script shows the one for the visitor's clock.
@@ -32,13 +38,13 @@ function guideLink(site: SiteConfig, href: string, text: string, classes = ''): 
 // A still picture for now. The second plan puts the working demo here and keeps this for
 // visitors without scripts.
 const COMPOSE = `<figure class="compose">
-<div class="compose-window" role="img" aria-label="A Gmail compose window with ehlo. From is set to Ada Lovelace, you@yourdomain.com, sent by ehlo through Resend. Beside the Send button a marker reads: as you@yourdomain.com.">
+<div class="compose-window" role="img" aria-label="A Gmail compose window with ehlo. From is set to Ada Lovelace, ada@yourdomain.com, sent by ehlo through Resend. Beside the Send button a marker reads: as ada@yourdomain.com.">
 <div class="compose-title">New Message</div>
-<div class="compose-row"><span class="compose-label">From</span><span class="compose-from"><span class="dot own"></span>Ada Lovelace &lt;you@yourdomain.com&gt;<small>ehlo · Resend</small></span></div>
+<div class="compose-row"><span class="compose-label">From</span><span class="compose-from"><span class="dot own"></span>Ada Lovelace &lt;${yours('ada@%')}&gt;<small>ehlo · Resend</small></span></div>
 <div class="compose-row"><span class="compose-label">To</span>grace@example.org</div>
 <div class="compose-row"><span class="compose-label">Subject</span>Friday</div>
-<div class="compose-body"><p>See you then.</p><p class="compose-signature"><b>Ada Lovelace</b><br>yourdomain.com</p></div>
-<div class="compose-foot"><span class="compose-send">Send</span><span class="compose-chip"><span class="dot own"></span>as you@yourdomain.com</span></div>
+<div class="compose-body"><p>See you then.</p><p class="compose-signature"><b>Ada Lovelace</b><br>${yours('%')}</p></div>
+<div class="compose-foot"><span class="compose-send">Send</span><span class="compose-chip"><span class="dot own"></span>as ${yours('ada@%')}</span></div>
 </div>
 <figcaption class="muted">What ehlo adds to Gmail: one From control, and a marker beside Send.</figcaption>
 </figure>`;
@@ -53,6 +59,7 @@ function hero(current: DateState, site: SiteConfig): string {
   })}</h1>
 <p class="lead">ehlo puts your own address back in Gmail's From and sends through your own Resend account. No server of ours. No Google sign-in. Every line is public.</p>
 <p class="actions">${installButton(site)}<a class="btn" href="${escapeHtml(site.repoUrl)}">Read the source</a></p>
+<p class="yours" hidden><label for="your-domain">Make it yours</label><input id="your-domain" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="253" placeholder="yourdomain.com"><span class="yours-note muted" role="status"></span></p>
 <p class="date-line"><span class="dot own"></span>${dated(current, {
     before: '<span data-days>Starting in January 2027</span>',
     during: 'Happening this month',
