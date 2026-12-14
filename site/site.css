@@ -709,3 +709,100 @@ code {
 .arrival .actions {
   justify-content: center;
 }
+
+/* Effect 10: paper. The grain lies over the page's color and under everything written on it. */
+html {
+  background: var(--paper);
+}
+
+body {
+  background: transparent;
+}
+
+body::before {
+  position: fixed;
+  z-index: -1;
+  background: url('/grain.svg');
+  content: '';
+  inset: 0;
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+/* A desk at night: one lamp above the page. */
+@media (prefers-color-scheme: dark) {
+  html {
+    background: radial-gradient(1100px 620px at 50% -8%, #2c2a26, var(--paper) 70%) var(--paper);
+  }
+
+  body::before {
+    opacity: 0.06;
+  }
+}
+
+.alive main h2 {
+  opacity: 0.12;
+  transform: translateY(6px);
+  transition:
+    opacity 700ms ease,
+    transform 700ms ease;
+}
+
+.alive main h2.inked {
+  opacity: 1;
+  transform: none;
+}
+
+/* Effect 11: going from page to page slides like a sheet of paper, where the browser can. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: 180ms ease-in both turn-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 260ms ease-out both turn-in;
+  }
+}
+
+@keyframes turn-out {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* Effect 9. */
+.secret {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 6;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 13px var(--mono);
+}
+
+.alive .secret {
+  animation: secret-in 240ms ease-out both;
+}
+
+@keyframes secret-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

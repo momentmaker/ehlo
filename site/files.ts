@@ -30,6 +30,7 @@ export const STATIC_PATHS = [
   '/assets/home.css',
   '/assets/home.js',
   '/favicon.svg',
+  '/grain.svg',
   '/icon-32.png',
   '/share.png',
 ];

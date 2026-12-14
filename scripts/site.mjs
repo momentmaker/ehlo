@@ -56,6 +56,17 @@ await writeFile(`${OUT}/assets/home.css`, homeStyles.join('\n'));
 await cp('assets/icon.svg', `${OUT}/favicon.svg`);
 await cp('icons/icon-32.png', `${OUT}/icon-32.png`);
 await cp('site/static/share.png', `${OUT}/share.png`);
+await cp('site/static/grain.svg', `${OUT}/grain.svg`);
+
+// The policy lets a stylesheet load pictures from the site only, so each one it names must be a
+// file this script puts in place.
+for (const sheet of ['site.css', 'home.css']) {
+  const styles = await readFile(`${OUT}/assets/${sheet}`, 'utf8');
+  for (const [, address] of styles.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) {
+    if (!STATIC_PATHS.includes(address))
+      throw new Error(`${sheet} loads ${address}, which the build does not make.`);
+  }
+}
 
 for (const path of STATIC_PATHS) {
   await access(join(OUT, path)).catch(() => {
