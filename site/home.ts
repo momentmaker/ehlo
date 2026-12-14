@@ -56,7 +56,7 @@ function hero(current: DateState, site: SiteConfig): string {
 <p class="date-line"><span class="dot own"></span>${dated(current, {
     before: '<span data-days>Starting in January 2027</span>',
     during: 'Happening this month',
-    after: 'Gone since January 2027. Back in about ten minutes.',
+    after: 'Gone since January 2027. Back in about fifteen minutes.',
   })}</p>
 </div>
 ${COMPOSE}
@@ -110,8 +110,8 @@ const FEATURES = `<section class="band" id="features">
 <h2>What you get</h2>
 <ul class="features" role="list">
 <li><h3>A signature per address</h3><p>Each address has its own, and it takes the place of Gmail's when you choose that address.</p></li>
-<li><h3>A copy of everything you send</h3><p>Filed in Gmail under "Sent with ehlo", out of your inbox.</p></li>
-<li><h3>A few seconds to cancel</h3><p>Every send waits a moment first. Cancel with a click or the Escape key.</p></li>
+<li><h3>A copy of everything you send</h3><p>Kept in Gmail under "Sent with ehlo". A filter you import once keeps the copies out of your inbox.</p></li>
+<li><h3>A few seconds to cancel</h3><p>A send waits a few seconds first, as many as you choose. Cancel with a click or the Escape key.</p></li>
 <li><h3>A color per address</h3><p>In the From list, beside Send and during the send, so you see which address a message leaves as.</p></li>
 <li><h3>Several Gmail accounts</h3><p>Each account has its own addresses, and a second domain can have its own key.</p></li>
 </ul>
@@ -165,7 +165,6 @@ export function homePage(input: HomeInput): Page {
     path: '/',
     title: "ehlo: keep your own address in Gmail's From",
     description,
-    script: true,
     body: [
       hero(current, input.site),
       changing(current),

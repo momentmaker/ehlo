@@ -45,7 +45,11 @@ describe('umamiScript', () => {
 
 describe('visitEvent', () => {
   it('names the event, and nothing more', () => {
-    expect(visitEvent(COUNTED, 'install pressed')).toBe(' data-umami-event="install pressed"');
+    expect(visitEvent(COUNTED, 'install pressed')).toBe(' data-count="install pressed"');
+  });
+
+  it("stays clear of the counter's own attribute, which holds a link until the counter answers", () => {
+    expect(visitEvent(COUNTED, 'guide opened')).not.toContain('data-umami-event');
   });
 
   it('is left out while visits are not counted', () => {

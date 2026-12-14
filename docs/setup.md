@@ -107,7 +107,7 @@ says how it is sent:
 
 - **Gmail**: Gmail sends the message itself, exactly as before.
 - **ehlo · Resend**: ehlo sends the message through Resend. For a few seconds you can cancel.
-  While such an address is selected, a small "as you@yourdomain.com" marker sits beside the
+  While such an address is selected, a small `as you@yourdomain.com` marker sits beside the
   Send button.
 - **Gmail · may end Jan 2027**: an address Gmail still sends for you today but may stop
   sending in January. **Set up** next to it opens ehlo's options with the address filled in.

@@ -148,6 +148,15 @@ describe('links', () => {
     expect(broken).toEqual([]);
   });
 
+  it('never turn an example address in the text into a link that opens mail', () => {
+    const mail = pages.flatMap((page) =>
+      [...parse(page.content).querySelectorAll('a[href^="mailto:"]')].map(
+        (a) => `${page.path}: ${a.getAttribute('href')}`,
+      ),
+    );
+    expect(mail).toEqual([]);
+  });
+
   it('to other sites all use https', () => {
     const plain = pages.flatMap((page) =>
       [...parse(page.content).querySelectorAll('a[href^="http:"]')].map((a) =>

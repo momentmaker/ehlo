@@ -101,7 +101,7 @@ the visitor's clock:
 | | Before January 2027 | During January 2027 | From February 2027 |
 | --- | --- | --- | --- |
 | Headline | Gmail is dropping ~~Send mail as~~. Keep your address. | Gmail is dropping ~~Send mail as~~ this month. Keep your address. | Gmail dropped ~~Send mail as~~. Get your address back. |
-| Date line | N days until January 2027 | Happening this month | Gone since January 2027. Back in about ten minutes. |
+| Date line | N days until January 2027 | Happening this month | Gone since January 2027. Back in about fifteen minutes. |
 | Section 2 heading | What is changing in January 2027 | What is changing this month | What changed in January 2027 |
 | Section 2 opening | what will stop | what is stopping | "Did your address stop sending from Gmail? Here is why, and the fix." |
 
@@ -113,6 +113,10 @@ workflow on the first of January and of February keeps that right.
 The number of days in the date line is written by the page's script, because a number baked in
 when the site is built would be wrong the next day. Without scripts the line reads "Starting
 in January 2027".
+
+"The visitor's clock" means the visitor's own calendar: January begins at midnight where the
+visitor is. The page as built, which is what a visitor without scripts reads, uses the
+Greenwich calendar.
 
 ### 5.2 The install button
 
@@ -187,6 +191,10 @@ the policy, and to the privacy page's part about this website, by the second pla
 with the checker that uses it. The Umami tag carries no integrity hash: the script changes
 whenever Umami is updated, and a hash would then silently stop the counting. The policy limits
 what that script can reach to its own origin.
+
+The events are sent by the page's own script, not by Umami's `data-umami-event` attribute. For
+a link, that attribute holds the visitor on the page until the counter has answered, so a slow
+counter would make the install button look dead.
 
 ## 10. Motion
 

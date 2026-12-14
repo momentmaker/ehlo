@@ -41,6 +41,10 @@ function links(root: ParentNode | null): [string | null, string | null][] {
   ]);
 }
 
+function scripts(doc: Document): (string | null)[] {
+  return [...doc.querySelectorAll('script')].map((script) => script.getAttribute('src'));
+}
+
 describe('layout', () => {
   it('gives the page its title and description', () => {
     const doc = render();
@@ -120,28 +124,19 @@ describe('layout', () => {
     expect(doc.querySelector('footer p')?.textContent).toBe(
       'No cookies, and nothing is stored on your device.',
     );
-    expect(doc.querySelectorAll('script')).toHaveLength(0);
-    expect(doc.querySelectorAll('[data-umami-event]')).toHaveLength(0);
+    expect(scripts(doc)).toEqual(['/assets/site.js']);
+    expect(doc.querySelectorAll('[data-count]')).toHaveLength(0);
   });
 
   it('counts two things in the header, by name', () => {
-    const named = [...render().querySelectorAll('header [data-umami-event]')].map((el) =>
-      el.getAttribute('data-umami-event'),
+    const named = [...render().querySelectorAll('header [data-count]')].map((el) =>
+      el.getAttribute('data-count'),
     );
     expect(named).toEqual(['guide opened', 'install pressed']);
   });
 
-  it('loads the page script only where a page asks for it', () => {
-    const own = (doc: Document) => doc.querySelectorAll('script[src="/assets/site.js"]').length;
-    expect(own(render())).toBe(0);
-    expect(own(render({ script: true }))).toBe(1);
-  });
-
-  it('loads the counter last', () => {
-    const scripts = [...render({ script: true }).querySelectorAll('script')].map((script) =>
-      script.getAttribute('src'),
-    );
-    expect(scripts).toEqual(['/assets/site.js', 'https://stats.example/script.js']);
+  it('loads the page script on every page, and the counter after it', () => {
+    expect(scripts(render())).toEqual(['/assets/site.js', 'https://stats.example/script.js']);
   });
 
   it('has nothing inline that the policy would block', () => {

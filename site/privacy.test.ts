@@ -32,6 +32,10 @@ describe('privacyPage', () => {
     expect(text(COUNTED)).toContain('only when you press Check domain');
   });
 
+  it('says that a copy of each message goes to your own Gmail address', () => {
+    expect(text(COUNTED)).toContain('your own Gmail address as a hidden recipient');
+  });
+
   it('says where the key is kept, and that removing the extension removes it', () => {
     expect(text(COUNTED)).toContain("Chrome's own storage for extensions, on your computer");
     expect(text(COUNTED)).toContain('Removing the extension removes all of it.');
@@ -40,6 +44,14 @@ describe('privacyPage', () => {
   it('describes the counter when the site counts visits', () => {
     expect(text(COUNTED)).toContain('Umami');
     expect(text(COUNTED)).toContain('Do Not Track');
+  });
+
+  it('says where the counter runs, so the address in the page source is explained', () => {
+    expect(text(COUNTED)).toContain('stats.example');
+  });
+
+  it('does not understate where the counter places a visitor', () => {
+    expect(text(COUNTED)).toContain('the region and city');
   });
 
   it('says so when the site does not count visits', () => {

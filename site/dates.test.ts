@@ -1,6 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { SEND_AS_CUTOFF } from '../src/send/from-entries';
-import { dateState, daysLine, JANUARY_START } from './dates';
+import { dateState, daysLine, JANUARY_START, onOwnCalendar } from './dates';
+
+const TOKYO = -540;
+const LOS_ANGELES = 480;
+
+describe('onOwnCalendar', () => {
+  it('begins January at midnight where the visitor is, east of Greenwich', () => {
+    const midnightInTokyo = Date.UTC(2026, 11, 31, 15);
+    expect(dateState(onOwnCalendar(midnightInTokyo - 1, TOKYO))).toBe('before');
+    expect(dateState(onOwnCalendar(midnightInTokyo, TOKYO))).toBe('during');
+  });
+
+  it('begins January at midnight where the visitor is, west of Greenwich', () => {
+    const afternoonInLosAngeles = Date.UTC(2027, 0, 1);
+    expect(dateState(onOwnCalendar(afternoonInLosAngeles, LOS_ANGELES))).toBe('before');
+    expect(daysLine(onOwnCalendar(afternoonInLosAngeles, LOS_ANGELES))).toBe(
+      '1 day until January 2027',
+    );
+    expect(dateState(onOwnCalendar(Date.UTC(2027, 0, 1, 8), LOS_ANGELES))).toBe('during');
+  });
+
+  it('changes nothing for a clock on Greenwich time, which is what the build uses', () => {
+    expect(onOwnCalendar(JANUARY_START, 0)).toBe(JANUARY_START);
+  });
+});
 
 describe('dateState', () => {
   it.each([

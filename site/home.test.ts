@@ -34,11 +34,10 @@ function texts(doc: Document, selector: string): (string | null)[] {
 }
 
 describe('homePage', () => {
-  it('is the front page, and asks for the page script', () => {
+  it('is the front page', () => {
     const page = homePage({ now: MOMENTS.before, manifest, site: COUNTED });
     expect(page.path).toBe('/');
     expect(page.title).toBe("ehlo: keep your own address in Gmail's From");
-    expect(page.script).toBe(true);
   });
 
   it('describes itself in the tense of the day it was built', () => {
@@ -68,7 +67,7 @@ describe('homePage', () => {
   it.each([
     ['before', 'Starting in January 2027'],
     ['during', 'Happening this month'],
-    ['after', 'Gone since January 2027. Back in about ten minutes.'],
+    ['after', 'Gone since January 2027. Back in about fifteen minutes.'],
   ] as const)('has the date line of the moment, %s', (state, line) => {
     expect(shown(home(state), '.date-line')).toBe(line);
   });
@@ -151,6 +150,13 @@ describe('homePage', () => {
     ]);
   });
 
+  it('promises no more than the guide does', () => {
+    const features = home().querySelector('#features')?.textContent ?? '';
+    expect(features).toContain('A filter you import once keeps the copies out of your inbox.');
+    expect(features).toContain('as many as you choose');
+    expect(features).not.toContain('Every send waits');
+  });
+
   it('draws the two things that leave the browser, and says there is nothing else', () => {
     const doc = home();
     expect(texts(doc, '#leaves .node')).toEqual([
@@ -173,7 +179,7 @@ describe('homePage', () => {
 
   it('counts a press on any link to the guide', () => {
     const named = [...home().querySelectorAll('a[href^="/guide/"]')].map((a) =>
-      a.getAttribute('data-umami-event'),
+      a.getAttribute('data-count'),
     );
     expect(named).toEqual([
       'install pressed',

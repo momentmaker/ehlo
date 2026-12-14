@@ -29,6 +29,9 @@ export function umamiScript(site: SiteConfig): string {
   return `<script defer src="${src}" data-website-id="${id}" data-domains="${domain}" data-do-not-track="true"></script>`;
 }
 
+// The page's own script counts a press on anything marked this way. Umami's own attribute is
+// not used: for a link it holds the visitor on the page until the counter has answered, so a
+// slow counter would make the install button look dead.
 export function visitEvent(site: SiteConfig, name: VisitEvent): string {
-  return countsVisits(site) ? ` data-umami-event="${name}"` : '';
+  return countsVisits(site) ? ` data-count="${name}"` : '';
 }

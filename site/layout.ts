@@ -8,7 +8,6 @@ export interface Page {
   description: string;
   /** HTML made by the site's own templates. Nothing a visitor typed ever reaches it. */
   body: string;
-  script?: boolean;
   unlisted?: boolean;
 }
 
@@ -93,7 +92,7 @@ ${header(page, site)}
 ${page.body}
 </main>
 ${footer(site)}
-${page.script ? '<script defer src="/assets/site.js"></script>' : ''}
+<script defer src="/assets/site.js"></script>
 ${umamiScript(site)}
 </body>
 </html>
