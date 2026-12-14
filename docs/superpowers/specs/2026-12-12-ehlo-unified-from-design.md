@@ -719,10 +719,12 @@ Seen in live Gmail by the owner on 2026-12-14, with the look plan built:
 | Do sidebar icons inherit the theme's text color? | No. The icon slot keeps a dark default on a dark theme, so ehlo's icon copies the color of its item's name |
 | Is mail from a brand-new sending address trusted by Gmail? | Not at first. Test messages from a new address on a domain without a DMARC record were delivered and filed as spam. Hence "test sent" instead of "test passed", and the domain check (3.11) |
 
-Still to be seen in the signature checks of the manual checklist: that replacing the signature
-block neither leaves a draft behind in an untouched window nor disturbs what Gmail sends;
-whether Gmail swaps signatures at the moment its From changes or a moment later; and where
-Gmail keeps its own signature in a reply whose quoted text is folded away.
+The owner ran the signature checks of the manual checklist (items 79 to 94) in live Gmail on
+2026-12-14 and reported that everything works: switching, sending, replying, an untouched
+window, and a signature that is the same in Gmail and in ehlo. Not recorded in more detail:
+whether Gmail swaps a signature at the moment its From changes or a moment later (the code
+handles both), and how an account with a Gmail signature per address behaves, which needs
+such an account to see.
 
 ## 9. Order of work
 
