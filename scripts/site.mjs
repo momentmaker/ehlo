@@ -35,6 +35,16 @@ for (const file of files) {
   await writeFile(target, file.content);
 }
 
+await build({
+  entryPoints: { site: 'site/client/main.ts' },
+  bundle: true,
+  format: 'iife',
+  target: 'es2020',
+  minify: true,
+  outdir: `${OUT}/assets`,
+  logLevel: 'warning',
+});
+
 await cp('src/ui/ehlo.css', `${OUT}/assets/ehlo.css`);
 await cp('site/site.css', `${OUT}/assets/site.css`);
 await cp('assets/icon.svg', `${OUT}/favicon.svg`);

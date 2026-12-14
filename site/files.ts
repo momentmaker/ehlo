@@ -21,6 +21,7 @@ export interface SiteFile {
 export const STATIC_PATHS = [
   '/assets/ehlo.css',
   '/assets/site.css',
+  '/assets/site.js',
   '/favicon.svg',
   '/icon-32.png',
   '/share.png',
