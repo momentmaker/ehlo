@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { TxtLookup } from '../domain/domain-check';
 import { createStore } from '../settings/store';
 import { memoryArea } from '../testing/memory-area';
 import type { Connection, Identity, SendResult } from '../types';
@@ -38,6 +39,9 @@ function setup(initial: Record<string, unknown> = { identities: [FIRST], connect
   const sendTestMessage = vi.fn<
     (identity: Identity, connection: Connection) => Promise<SendResult>
   >(async () => ({ ok: true, providerId: 're_x' }));
+  const lookupTxt = vi.fn<TxtLookup>(async (name) =>
+    name === 'resend._domainkey.one.example' ? ['p=MIGfMA0G'] : [],
+  );
   let minted = 0;
   const actions = createActions({
     store,
@@ -47,8 +51,9 @@ function setup(initial: Record<string, unknown> = { identities: [FIRST], connect
     },
     now: () => NOW,
     sendTestMessage,
+    lookupTxt,
   });
-  return { store, actions, sendTestMessage };
+  return { store, actions, sendTestMessage, lookupTxt };
 }
 
 describe('saveAddress', () => {
@@ -238,5 +243,58 @@ describe('a test result that no longer says anything', () => {
     });
     await actions.saveAddress(values({ address: 'ME@one.example', displayName: 'Renamed' }), 'i1');
     expect(await store.getLastTests()).toEqual({ i1: PASSED });
+  });
+});
+
+describe('checkDomain', () => {
+  it('looks up the provider records and DMARC for the address domain, and keeps the result', async () => {
+    const { store, actions, lookupTxt } = setup();
+    const check = await actions.checkDomain('i1');
+    if (typeof check === 'string') throw new Error(check);
+    expect(lookupTxt.mock.calls.map(([name]) => name)).toEqual([
+      'resend._domainkey.one.example',
+      'send.one.example',
+      '_dmarc.one.example',
+    ]);
+    expect(check).toMatchObject({ at: NOW, domain: 'one.example' });
+    expect(check.lines.map((line) => [line.key, line.state])).toEqual([
+      ['dkim', 'found'],
+      ['spf', 'unclear'],
+      ['dmarc', 'missing'],
+    ]);
+    expect((await store.getDomainChecks()).i1).toEqual(check);
+  });
+
+  it('lowercases the domain before asking', async () => {
+    const { actions, lookupTxt } = setup({
+      identities: [{ ...FIRST, address: 'Me@ONE.Example' }],
+      connections: [KEY],
+    });
+    await actions.checkDomain('i1');
+    expect(lookupTxt.mock.calls[0]?.[0]).toBe('resend._domainkey.one.example');
+  });
+
+  it('says why and keeps the earlier result when the DNS service cannot be reached', async () => {
+    const { store, actions, lookupTxt } = setup();
+    const earlier = await actions.checkDomain('i1');
+    lookupTxt.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const outcome = await actions.checkDomain('i1');
+    expect(outcome).toBe(
+      'ehlo could not reach the DNS service, so nothing was checked. TypeError: Failed to fetch',
+    );
+    expect((await store.getDomainChecks()).i1).toEqual(earlier);
+  });
+
+  it('stores nothing for an address that is gone', async () => {
+    const { store, actions, lookupTxt } = setup();
+    expect(await actions.checkDomain('gone')).toBe('This address was removed.');
+    expect(lookupTxt).not.toHaveBeenCalled();
+    expect(await store.getDomainChecks()).toEqual({});
+  });
+
+  it('still checks an address whose key is missing', async () => {
+    const { actions } = setup({ identities: [FIRST], connections: [] });
+    const check = await actions.checkDomain('i1');
+    expect(typeof check).toBe('object');
   });
 });

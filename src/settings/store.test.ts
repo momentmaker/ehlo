@@ -187,3 +187,29 @@ describe('last test results', () => {
     expect(await createStore(memoryArea({ lastTests: ['x'] })).getLastTests()).toEqual({});
   });
 });
+
+describe('domain checks', () => {
+  const CHECK = { at: 1, domain: 'example.com', lines: [] };
+
+  it('starts with none', async () => {
+    expect(await createStore(memoryArea()).getDomainChecks()).toEqual({});
+  });
+
+  it('keeps the latest check per address', async () => {
+    const store = createStore(memoryArea());
+    await store.saveDomainCheck('a', CHECK);
+    await store.saveDomainCheck('a', { ...CHECK, at: 2 });
+    await store.saveDomainCheck('b', CHECK);
+    expect(await store.getDomainChecks()).toEqual({ a: { ...CHECK, at: 2 }, b: CHECK });
+  });
+
+  it('is forgotten together with the test result of a removed address', async () => {
+    const store = createStore(memoryArea());
+    await store.saveDomainCheck('a', CHECK);
+    await store.saveDomainCheck('b', CHECK);
+    await store.saveLastTest('a', { at: 1, ok: true, text: 'Sent' });
+    await store.forgetAddress('a');
+    expect(Object.keys(await store.getDomainChecks())).toEqual(['b']);
+    expect(await store.getLastTests()).toEqual({});
+  });
+});

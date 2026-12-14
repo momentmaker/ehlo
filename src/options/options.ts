@@ -1,3 +1,4 @@
+import { createTxtLookup } from '../domain/dns-google';
 import { buildTestMessage } from '../message/test-message';
 import { PROVIDERS } from '../providers/registry';
 import { chromeLocalArea } from '../settings/chrome-area';
@@ -30,6 +31,7 @@ const actions = createActions({
     PROVIDERS[connection.provider]
       .create((input, init) => fetch(input, init))
       .send(buildTestMessage(identity), connection.apiKey, crypto.randomUUID()),
+  lookupTxt: createTxtLookup((input, init) => fetch(input, init)),
 });
 
 let formState: FormState = { open: false };

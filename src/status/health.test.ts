@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import type { CheckLine, DomainCheck } from '../domain/domain-check';
 import { CONNECTION, GMAIL, WORK } from '../testing/fixtures';
-import { accountNeedsAttention, addressHealth, ago } from './health';
+import {
+  accountNeedsAttention,
+  addressHealth,
+  ago,
+  domainHealth,
+  nextStepFor,
+  summaryChip,
+} from './health';
 
 const NOW = Date.UTC(2026, 11, 13, 12);
 const MINUTE = 60_000;
@@ -107,5 +115,88 @@ describe('accountNeedsAttention', () => {
     const input = { ...base, identities: [other], connections: [] };
     expect(accountNeedsAttention(input)).toBe(false);
     expect(accountNeedsAttention({ ...input, gmailAccount: 'OTHER@gmail.com' })).toBe(true);
+  });
+});
+
+function line(key: CheckLine['key'], state: CheckLine['state']): CheckLine {
+  return { key, label: key.toUpperCase(), state, name: `${key}.example.com`, advice: null };
+}
+
+function checkWith(...lines: CheckLine[]): DomainCheck {
+  return { at: NOW, domain: 'example.com', lines };
+}
+
+describe('domainHealth', () => {
+  it('says nothing before any check', () => {
+    expect(domainHealth(undefined)).toEqual({ level: 'none', label: 'domain not checked' });
+  });
+
+  it('is fine when every record was found', () => {
+    const check = checkWith(line('dkim', 'found'), line('spf', 'found'), line('dmarc', 'found'));
+    expect(domainHealth(check)).toEqual({ level: 'ok', label: 'domain ok' });
+  });
+
+  it('is still fine when a record is only unclear', () => {
+    const check = checkWith(line('dkim', 'found'), line('spf', 'unclear'), line('dmarc', 'found'));
+    expect(domainHealth(check)).toEqual({ level: 'ok', label: 'domain ok' });
+  });
+
+  it('warns about a missing DMARC record', () => {
+    const check = checkWith(line('dkim', 'found'), line('spf', 'found'), line('dmarc', 'missing'));
+    expect(domainHealth(check)).toEqual({ level: 'warn', label: 'no DMARC' });
+  });
+
+  it('treats a missing signing record as the serious one', () => {
+    const check = checkWith(
+      line('dkim', 'missing'),
+      line('spf', 'found'),
+      line('dmarc', 'missing'),
+    );
+    expect(domainHealth(check)).toEqual({ level: 'bad', label: 'no DKIM' });
+  });
+});
+
+describe('summaryChip', () => {
+  const ready = addressHealth({
+    connection: CONNECTION,
+    lastTest: { at: NOW, ok: true, text: 'Sent' },
+    now: NOW,
+  });
+  const noKey = addressHealth({ connection: undefined, lastTest: undefined, now: NOW });
+  const noDmarc = { level: 'warn' as const, label: 'no DMARC' };
+
+  it('shows the address health when the domain is fine or unchecked', () => {
+    expect(summaryChip(ready, { level: 'ok', label: 'domain ok' })).toEqual({
+      label: 'ready',
+      level: 'ok',
+    });
+    expect(summaryChip(ready, domainHealth(undefined))).toEqual({ label: 'ready', level: 'ok' });
+  });
+
+  it('shows a missing record ahead of "ready"', () => {
+    expect(summaryChip(ready, noDmarc)).toEqual({ label: 'no DMARC', level: 'warn' });
+  });
+
+  it('shows a missing key or failed test ahead of a missing record', () => {
+    expect(summaryChip(noKey, noDmarc)).toEqual({ label: 'no key', level: 'bad' });
+  });
+});
+
+describe('nextStepFor', () => {
+  const passed = { at: NOW, ok: true, text: 'Sent' };
+  const failed = { at: NOW, ok: false, text: 'Rejected' };
+  const checked = checkWith(line('dkim', 'found'));
+
+  it('is the test until a test was sent', () => {
+    expect(nextStepFor(undefined, undefined)).toBe('test');
+    expect(nextStepFor(failed, checked)).toBe('test');
+  });
+
+  it('is the domain check once a test was sent', () => {
+    expect(nextStepFor(passed, undefined)).toBe('domain');
+  });
+
+  it('is nothing once both are done', () => {
+    expect(nextStepFor(passed, checked)).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import type { DomainCheck } from '../domain/domain-check';
 import type { Connection, GmailAlias, Identity, Settings, TestOutcome } from '../types';
 import { LEGACY_CONNECTION_ID, normalizeSettings, pickColor, sameAddress } from './schema';
 
@@ -163,10 +164,23 @@ export function createStore(area: KeyValueArea) {
       await area.set({ lastTests: { ...all, [identityId]: outcome } });
     },
 
+    getDomainChecks(): Promise<Record<string, DomainCheck>> {
+      return readRecord<DomainCheck>('domainChecks');
+    },
+
+    async saveDomainCheck(identityId: string, check: DomainCheck): Promise<void> {
+      const all = await readRecord<DomainCheck>('domainChecks');
+      await area.set({ domainChecks: { ...all, [identityId]: check } });
+    },
+
     async forgetAddress(identityId: string): Promise<void> {
-      const all = await readRecord<TestOutcome>('lastTests');
-      const kept = Object.entries(all).filter(([id]) => id !== identityId);
-      await area.set({ lastTests: Object.fromEntries(kept) });
+      const [tests, checks] = await Promise.all([
+        readRecord<TestOutcome>('lastTests'),
+        readRecord<DomainCheck>('domainChecks'),
+      ]);
+      const without = <T>(all: Record<string, T>): Record<string, T> =>
+        Object.fromEntries(Object.entries(all).filter(([id]) => id !== identityId));
+      await area.set({ lastTests: without(tests), domainChecks: without(checks) });
     },
   };
 }

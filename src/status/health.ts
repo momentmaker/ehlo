@@ -1,3 +1,4 @@
+import type { DomainCheck } from '../domain/domain-check';
 import { sameAddress } from '../settings/schema';
 import type { Connection, Identity, TestOutcome } from '../types';
 
@@ -70,4 +71,36 @@ export function accountNeedsAttention(input: AccountHealthInput): boolean {
           now: input.now,
         }).needsAttention,
     );
+}
+
+export interface DomainHealth {
+  level: 'ok' | 'warn' | 'bad' | 'none';
+  label: string;
+}
+
+// An unclear record does not count against a domain: for some records absence proves nothing.
+export function domainHealth(check: DomainCheck | undefined): DomainHealth {
+  if (!check) return { level: 'none', label: 'domain not checked' };
+  const missing = check.lines.filter((line) => line.state === 'missing');
+  const first = missing.find((line) => line.key === 'dkim') ?? missing[0];
+  if (!first) return { level: 'ok', label: 'domain ok' };
+  return { level: first.key === 'dkim' ? 'bad' : 'warn', label: `no ${first.label}` };
+}
+
+// The one chip the toolbar panel has room for: the most serious thing about an address.
+export function summaryChip(
+  health: Health,
+  domain: DomainHealth,
+): { label: string; level: 'ok' | 'warn' | 'bad' | 'none' } {
+  if (health.level === 'bad') return { label: health.label, level: 'bad' };
+  if (domain.level === 'bad' || domain.level === 'warn') return domain;
+  return { label: health.label, level: health.level };
+}
+
+export function nextStepFor(
+  lastTest: TestOutcome | undefined,
+  check: DomainCheck | undefined,
+): 'test' | 'domain' | null {
+  if (!lastTest?.ok) return 'test';
+  return check ? null : 'domain';
 }

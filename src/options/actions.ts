@@ -1,3 +1,6 @@
+import { checkDomain, DMARC_RULE, domainOf } from '../domain/domain-check';
+import type { DomainCheck, TxtLookup } from '../domain/domain-check';
+import { PROVIDERS } from '../providers/registry';
 import { describeFailure } from '../send/failure-text';
 import { connectionInUse, replaceConnectionKey, sameAddress } from '../settings/schema';
 import type { Store } from '../settings/store';
@@ -10,6 +13,7 @@ export interface ActionDeps {
   newId(): string;
   now(): number;
   sendTestMessage(identity: Identity, connection: Connection): Promise<SendResult>;
+  lookupTxt: TxtLookup;
 }
 
 // A passed test says nothing about an address once it sends from elsewhere or with another key.
@@ -84,6 +88,24 @@ export function createActions(deps: ActionDeps) {
       }
       await store.saveLastTest(id, outcome);
       return outcome;
+    },
+
+    // A string is why the check could not run. Nothing is stored then, so an earlier result stays.
+    async checkDomain(id: string): Promise<DomainCheck | string> {
+      const { identities, connections } = await stored();
+      const identity = identities.find((candidate) => candidate.id === id);
+      if (!identity) return 'This address was removed.';
+
+      const connection = connections.find((candidate) => candidate.id === identity.connectionId);
+      const rules = [...PROVIDERS[connection?.provider ?? 'resend'].dnsRules, DMARC_RULE];
+      let check: DomainCheck;
+      try {
+        check = await checkDomain(domainOf(identity.address), rules, deps.lookupTxt, deps.now());
+      } catch (error) {
+        return `ehlo could not reach the DNS service, so nothing was checked. ${String(error)}`;
+      }
+      await store.saveDomainCheck(id, check);
+      return check;
     },
 
     async replaceKey(connectionId: string, apiKey: string): Promise<string | null> {
