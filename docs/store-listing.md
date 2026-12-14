@@ -1,11 +1,15 @@
 # Chrome Web Store listing
 
-What to enter in the developer dashboard when ehlo is submitted. The short description on the
-listing is taken from `description` in `manifest.json`.
+What to enter in the developer dashboard when ehlo is submitted. The title and the summary on
+the listing cannot be typed there: they are `name` and `description` in `manifest.json`, so
+changing either means a new version.
 
 ## Store listing
 
-**Name:** ehlo
+**Title (from the package):** ehlo: Send mail as your own domain in Gmail
+
+**Summary (from the package):** Keep sending from your own address in Gmail when "Send mail
+as" is gone. Uses your own Resend account. No server, no sign-in.
 
 **Category:** Communication
 

@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "ehlo",
-  "version": "1.0.0",
-  "description": "Send from your own domain in Gmail, through your own Resend account.",
+  "name": "ehlo: Send mail as your own domain in Gmail",
+  "short_name": "ehlo",
+  "version": "1.0.1",
+  "description": "Keep sending from your own address in Gmail when \"Send mail as\" is gone. Uses your own Resend account. No server, no sign-in.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon-16.png",
