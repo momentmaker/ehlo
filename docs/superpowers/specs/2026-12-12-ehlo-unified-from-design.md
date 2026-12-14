@@ -654,11 +654,20 @@ Still to be seen, in the first build's manual checklist: that the address area c
 normally with ehlo's own row in it, where the chip sits in a narrow window, and that an error
 notice leaves the Send row in view.
 
-Resend's DNS record names were read from its documentation on 2026-12-13 (3.11). Still to be
-seen in live Gmail during the second build: that Gmail imports the generated filter file and
-applies its label, that mail to the plus-address is matched by `deliveredto:`, and that
-replacing the signature block neither leaves a draft behind in an untouched window nor
-disturbs what Gmail sends.
+Resend's DNS record names were read from its documentation on 2026-12-13 (3.11).
+
+Seen in live Gmail by the owner on 2026-12-14, with the look plan built:
+
+| Question | Observed |
+| --- | --- |
+| Does a copy sent to the plus-address reach the mailbox, and does `deliveredto:` find it? | Yes. Searching `deliveredto:<plus-address>` listed the copies |
+| Does Gmail import the generated filter file? | Yes. The owner reported the filter check as passing |
+| Where does the "Sent with ehlo" item land in the sidebar? | Directly under Sent, as intended |
+| Do sidebar icons inherit the theme's text color? | No. The icon slot keeps a dark default on a dark theme, so ehlo's icon copies the color of its item's name |
+| Is mail from a brand-new sending address trusted by Gmail? | Not at first. Test messages from a new address on a domain without a DMARC record were delivered and filed as spam. Hence "test sent" instead of "test passed", and the domain check (3.11) |
+
+Still to be seen during the last plan: that replacing the signature block neither leaves a
+draft behind in an untouched window nor disturbs what Gmail sends.
 
 ## 9. Order of work
 
