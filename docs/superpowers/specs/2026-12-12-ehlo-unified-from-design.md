@@ -180,23 +180,32 @@ Gmail put in the message.
   - nothing at all.
 
   Text and picture addresses are compared, not markup, so Gmail tidying the HTML does not
-  count as an edit, and neither does the user changing only the formatting. Anything else is
-  the user's own and is left alone.
+  count as an edit, and neither does the user changing only the formatting. The block is read
+  as it is on the page, so anything the user added to it counts, including what a signature
+  may not hold, such as a picture pasted from the computer. Anything else is the user's own
+  and is left alone.
+- A Gmail signature that says the same as one of ehlo's is Gmail's as well, as it is for
+  anyone who gave ehlo the signature they use in Gmail. It is never removed.
 - When ehlo has no record of the signature a window started with, as with a draft reopened
   later, selecting a Gmail entry removes ehlo's signature and leaves the block empty.
 - Only the signature block in the user's own text is touched, never one inside quoted text.
-- Gmail's From is changed before the signature, and the signature is set again when Gmail
-  reports that its From changed, so that a signature Gmail swaps in is seen and replaced.
+- For an ehlo address, Gmail's From is changed before the signature, and the signature is set
+  again when Gmail reports that its From changed, so that a signature Gmail swaps in is seen
+  and replaced. For a Gmail entry the order is the other way round: the message's own
+  signature is put back first, so that Gmail's rule for swapping signatures finds one it
+  knows. What ehlo itself writes is never taken for Gmail's doing.
 
 A signature is HTML. It is cleaned when it is pasted, when it is saved and again when it is
 inserted, because it is written into ehlo's own page and into Gmail's: only plain formatting,
 links to `http`, `https` and `mailto`, images from `https`, and tables survive. No scripts, no
-event attributes, no styles that load anything or move content out of its place. A signature
-may be at most 20,000 characters of HTML.
+event attributes, no styles that load anything or move content out of its place: sizes are
+bounded, and negative ones and `!important` are refused. A signature may be at most 20,000
+characters of HTML. A paste that is too large, a file, or a picture that cannot be kept is
+left out, and the form says so.
 
 To make moving easy, ehlo notes the signature Gmail puts in a compose window, together with
 the address Gmail had selected there: in a fresh window, and when Gmail swaps it after a
-change of From. The address form offers "Use the signature Gmail has for this address" when it
+change of From. A signature that cleaning would change is not noted. The address form offers "Use the signature Gmail has for this address" when it
 has one. ehlo does this only for Gmail accounts that have an ehlo address.
 
 ### 3.8 Learning Gmail's aliases, and the nudge

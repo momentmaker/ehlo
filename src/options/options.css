@@ -225,6 +225,7 @@ select {
 }
 
 .preview-signature {
+  overflow: hidden;
   margin: 0 0 10px;
   padding: 10px 12px;
   border: 1px solid var(--line);

@@ -3,6 +3,8 @@ import type { Connection, GmailAlias, Identity, Settings } from '../types';
 export const DEFAULT_SETTINGS: Settings = { undoSeconds: 5, blindCopy: true };
 export const MAX_UNDO_SECONDS = 30;
 export const MAX_SIGNATURE_HTML = 20_000;
+export const SIGNATURE_TOO_LONG =
+  'That signature is too long for ehlo to keep. Shorten it and save again.';
 
 export const ADDRESS_COLORS = [
   '#1a73e8',
@@ -90,7 +92,7 @@ export function validateIdentity(input: IdentityInput, existing: Identity[]): st
     return 'Enter a valid reply-to address or leave it empty.';
   }
   if (input.signatureHtml !== null && input.signatureHtml.length > MAX_SIGNATURE_HTML) {
-    return 'That signature is too long for ehlo to keep. Shorten it and save again.';
+    return SIGNATURE_TOO_LONG;
   }
   const duplicate = existing.some(
     (identity) =>

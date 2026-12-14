@@ -17,6 +17,7 @@ function mount(initial = '') {
   made.element.addEventListener('input', changed);
   return {
     html: made.html,
+    tooLong: made.tooLong,
     offer: made.offer,
     element: made.element,
     editor,
@@ -29,10 +30,20 @@ function mount(initial = '') {
   };
 }
 
-function send(editor: HTMLElement, type: string, data: Record<string, string> = {}): Event {
+interface CopiedFile {
+  name: string;
+  type: string;
+}
+
+function send(
+  editor: HTMLElement,
+  type: string,
+  data: Record<string, string> = {},
+  files: CopiedFile[] = [],
+): Event {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.assign(event, {
-    clipboardData: { getData: (format: string) => data[format] ?? '' },
+    clipboardData: { getData: (format: string) => data[format] ?? '', files },
   });
   editor.dispatchEvent(event);
   return event;
@@ -118,10 +129,58 @@ describe('signatureEditor', () => {
     expect(note()).toBe('');
   });
 
-  it('takes nothing that is dropped onto it', () => {
-    const { editor } = mount();
+  it('takes nothing that is dropped onto it, and says what to do instead', () => {
+    const { editor, note } = mount();
     expect(send(editor, 'drop').defaultPrevented).toBe(true);
     expect(editor.innerHTML).toBe('');
+    expect(note()).toContain('paste');
+  });
+
+  it('says so when a picture copied from the computer is pasted, and adds nothing', () => {
+    const { editor, note } = mount();
+    send(editor, 'paste', {}, [{ name: 'shot.png', type: 'image/png' }]);
+    expect(editor.innerHTML).toBe('');
+    expect(note()).toContain('A picture was left out');
+  });
+
+  it('does not paste the name of a copied file', () => {
+    const { editor, note } = mount();
+    send(editor, 'paste', { 'text/plain': 'offer.pdf' }, [
+      { name: 'offer.pdf', type: 'application/pdf' },
+    ]);
+    expect(editor.innerHTML).toBe('');
+    expect(note()).toContain('A file cannot be part of a signature');
+  });
+
+  it('keeps the words of a paste that only an embedded picture made too large', () => {
+    const { editor, note } = mount();
+    send(editor, 'paste', {
+      'text/html': `<div>Ada</div><img src="data:image/png;base64,${'A'.repeat(250_000)}">`,
+    });
+    expect(editor.innerHTML).toBe('<div>Ada</div>');
+    expect(note()).toContain('A picture was left out');
+  });
+
+  it('says so when a paste is too large, and adds nothing', () => {
+    const { editor, note, changed } = mount('<div>Mine</div>');
+    send(editor, 'paste', { 'text/html': `<div>${'x'.repeat(200_001)}</div>` });
+    expect(editor.innerHTML).toBe('<div>Mine</div>');
+    expect(note()).toContain('too large');
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('does not count a picture that is only mentioned in a comment', () => {
+    const { editor, note } = mount();
+    send(editor, 'paste', { 'text/html': '<!-- <img src="x"> --><b>Ada</b>' });
+    expect(editor.innerHTML).toBe('<b>Ada</b>');
+    expect(note()).toBe('');
+  });
+
+  it('knows when it holds more than can be read as a signature', () => {
+    const { editor, tooLong } = mount('<div>Mine</div>');
+    expect(tooLong()).toBe(false);
+    editor.innerHTML = `<div>${'x'.repeat(200_001)}</div>`;
+    expect(tooLong()).toBe(true);
   });
 
   it('offers the signature Gmail has when it differs, and takes it over cleaned', () => {

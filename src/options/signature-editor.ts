@@ -2,17 +2,24 @@ import {
   cleanSignature,
   isBlankSignature,
   keyOfSignature,
+  MAX_SIGNATURE_INPUT,
   signatureFragment,
 } from '../signature/clean-signature';
 import { button, el } from '../ui/dom';
 
 const PICTURE_LEFT_OUT =
   'A picture was left out. ehlo keeps only pictures that load from an https address, such as one on your website.';
+const FILE_LEFT_OUT = 'A file cannot be part of a signature, so nothing was added.';
+const TOO_LARGE = 'That was too large to paste as a signature, so nothing was added.';
+const NO_DROPPING = 'Nothing can be dropped here. Copy it and paste it instead.';
 
 export interface SignatureEditor {
   element: HTMLElement;
   // The cleaned signature, or '' when there is nothing to show.
   html(): string;
+  // True when it holds more than can be read as a signature. html() is '' then, which must not be
+  // taken for the user having removed their signature.
+  tooLong(): boolean;
   // Offers the signature Gmail has for the address being edited. Null takes the offer away.
   offer(gmailHtml: string | null): void;
 }
@@ -26,6 +33,16 @@ function textFragment(text: string): DocumentFragment {
     fragment.append(line);
   });
   return fragment;
+}
+
+// A picture copied together with text arrives written into the HTML itself. It could never be
+// kept, and its size alone must not cost the user the words around it.
+function withoutEmbeddedData(html: string): string {
+  return html.replace(/(\ssrc\s*=\s*)(["'])data:[^"']*\2/gi, '$1$2$2');
+}
+
+function picturesIn(html: string): number {
+  return new DOMParser().parseFromString(html, 'text/html').querySelectorAll('img').length;
 }
 
 function insertAtCaret(editor: HTMLElement, fragment: DocumentFragment): void {
@@ -72,17 +89,33 @@ export function signatureEditor(initial: string): SignatureEditor {
   // The browser would put pasted HTML into the page as it is. Only the cleaned form goes in.
   editor.addEventListener('paste', (event) => {
     event.preventDefault();
-    const rich = event.clipboardData?.getData('text/html') ?? '';
-    const pictures = (rich.match(/<img\b/gi) ?? []).length;
+    const data = event.clipboardData;
+    const rich = withoutEmbeddedData(data?.getData('text/html') ?? '');
+    const files = [...(data?.files ?? [])];
+    if (rich.length > MAX_SIGNATURE_INPUT) {
+      note.textContent = TOO_LARGE;
+      return;
+    }
+    if (rich === '' && files.length > 0) {
+      // A copied file brings its name along as text, which is not what the user meant to paste.
+      note.textContent = files.some((file) => file.type.startsWith('image/'))
+        ? PICTURE_LEFT_OUT
+        : FILE_LEFT_OUT;
+      return;
+    }
     const fragment =
       rich === ''
-        ? textFragment(event.clipboardData?.getData('text/plain') ?? '')
+        ? textFragment(data?.getData('text/plain') ?? '')
         : signatureFragment(rich, document);
-    note.textContent = pictures > fragment.querySelectorAll('img').length ? PICTURE_LEFT_OUT : '';
+    const picturesKept = fragment.querySelectorAll('img').length;
+    note.textContent = rich !== '' && picturesIn(rich) > picturesKept ? PICTURE_LEFT_OUT : '';
     insertAtCaret(editor, fragment);
     changed();
   });
-  editor.addEventListener('drop', (event) => event.preventDefault());
+  editor.addEventListener('drop', (event) => {
+    event.preventDefault();
+    note.textContent = NO_DROPPING;
+  });
 
   return {
     element: el('div', { class: 'field signature-field' }, [
@@ -100,6 +133,8 @@ export function signatureEditor(initial: string): SignatureEditor {
       const cleaned = cleanSignature(editor.innerHTML);
       return isBlankSignature(cleaned) ? '' : cleaned;
     },
+
+    tooLong: () => editor.innerHTML.length > MAX_SIGNATURE_INPUT,
 
     offer(gmailHtml) {
       offered = gmailHtml;

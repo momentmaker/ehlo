@@ -95,6 +95,21 @@ describe('addressForm', () => {
     expect(onSubmit.mock.calls[0]?.[0].signatureHtml).toBe('');
   });
 
+  it('refuses a signature too large to read, instead of saving none in its place', async () => {
+    const onSubmit = vi.fn<(values: AddressFormValues) => Promise<string | null>>(async () => null);
+    const form = addressForm(model({ values: { ...VALUES, signatureHtml: '<div>Old</div>' } }), {
+      onSubmit,
+      onCancel: () => undefined,
+    });
+    writeSignature(form, `<div>${'x'.repeat(200_001)}</div>`);
+    submit(form);
+    await settle();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(form.querySelector('[role="alert"]')?.textContent).toBe(
+      'That signature is too long for ehlo to keep. Shorten it and save again.',
+    );
+  });
+
   it('shows the signature under the name, as recipients will see it', () => {
     const form = addressForm(model(), { onSubmit: async () => null, onCancel: () => undefined });
     const shown = form.querySelector('.preview-signature') as HTMLElement;

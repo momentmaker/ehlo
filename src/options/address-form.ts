@@ -1,4 +1,4 @@
-import { ADDRESS_COLORS, maskKey } from '../settings/schema';
+import { ADDRESS_COLORS, maskKey, SIGNATURE_TOO_LONG } from '../settings/schema';
 import { signatureFragment } from '../signature/clean-signature';
 import type { Connection } from '../types';
 import { button, el } from '../ui/dom';
@@ -184,6 +184,10 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
   form.addEventListener('input', sync);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (signature.tooLong()) {
+      error.textContent = SIGNATURE_TOO_LONG;
+      return;
+    }
     submit.disabled = true;
     actions.onSubmit(read()).then(
       (problem) => {

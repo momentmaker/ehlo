@@ -326,7 +326,8 @@ Tick each line only when you saw the expected result yourself.
 80. **Paste one.** Copy your signature from Gmail's settings (with its picture, if it has one)
     and paste it into the box. Then paste a picture copied from your computer.
     Expected: the Gmail signature arrives with its formatting and picture. The picture from
-    your computer is left out and a line says why.
+    your computer is left out and a line says why. Dragging a picture onto the box adds
+    nothing and a line says to paste instead.
 81. **Gmail's signature on offer.** Open a compose window with a Gmail address in From that has
     a signature in Gmail, close it, and edit the ehlo address of the same name in the options.
     Expected: a button "Use the signature Gmail has for this address". Pressing it fills the
@@ -363,7 +364,16 @@ Tick each line only when you saw the expected result yourself.
     Expected: the signature is there once, and From shows the ehlo address. Choosing the Gmail
     address removes ehlo's signature.
 91. **An address Gmail also sends, with a Gmail signature of its own.** If Gmail has a different
-    signature for an alias that is also an ehlo address, choose that address in From.
-    Expected: ehlo's signature for it, not Gmail's.
+    signature for an alias that is also an ehlo address, choose that address in From, then
+    your main Gmail address again.
+    Expected: ehlo's signature for it, not Gmail's. Back on the main address, the main
+    address's Gmail signature, not the alias's.
 92. **Dark theme.** Open the options with the system in dark mode and edit a signature.
     Expected: the signature box and its preview are on white, and readable.
+93. **The same signature in Gmail and in ehlo.** Give an ehlo address exactly the signature
+    Gmail uses for your Gmail address. Open a new compose window with the Gmail address in
+    From, then choose the ehlo address and the Gmail address again.
+    Expected: the signature is there the whole time. It is never removed.
+94. **Something of your own in the signature.** In a compose window, paste a picture from your
+    computer at the end of the signature, then choose another address in From.
+    Expected: the signature with your picture stays as you left it.
