@@ -98,6 +98,13 @@ function how(site: SiteConfig): string {
 <li><h3>Make a key that can only send</h3><p>A Resend key limited to sending from your domain. It stays in your browser and is never given to Gmail's page.</p>${guideLink(site, '/guide/#2-create-a-key-that-can-only-send', 'Step 2 in the guide')}</li>
 <li><h3>Pick your address in From</h3><p>Install ehlo, add your address, and choose it in Gmail's compose window. Then press Send as you always have.</p>${guideLink(site, '/guide/#5-use-it', 'Using it, in the guide')}</li>
 </ol>
+<div class="assistant">
+<h3>Rather be walked through it?</h3>
+<p>Give this to an AI assistant. It points the assistant at instructions written for it, which tell it to go one step at a time, never to ask for your key, and not to make up DNS values.</p>
+<pre><code>Help me set up ehlo, a Chrome extension that keeps my own address in Gmail's From. First read ${escapeHtml(site.origin)}/llms-full.txt and follow its instructions for assistants. My domain is ${yours('%')}.</code></pre>
+<button class="btn" type="button" data-copy hidden>Copy</button>
+<span class="copy-note muted" role="status"></span>
+</div>
 </section>`;
 }
 

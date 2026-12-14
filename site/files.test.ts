@@ -35,10 +35,17 @@ describe('siteFiles', () => {
       'guide/cloudflare/index.html',
       'privacy/index.html',
       '404.html',
+      'llms.txt',
+      'llms-full.txt',
       'CNAME',
       'robots.txt',
       'sitemap.xml',
     ]);
+  });
+
+  it('has instructions for an AI assistant, in the plain text such a reader wants', () => {
+    expect(fileContent('llms.txt')).toContain('This file is for an AI assistant');
+    expect(fileContent('llms-full.txt')).toContain('## If something goes wrong');
   });
 
   it('names the domain the site lives at', () => {

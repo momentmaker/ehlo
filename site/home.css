@@ -533,3 +533,36 @@
     transform: translateX(calc(100% - 8px));
   }
 }
+
+.assistant {
+  max-width: 720px;
+  margin-top: 36px;
+  padding: 20px 22px;
+  border: 1px dashed var(--field-line);
+  border-radius: 14px;
+}
+
+.assistant p {
+  margin: 8px 0 14px;
+  color: var(--quiet);
+  font-size: 15px;
+}
+
+.assistant pre {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--plain-bg);
+  white-space: pre-wrap;
+}
+
+.assistant pre code {
+  padding: 0;
+  background: none;
+  font-size: 13px;
+}
+
+.copy-note {
+  margin-left: 10px;
+  font-size: 13px;
+}

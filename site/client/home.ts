@@ -1,6 +1,7 @@
 import { createTxtLookup } from '../../src/domain/dns-google';
 import { startCountdown } from '../../src/send/countdown';
 import { connectChecker } from './checker';
+import { connectCopy } from './copy';
 import { stageDemo } from './demo/stage';
 import { createDemo } from './demo/view';
 import { createDomainStore } from './domain';
@@ -57,3 +58,5 @@ if (alive) {
     whileSeen(routes, (visible) => routes.classList.toggle('seen', visible));
   }
 }
+
+connectCopy(document, (text) => navigator.clipboard.writeText(text));

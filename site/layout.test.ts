@@ -152,6 +152,12 @@ describe('layout', () => {
     ]);
   });
 
+  it('points an AI assistant at the instructions written for it', () => {
+    const link = render().querySelector('link[rel="alternate"][type="text/plain"]');
+    expect(link?.getAttribute('href')).toBe('/llms.txt');
+    expect(link?.getAttribute('title')).toBe('Instructions for AI assistants');
+  });
+
   it('has nothing inline that the policy would block', () => {
     expect(render().querySelectorAll('style, [style], script:not([src])')).toHaveLength(0);
   });

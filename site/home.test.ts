@@ -158,12 +158,12 @@ describe('homePage', () => {
 
   it('leads from each of the three steps into the guide', () => {
     const doc = home();
-    expect(texts(doc, '#how h3')).toEqual([
+    expect(texts(doc, '#how .steps h3')).toEqual([
       'Verify your domain in Resend',
       'Make a key that can only send',
       'Pick your address in From',
     ]);
-    expect([...doc.querySelectorAll('#how a')].map((a) => a.getAttribute('href'))).toEqual([
+    expect([...doc.querySelectorAll('#how .steps a')].map((a) => a.getAttribute('href'))).toEqual([
       '/guide/#1-verify-your-domain-in-resend',
       '/guide/#2-create-a-key-that-can-only-send',
       '/guide/#5-use-it',
@@ -229,6 +229,18 @@ describe('homePage', () => {
     expect(
       doc.querySelector('#install .letter [data-with-domain]')?.getAttribute('data-with-domain'),
     ).toBe('ada@%');
+  });
+
+  it("offers a prompt for an AI assistant, with the visitor's domain in it", () => {
+    const block = home().querySelector('#how .assistant');
+    expect(block?.querySelector('code')?.textContent).toBe(
+      "Help me set up ehlo, a Chrome extension that keeps my own address in Gmail's From. First read https://ehlo.orchurate.com/llms-full.txt and follow its instructions for assistants. My domain is yourdomain.com.",
+    );
+    expect(block?.querySelector('code [data-with-domain]')?.getAttribute('data-with-domain')).toBe(
+      '%',
+    );
+    expect(block?.querySelector('[data-copy]')?.hasAttribute('hidden')).toBe(true);
+    expect(block?.textContent).toContain('never to ask for your key');
   });
 
   it('counts a press on any link to the guide', () => {

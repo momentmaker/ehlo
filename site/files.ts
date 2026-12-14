@@ -3,6 +3,7 @@ import { guidePage } from './guide';
 import { homePage } from './home';
 import { escapeHtml } from './html';
 import { layout, type Page } from './layout';
+import { llmsFullText, llmsText } from './llms';
 import { notFoundPage } from './not-found';
 import type { Manifest } from './permissions';
 import { privacyPage } from './privacy';
@@ -72,6 +73,8 @@ export function siteFiles(input: SiteInput): SiteFile[] {
   const pages = sitePages(input);
   return [
     ...pages.map((page) => ({ path: filePath(page.path), content: layout(page, input.site) })),
+    { path: 'llms.txt', content: llmsText(input.site) },
+    { path: 'llms-full.txt', content: llmsFullText(input) },
     { path: 'CNAME', content: `${new URL(input.site.origin).hostname}\n` },
     {
       path: 'robots.txt',
