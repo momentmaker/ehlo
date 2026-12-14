@@ -55,8 +55,9 @@ A key limited this way cannot read your Resend account or send from another doma
 
 Until ehlo is in the Chrome Web Store:
 
-1. Download `ehlo-<version>.zip` from the releases page and unzip it, or build it yourself
-   (see the README).
+1. Download `ehlo-<version>.zip` from the
+   [releases page](https://github.com/momentmaker/ehlo/releases) and unzip it, or build it
+   yourself (see the [README](https://github.com/momentmaker/ehlo#development)).
 2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose
    the unzipped folder.
 

@@ -1,4 +1,5 @@
 import type { SiteConfig } from './config';
+import { guidePage } from './guide';
 import { escapeHtml } from './html';
 import { layout, type Page } from './layout';
 import { notFoundPage } from './not-found';
@@ -6,6 +7,8 @@ import { notFoundPage } from './not-found';
 export { SITE } from './config';
 
 export interface SiteInput {
+  setup: string;
+  cloudflare: string;
   site: SiteConfig;
 }
 
@@ -23,8 +26,20 @@ export const STATIC_PATHS = [
   '/share.png',
 ];
 
-export function sitePages(): Page[] {
-  return [notFoundPage()];
+export function sitePages(input: SiteInput): Page[] {
+  return [
+    guidePage(
+      '/guide/',
+      input.setup,
+      "Set up ehlo in about fifteen minutes: verify your domain in Resend, make a key that can only send, and pick your address in Gmail's From.",
+    ),
+    guidePage(
+      '/guide/cloudflare/',
+      input.cloudflare,
+      "Resend's DNS records for a domain at Cloudflare, and the DMARC record, step by step.",
+    ),
+    notFoundPage(),
+  ];
 }
 
 function filePath(path: string): string {
@@ -43,7 +58,7 @@ ${urls.join('\n')}
 }
 
 export function siteFiles(input: SiteInput): SiteFile[] {
-  const pages = sitePages();
+  const pages = sitePages(input);
   return [
     ...pages.map((page) => ({ path: filePath(page.path), content: layout(page, input.site) })),
     { path: 'CNAME', content: `${new URL(input.site.origin).hostname}\n` },
