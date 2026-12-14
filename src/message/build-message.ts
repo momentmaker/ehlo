@@ -6,6 +6,7 @@ import type {
   OutgoingMessage,
   ReplyContext,
 } from '../types';
+import { blindCopyAddress } from './blind-copy';
 import { formatAddress } from './format-address';
 import { htmlToPlainText } from './plain-text';
 import { buildThreadingHeaders } from './threading';
@@ -16,7 +17,8 @@ export interface BuildMessageInput {
   draft: Draft;
   identity: Identity;
   reply: ReplyContext | null;
-  blindCopyTo: string | null;
+  // The Gmail account that gets a blind copy, at its +ehlo address. Null for no copy.
+  copyFor: string | null;
   attachments: OutgoingAttachment[];
 }
 
@@ -51,11 +53,14 @@ function rewriteInlineImages(html: string, draft: Draft): string {
 }
 
 export function buildMessage(input: BuildMessageInput): OutgoingMessage {
-  const { draft, identity, reply, blindCopyTo, attachments } = input;
+  const { draft, identity, reply, copyFor, attachments } = input;
   const html = rewriteInlineImages(draft.bodyHtml + draft.quotedHtml, draft);
 
   const bcc = formatRecipients(draft.bcc);
-  if (blindCopyTo !== null && !isRecipient(draft, blindCopyTo)) bcc.push(blindCopyTo);
+  if (copyFor !== null) {
+    const copyAddress = blindCopyAddress(copyFor);
+    if (!isRecipient(draft, copyFor) && !isRecipient(draft, copyAddress)) bcc.push(copyAddress);
+  }
 
   const inline: OutgoingAttachment[] = draft.inlineImages.map((image) => ({
     filename: image.filename,

@@ -55,7 +55,7 @@ export async function handleSend(payload: SendPayload, deps: SendDeps): Promise<
       draft: payload.draft,
       identity,
       reply: payload.reply,
-      blindCopyTo: settings.blindCopy ? payload.gmailAccount : null,
+      copyFor: settings.blindCopy ? payload.gmailAccount : null,
       attachments,
     });
   } catch (error) {

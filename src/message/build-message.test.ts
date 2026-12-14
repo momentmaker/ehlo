@@ -3,7 +3,8 @@ import { draftWith, GMAIL, WORK } from '../testing/fixtures';
 import type { OutgoingAttachment } from '../types';
 import { buildMessage, MessageBuildError } from './build-message';
 
-const base = { identity: WORK, reply: null, blindCopyTo: null, attachments: [] };
+const base = { identity: WORK, reply: null, copyFor: null, attachments: [] };
+const COPY = 'me+ehlo@gmail.com';
 
 const INLINE = {
   contentId: 'ii_1',
@@ -32,33 +33,39 @@ describe('buildMessage', () => {
     expect(message.cc).toEqual(['carol@example.org']);
   });
 
-  it('adds the blind copy to Bcc', () => {
-    const message = buildMessage({ ...base, draft: draftWith(), blindCopyTo: GMAIL });
-    expect(message.bcc).toEqual([GMAIL]);
+  it('adds the blind copy to Bcc, addressed to the +ehlo address', () => {
+    const message = buildMessage({ ...base, draft: draftWith(), copyFor: GMAIL });
+    expect(message.bcc).toEqual([COPY]);
   });
 
   it('keeps the draft Bcc recipients ahead of the blind copy', () => {
     const draft = draftWith({ bcc: [{ name: '', address: 'dan@example.org' }] });
-    const message = buildMessage({ ...base, draft, blindCopyTo: GMAIL });
-    expect(message.bcc).toEqual(['dan@example.org', GMAIL]);
+    const message = buildMessage({ ...base, draft, copyFor: GMAIL });
+    expect(message.bcc).toEqual(['dan@example.org', COPY]);
   });
 
-  it('does not add a blind copy when that address is already a recipient', () => {
+  it('does not add a blind copy when the Gmail address is already a recipient', () => {
     const draft = draftWith({ to: [{ name: 'Me', address: 'ME@gmail.com' }] });
-    const message = buildMessage({ ...base, draft, blindCopyTo: GMAIL });
+    const message = buildMessage({ ...base, draft, copyFor: GMAIL });
     expect(message.bcc).toEqual([]);
   });
 
-  it('does not add a blind copy when that address is already in Cc', () => {
+  it('does not add a blind copy when the Gmail address is already in Cc', () => {
     const draft = draftWith({ cc: [{ name: '', address: GMAIL }] });
-    const message = buildMessage({ ...base, draft, blindCopyTo: GMAIL });
+    const message = buildMessage({ ...base, draft, copyFor: GMAIL });
     expect(message.bcc).toEqual([]);
   });
 
-  it('does not add a second blind copy when that address is already in Bcc', () => {
+  it('does not add a second copy when the Gmail address is already in Bcc', () => {
     const draft = draftWith({ bcc: [{ name: '', address: GMAIL }] });
-    const message = buildMessage({ ...base, draft, blindCopyTo: GMAIL });
+    const message = buildMessage({ ...base, draft, copyFor: GMAIL });
     expect(message.bcc).toEqual([GMAIL]);
+  });
+
+  it('does not add a second copy when the +ehlo address is already a recipient', () => {
+    const draft = draftWith({ bcc: [{ name: '', address: 'Me+Ehlo@gmail.com' }] });
+    const message = buildMessage({ ...base, draft, copyFor: GMAIL });
+    expect(message.bcc).toEqual(['Me+Ehlo@gmail.com']);
   });
 
   it('appends the collapsed quote to the body', () => {

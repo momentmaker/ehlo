@@ -46,7 +46,7 @@ describe('handleSend', () => {
     const result = await handleSend(payloadFor(), deps);
     expect(result).toEqual({ ok: true, providerId: 're_1' });
     expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ from: 'Me Example <me@example.com>', bcc: [GMAIL] }),
+      expect.objectContaining({ from: 'Me Example <me@example.com>', bcc: ['me+ehlo@gmail.com'] }),
       CONNECTION.apiKey,
       'key-1',
     );
