@@ -17,6 +17,7 @@ import { accountSection, addressCard, foundRow } from './address-views';
 import { createBusy } from './busy';
 import { connectionRow } from './connection-views';
 import { buildFilterFile, FILTER_FILE_NAME } from './filter-file';
+import { gettingStarted } from './getting-started';
 import { markFocus, restoreFocus } from './focus';
 import { settingsFromForm } from './settings-form';
 
@@ -214,42 +215,41 @@ async function renderForm(): Promise<void> {
       ? 'Add your first address'
       : 'Add an address';
 
-  target.replaceChildren(
-    addressForm(
-      {
-        title,
-        submitLabel: editing ? 'Save changes' : 'Add address',
-        values: editing ? formValuesFor(editing) : blankForm({ identities, connections }, prefill),
-        accounts: [
-          ...new Set([
-            ...identities.map((identity) => identity.gmailAccount),
-            ...Object.keys(aliases),
-          ]),
-        ],
-        connections,
-        canCancel: !firstRun,
-        suggestColor: editing ? undefined : (account) => suggestedColor(identities, account),
-      },
-      {
-        onSubmit: async (values) => {
-          const problem = await actions.saveAddress(values, editing?.id ?? null);
-          if (problem === null) {
-            formState = { open: false };
-            await renderAll();
-            focusAddButton();
-          }
-          return problem;
-        },
-        onCancel: () => {
+  const form = addressForm(
+    {
+      title,
+      submitLabel: editing ? 'Save changes' : 'Add address',
+      values: editing ? formValuesFor(editing) : blankForm({ identities, connections }, prefill),
+      accounts: [
+        ...new Set([
+          ...identities.map((identity) => identity.gmailAccount),
+          ...Object.keys(aliases),
+        ]),
+      ],
+      connections,
+      canCancel: !firstRun,
+      suggestColor: editing ? undefined : (account) => suggestedColor(identities, account),
+    },
+    {
+      onSubmit: async (values) => {
+        const problem = await actions.saveAddress(values, editing?.id ?? null);
+        if (problem === null) {
           formState = { open: false };
-          run('close the form', async () => {
-            await renderForm();
-            focusAddButton();
-          });
-        },
+          await renderAll();
+          focusAddButton();
+        }
+        return problem;
       },
-    ),
+      onCancel: () => {
+        formState = { open: false };
+        run('close the form', async () => {
+          await renderForm();
+          focusAddButton();
+        });
+      },
+    },
   );
+  target.replaceChildren(...(firstRun && !editing ? [gettingStarted(), form] : [form]));
 }
 
 async function renderConnections(): Promise<void> {

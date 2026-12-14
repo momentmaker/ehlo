@@ -1,2 +1,9 @@
 // Change this one line if the repository is published somewhere else.
-export const GUIDE_URL = 'https://github.com/momentmaker/ehlo/blob/main/docs/setup.md';
+const DOCS = 'https://github.com/momentmaker/ehlo/blob/main/docs';
+
+export const GUIDE_URL = `${DOCS}/setup.md`;
+export const GUIDE_DNS_URL = `${DOCS}/setup.md#1-verify-your-domain-in-resend`;
+export const GUIDE_CLOUDFLARE_URL = `${DOCS}/dns-cloudflare.md`;
+
+export const RESEND_DOMAINS_URL = 'https://resend.com/domains';
+export const RESEND_KEYS_URL = 'https://resend.com/api-keys';

@@ -166,6 +166,25 @@ select {
   margin-top: 10px;
 }
 
+.steps {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 14px 16px 14px 36px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.steps a,
+.new-domain-hint a {
+  color: inherit;
+}
+
+.new-domain-hint {
+  margin: 0 0 12px;
+}
+
 @media (max-width: 560px) {
   .grid {
     grid-template-columns: 1fr;

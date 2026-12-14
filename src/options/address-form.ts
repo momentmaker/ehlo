@@ -3,6 +3,7 @@ import type { Connection } from '../types';
 import { button, el } from '../ui/dom';
 import { NEW_KEY } from './address-form-model';
 import type { AddressFormValues } from './address-form-model';
+import { newDomainHint } from './getting-started';
 
 export interface FormModel {
   title: string;
@@ -66,6 +67,7 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
   const connectionField = field('Send through', connection);
   connectionField.hidden = model.connections.length === 0;
   const newKeyField = field('Resend API key', newKey);
+  const hint = newDomainHint();
 
   const colors = el('div', {
     class: 'swatches',
@@ -123,6 +125,7 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
 
   function sync(): void {
     newKeyField.hidden = connection.value !== NEW_KEY;
+    hint.hidden = newKeyField.hidden || model.connections.length === 0;
     const name = displayName.value.trim();
     const from = address.value.trim();
     preview.replaceChildren(
@@ -143,6 +146,7 @@ export function addressForm(model: FormModel, actions: FormActions): HTMLFormEle
       connectionField,
       newKeyField,
     ]),
+    hint,
     el(
       'datalist',
       { attrs: { id: listId } },

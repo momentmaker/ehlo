@@ -186,4 +186,26 @@ describe('addressForm', () => {
       '#d93025',
     );
   });
+
+  it('offers help with a new domain when a new key is chosen for a later address', () => {
+    const form = addressForm(model(), { onSubmit: async () => null, onCancel: () => undefined });
+    const hint = form.querySelector('.new-domain-hint') as HTMLElement;
+    const select = field(form, 'Send through').querySelector('select') as HTMLSelectElement;
+    expect(hint.hidden).toBe(true);
+    select.value = NEW_KEY;
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(hint.hidden).toBe(false);
+    expect(hint.textContent).toContain('New domain?');
+  });
+
+  it('leaves that help out on the first address, where the steps above already say it', () => {
+    const form = addressForm(
+      model({ connections: [], values: { ...VALUES, connectionId: NEW_KEY } }),
+      {
+        onSubmit: async () => null,
+        onCancel: () => undefined,
+      },
+    );
+    expect((form.querySelector('.new-domain-hint') as HTMLElement).hidden).toBe(true);
+  });
 });
