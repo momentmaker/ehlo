@@ -22,6 +22,8 @@ export interface DemoDeps {
 
 export interface Demo {
   dispatch(event: DemoEvent, by: By): void;
+  // The window has left the screen: no countdown and no notice is left running behind it.
+  rest(): void;
   setDomain(domain: string): void;
   state(): DemoState;
 }
@@ -172,10 +174,26 @@ export function createDemo(mount: HTMLElement, domain: string, deps: DemoDeps): 
       timer = null;
     }
 
+    const quiet = by === 'play';
     const focused = doc.activeElement;
+    // Asked before the window is redrawn: the overlay that holds the focus is about to go.
+    const wasHere = focused === null || focused === doc.body || mount.contains(focused);
     const view = doc.defaultView;
     const at = { x: view?.scrollX ?? 0, y: view?.scrollY ?? 0 };
+    // While the demo draws itself nothing in it may take focus. Browsers that know "inert"
+    // then never move it; for the others it is put back below.
+    if (quiet) mount.setAttribute('inert', '');
     render();
+    mount.removeAttribute('inert');
+    // The real parts announce themselves to screen readers, which is right for a visitor's own
+    // send and wrong for a demo that sends by itself every twenty seconds.
+    for (const spoken of [
+      ...mount.querySelectorAll('.ehlo-overlay'),
+      ...doc.querySelectorAll('.ehlo-banner'),
+    ]) {
+      if (quiet) spoken.setAttribute('aria-live', 'off');
+      else spoken.removeAttribute('aria-live');
+    }
     // The real overlay takes the keyboard's focus when it appears. While the demo plays itself
     // that would pull a reader away from wherever they are, so focus goes back.
     if (by === 'play' && doc.activeElement !== focused) {
@@ -187,8 +205,10 @@ export function createDemo(mount: HTMLElement, domain: string, deps: DemoDeps): 
     // under someone who is reading further down.
     if (by === 'play' && view && (view.scrollX !== at.x || view.scrollY !== at.y))
       view.scrollTo(at.x, at.y);
-    // The overlay took the focus with it when it left. A visitor gets it back on Send.
-    if (by === 'visitor' && before.phase === 'counting' && next.phase !== 'counting') send.focus();
+    // The overlay took the focus with it when it left. A visitor who was still in the window
+    // gets it back on Send; one who has moved on is left where they are.
+    if (by === 'visitor' && wasHere && before.phase === 'counting' && next.phase !== 'counting')
+      send.focus({ preventScroll: true });
     if (next.sends > before.sends) deps.onSent();
   }
 
@@ -199,11 +219,18 @@ export function createDemo(mount: HTMLElement, domain: string, deps: DemoDeps): 
     dispatch({ type: 'send' }, 'visitor');
   });
 
+  // The real list is fixed to the screen, as in Gmail, where the window under it never scrolls.
+  doc.defaultView?.addEventListener('scroll', () => menu.close(), { passive: true });
+
   writeMessage();
   render();
 
   return {
     dispatch,
+    rest() {
+      dispatch({ type: 'cancel' }, 'play');
+      dispatch({ type: 'again' }, 'play');
+    },
     setDomain(next) {
       timer?.cancel();
       timer = null;

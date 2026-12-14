@@ -38,6 +38,9 @@ export function connectChecker(
   if (form === null || box === null || press === null || records === null || result === null)
     return;
   form.hidden = false;
+  // What the list says before any check: put back whenever a new check starts, so that an old
+  // result never stands under the news that nothing was checked.
+  const unchecked = [...records.children];
 
   store.onChange((domain) => {
     if (box.ownerDocument.activeElement !== box)
@@ -47,6 +50,8 @@ export function connectChecker(
   const run = async (domain: string): Promise<void> => {
     press.disabled = true;
     press.textContent = 'Checking…';
+    records.replaceChildren(...unchecked);
+    result.textContent = '';
     records.classList.add('scanning');
     try {
       const check = await checkDomain(domain, RULES, deps.lookup, deps.now());

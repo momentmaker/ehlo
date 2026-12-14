@@ -1,7 +1,7 @@
 import { createTxtLookup } from '../../src/domain/dns-google';
 import { startCountdown } from '../../src/send/countdown';
 import { connectChecker } from './checker';
-import { connectCopy } from './copy';
+import { connectCopy, withoutExample } from './copy';
 import { stageDemo } from './demo/stage';
 import { createDemo } from './demo/view';
 import { createDomainStore } from './domain';
@@ -22,20 +22,25 @@ const story = startStory(document, { alive });
 const picture = document.querySelector<HTMLElement>('.compose-window');
 const caption = document.querySelector<HTMLElement>('.compose figcaption');
 if (picture !== null) {
+  // Set once the stage exists. The demo is made first, because the stage plays it.
+  let leaveToVisitor = (): void => undefined;
   const demo = createDemo(picture, domain.get(), {
     now: () => Date.now(),
     countdown: startCountdown,
-    onUsed: () => track('demo used'),
+    onUsed: () => {
+      track('demo used');
+      leaveToVisitor();
+    },
     onSent: () => story.depart(picture),
   });
   domain.onChange((next) => demo.setDomain(next));
   // A notice about the demo's message has no business following a reader down the page.
   whileSeen(picture, (visible) => {
-    if (!visible) demo.dispatch({ type: 'again' }, 'play');
+    if (!visible) demo.rest();
   });
   const figure = picture.closest<HTMLElement>('figure');
   if (figure !== null)
-    stageDemo(figure, demo, {
+    leaveToVisitor = stageDemo(figure, demo, {
       alive,
       clock: {
         set: (run, ms) => window.setTimeout(run, ms),
@@ -46,7 +51,10 @@ if (picture !== null) {
 }
 
 connectChecker(document, domain, {
-  lookup: createTxtLookup((input, init) => fetch(input, init)),
+  // Without a referrer the request carries the domain's name and nothing else, as the page says.
+  lookup: createTxtLookup((input, init) =>
+    fetch(input, { ...init, referrerPolicy: 'no-referrer' }),
+  ),
   now: () => Date.now(),
 });
 
@@ -59,4 +67,4 @@ if (alive) {
   }
 }
 
-connectCopy(document, (text) => navigator.clipboard.writeText(text));
+connectCopy(document, (text) => navigator.clipboard.writeText(withoutExample(text)));

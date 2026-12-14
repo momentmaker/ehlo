@@ -44,5 +44,9 @@ export function step(state: DemoState, event: DemoEvent): DemoState {
       return state.remaining > 1 ? { ...state, remaining: state.remaining - 1 } : sent(state);
     return state;
   }
-  return event.type === 'again' ? { ...state, phase: 'writing' } : state;
+  const writing: DemoState = { ...state, phase: 'writing' };
+  if (event.type === 'again') return writing;
+  // A sent message needs no "Send again" first: choosing or sending simply goes on.
+  const next = step(writing, event);
+  return next === writing ? state : next;
 }

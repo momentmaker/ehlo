@@ -226,7 +226,11 @@ before any send has completed, so that the postmarks and the arrival are seen ei
 line it travels on is drawn only where there is a margin beside the text, from 1180 pixels of
 width. The paper grain is a file, `/grain.svg`, because the policy does not allow a picture
 written into the stylesheet. Where a browser cannot say what is on screen, everything an
-effect would reveal is shown at once.
+effect would reveal is shown at once, and a printed page shows everything as well.
+
+Two cells of the table above were built differently. The dot of effect 1 is taken away once it
+has drawn the line, instead of resting by the compose window. With reduced motion no envelope
+is drawn beside the sections: the postmarks, which are there from the start, say the same.
 
 ## 11. Accessibility and speed
 

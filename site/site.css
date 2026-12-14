@@ -732,7 +732,9 @@ body::before {
 /* A desk at night: one lamp above the page. */
 @media (prefers-color-scheme: dark) {
   html {
-    background: radial-gradient(1100px 620px at 50% -8%, #2c2a26, var(--paper) 70%) var(--paper);
+    /* Measured from the top in pixels: a share of the page's height would put the lamp far
+       above a long page. */
+    background: radial-gradient(1100px 620px at 50% -60px, #2c2a26, var(--paper) 70%) var(--paper);
   }
 
   body::before {
@@ -804,5 +806,21 @@ body::before {
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+/* On paper nothing comes on screen, so nothing would ever be revealed: a printed page shows it
+   all from the start. */
+@media print {
+  /* Without the transition, too: a page is printed as it stands at that instant. */
+  .alive main h2 {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  body::before,
+  .secret {
+    display: none;
   }
 }

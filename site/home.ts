@@ -35,8 +35,7 @@ function guideLink(site: SiteConfig, href: string, text: string, classes = ''): 
   return `<a${attribute} href="${href}"${visitEvent(site, 'guide opened')}>${text}</a>`;
 }
 
-// A still picture for now. The second plan puts the working demo here and keeps this for
-// visitors without scripts.
+// A still picture, for visitors without scripts. With scripts the working demo takes its place.
 const COMPOSE = `<figure class="compose">
 <div class="compose-window" role="img" aria-label="A Gmail compose window with ehlo. From is set to Ada Lovelace, ada@yourdomain.com, sent by ehlo through Resend. Beside the Send button a marker reads: as ada@yourdomain.com.">
 <div class="compose-title">New Message</div>

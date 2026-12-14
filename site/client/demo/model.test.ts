@@ -52,6 +52,22 @@ describe('the demo', () => {
     });
   });
 
+  it('lets a new choice follow a sent message, without "Send again"', () => {
+    expect(after({ type: 'send' }, ...TICKS, { type: 'choose', index: 0 })).toMatchObject({
+      selected: 0,
+      phase: 'writing',
+      sends: 1,
+    });
+  });
+
+  it('lets a new send follow a sent message, without "Send again"', () => {
+    expect(after({ type: 'send' }, ...TICKS, { type: 'send' })).toMatchObject({
+      phase: 'counting',
+      remaining: UNDO_SECONDS,
+      sends: 1,
+    });
+  });
+
   it.each<[string, DemoEvent[], DemoEvent]>([
     ['a choice during the countdown', [{ type: 'send' }], { type: 'choose', index: 2 }],
     ['a second press on Send', [{ type: 'send' }], { type: 'send' }],

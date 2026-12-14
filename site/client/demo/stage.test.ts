@@ -19,6 +19,8 @@ const clock: Clock = {
   },
 };
 
+let leave: () => void;
+
 function stage(alive: boolean): HTMLElement {
   document.body.innerHTML =
     '<figure class="compose"><div class="compose-window"><button id="inside">From</button></div><figcaption>A demo. Nothing is sent.</figcaption></figure>';
@@ -27,10 +29,11 @@ function stage(alive: boolean): HTMLElement {
     dispatch: (event, by) => {
       if (by === 'play') played.push(event);
     },
+    rest: () => undefined,
     setDomain: () => undefined,
     state: () => ({ selected: 1, phase: 'writing', remaining: 0, sends: 0 }),
   };
-  stageDemo(figure, demo, { alive, clock });
+  leave = stageDemo(figure, demo, { alive, clock });
   return figure;
 }
 
@@ -96,6 +99,23 @@ describe('stageDemo', () => {
     seen?.(false);
     seen?.(true);
     expect(waiting).toBeNull();
+  });
+
+  it('stops for good when told a visitor has used the demo from outside its window', () => {
+    stage(true);
+    seen?.(true);
+    leave();
+    expect(waiting).toBeNull();
+    expect(control()).toBeNull();
+  });
+
+  it("cancels a countdown of its own at the visitor's first touch, so no key is held back", () => {
+    stage(true);
+    seen?.(true);
+    document
+      .querySelector('#inside')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    expect(played).toContainEqual({ type: 'cancel' });
   });
 
   it('does not play at all for a visitor who asked for less motion', () => {

@@ -164,6 +164,78 @@ describe('createDemo', () => {
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
   });
 
+  it("leaves the page and the keyboard alone when a visitor's countdown ends while they are elsewhere", () => {
+    press('.compose-send');
+    const elsewhere = document.querySelector<HTMLElement>('#elsewhere');
+    elsewhere?.focus();
+    finishCountdown();
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('gives the keyboard back to Send when a visitor cancels from inside the window', () => {
+    press('.compose-send');
+    press('.ehlo-overlay .ehlo-button-primary');
+    expect(document.activeElement).toBe(document.querySelector('.compose-send'));
+  });
+
+  it('cannot be focused while it draws itself, and can be again afterwards', () => {
+    const inertAtFocus: boolean[] = [];
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {
+      inertAtFocus.push(mount.hasAttribute('inert'));
+    });
+    demo.dispatch({ type: 'send' }, 'play');
+    focus.mockRestore();
+    expect(inertAtFocus).toContain(true);
+    expect(inertAtFocus).not.toContain(false);
+    expect(mount.hasAttribute('inert')).toBe(false);
+  });
+
+  it('does not have its own countdown and notice read out while it plays itself', () => {
+    demo.dispatch({ type: 'send' }, 'play');
+    expect(document.querySelector('.ehlo-overlay')?.getAttribute('aria-live')).toBe('off');
+    finishCountdown();
+    expect(document.querySelector('.ehlo-banner')?.getAttribute('aria-live')).toBe('off');
+  });
+
+  it("lets a visitor's own countdown and notice be read out", () => {
+    press('.compose-send');
+    expect(document.querySelector('.ehlo-overlay')?.hasAttribute('aria-live')).toBe(false);
+    finishCountdown();
+    expect(document.querySelector('.ehlo-banner')?.hasAttribute('aria-live')).toBe(false);
+  });
+
+  it('goes on from a sent message when another address is chosen', () => {
+    press('.compose-send');
+    finishCountdown();
+    demo.dispatch({ type: 'choose', index: 0 }, 'visitor');
+    expect(document.querySelector('.ehlo-banner')).toBeNull();
+    expect(demo.state()).toMatchObject({ selected: 0, phase: 'writing' });
+  });
+
+  it('closes the From list when the page is scrolled, instead of leaving it afloat', () => {
+    press('.ehlo-from-button');
+    expect(document.querySelector('.ehlo-from-list')).not.toBeNull();
+    window.dispatchEvent(new Event('scroll'));
+    expect(document.querySelector('.ehlo-from-list')).toBeNull();
+  });
+
+  it('starts over when its window leaves the screen in the middle of a countdown', () => {
+    press('.compose-send');
+    demo.rest();
+    expect(document.querySelector('.ehlo-overlay')).toBeNull();
+    expect(running?.canceled).toBe(true);
+    expect(demo.state().phase).toBe('writing');
+    expect(sent).toBe(0);
+  });
+
+  it('starts over when its window leaves the screen after a send, taking the notice with it', () => {
+    press('.compose-send');
+    finishCountdown();
+    demo.rest();
+    expect(document.querySelector('.ehlo-banner')).toBeNull();
+    expect(demo.state().phase).toBe('writing');
+  });
+
   it('takes a new domain: same choice, new addresses, and no countdown left running', () => {
     demo.dispatch({ type: 'choose', index: 2 }, 'visitor');
     press('.compose-send');

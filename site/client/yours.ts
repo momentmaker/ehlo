@@ -52,7 +52,10 @@ export function connectYours(
   box.addEventListener('input', () => {
     const understood = store.set(box.value);
     const domain = store.get();
-    if (!understood) note.textContent = 'That does not look like a domain.';
+    // One label, perhaps with its dot, is a name still being typed, not a mistake.
+    const typing = /^[a-z0-9-]*\.?$/i.test(box.value.trim());
+    if (!understood && typing) note.textContent = '';
+    else if (!understood) note.textContent = 'That does not look like a domain.';
     else
       note.textContent =
         domain === DEFAULT_DOMAIN ? '' : `Showing ${domain}. It stays in this page.`;

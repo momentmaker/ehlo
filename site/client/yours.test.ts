@@ -54,6 +54,14 @@ describe('connectYours', () => {
     expect(document.querySelector('b')).toBeNull();
   });
 
+  it.each(['e', 'example', 'example.', 'my-site'])(
+    'does not complain while a name is still being typed: %j',
+    (typed) => {
+      type(typed);
+      expect(note()).toBe('');
+    },
+  );
+
   it('follows a change made elsewhere, such as in the checker', () => {
     store.set('example.org');
     expect(shown()).toEqual(['you@example.org', 'example.org']);

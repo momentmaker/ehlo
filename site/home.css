@@ -566,3 +566,33 @@
   margin-left: 10px;
   font-size: 13px;
 }
+
+/* The extension removes the outline of its From control, where Gmail's own focus styles take
+   over. On this page nothing else would show where the keyboard is. */
+.demo .ehlo-from-button:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+/* On paper nothing comes on screen, so everything an effect would reveal is simply there. */
+@media print {
+  .alive .letter,
+  .alive .arrival .install::before,
+  .alive .wire::after,
+  .alive .hero h1 s::after {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .alive .postmark {
+    opacity: 0.5;
+  }
+
+  .rail,
+  .flying-dot,
+  .ehlo-banners,
+  .demo-pause {
+    display: none;
+  }
+}

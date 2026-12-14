@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { connectCopy } from './copy';
+import { connectCopy, withoutExample } from './copy';
 
 let copied: string[];
 
@@ -42,6 +42,28 @@ describe('connectCopy', () => {
     await press();
     expect(document.querySelector('.copy-note')?.textContent).toBe(
       'Could not copy. Select the text and copy it by hand.',
+    );
+  });
+
+  it('says to copy by hand when the browser has no way to copy at all', async () => {
+    connect(() => {
+      throw new Error('no clipboard here');
+    });
+    await press();
+    expect(document.querySelector('.copy-note')?.textContent).toBe(
+      'Could not copy. Select the text and copy it by hand.',
+    );
+  });
+});
+
+describe('withoutExample', () => {
+  it('leaves out the sentence about the domain while it is only the example', () => {
+    expect(withoutExample('Read the file. My domain is yourdomain.com.')).toBe('Read the file.');
+  });
+
+  it("keeps the sentence once it names the visitor's own domain", () => {
+    expect(withoutExample('Read the file. My domain is example.org.')).toBe(
+      'Read the file. My domain is example.org.',
     );
   });
 });

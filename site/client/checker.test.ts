@@ -105,6 +105,18 @@ describe('connectChecker', () => {
     expect(chips()).toEqual([]);
   });
 
+  it('takes the last result away when a new check starts, so a failure never sits under found rows', async () => {
+    let fail = false;
+    connect((name) => (fail ? Promise.reject(new Error('offline')) : from(ALL_THERE)(name)));
+    await check('example.org');
+    expect(chips()).toEqual(['found', 'found', 'found']);
+    fail = true;
+    await check('example.org');
+    expect(chips()).toEqual([]);
+    expect(document.querySelectorAll('.records li')).toHaveLength(3);
+    expect(result()).toContain('nothing was checked');
+  });
+
   it('asks for a domain instead of looking anything up when the text is not one', async () => {
     await check('<b>nope</b>');
     expect(result()).toBe('Type a domain, such as example.org.');
