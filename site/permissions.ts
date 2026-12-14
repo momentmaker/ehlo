@@ -1,6 +1,9 @@
 export interface Manifest {
   permissions: string[];
   host_permissions: string[];
+  optional_permissions?: string[];
+  optional_host_permissions?: string[];
+  content_scripts?: { matches: string[] }[];
 }
 
 export interface Permission {
@@ -26,9 +29,22 @@ function shortName(entry: string): string {
   return entry.replace(/^https:\/\//, '').replace(/\/\*$/, '');
 }
 
+// Every way a manifest can reach something: what it asks for now, what it may ask for later,
+// and the pages its content scripts run on, which need no host permission of their own.
+function everythingAsked(manifest: Manifest): string[] {
+  const entries = [
+    ...manifest.permissions,
+    ...(manifest.optional_permissions ?? []),
+    ...manifest.host_permissions,
+    ...(manifest.optional_host_permissions ?? []),
+    ...(manifest.content_scripts ?? []).flatMap((script) => script.matches),
+  ];
+  return [...new Set(entries)];
+}
+
 export function permissionList(manifest: Manifest): Permission[] {
-  return [...manifest.permissions, ...manifest.host_permissions].map((entry) => {
-    const sentence = SENTENCES[entry];
+  return everythingAsked(manifest).map((entry) => {
+    const sentence = Object.hasOwn(SENTENCES, entry) ? SENTENCES[entry] : undefined;
     if (sentence === undefined)
       throw new Error(
         `manifest.json asks for "${entry}" and the site has no sentence that explains it. Add one to site/permissions.ts.`,

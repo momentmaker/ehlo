@@ -29,4 +29,26 @@ describe('permissionList', () => {
       permissionList({ permissions: [], host_permissions: ['https://example.org/*'] }),
     ).toThrow('"https://example.org/*"');
   });
+
+  it('stops at an optional permission it has no sentence for', () => {
+    expect(() => permissionList({ ...manifest, optional_permissions: ['tabs'] })).toThrow('"tabs"');
+  });
+
+  it('stops at an optional host it has no sentence for', () => {
+    expect(() =>
+      permissionList({ ...manifest, optional_host_permissions: ['https://*/*'] }),
+    ).toThrow('"https://*/*"');
+  });
+
+  it('stops at a content script on a host it has no sentence for', () => {
+    expect(() =>
+      permissionList({ ...manifest, content_scripts: [{ matches: ['https://example.org/*'] }] }),
+    ).toThrow('"https://example.org/*"');
+  });
+
+  it('stops at a permission named like something every object has', () => {
+    expect(() => permissionList({ permissions: ['constructor'], host_permissions: [] })).toThrow(
+      '"constructor"',
+    );
+  });
 });
