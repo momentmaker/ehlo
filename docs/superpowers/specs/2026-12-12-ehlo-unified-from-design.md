@@ -49,6 +49,8 @@ Built as two plans (section 9).
   those copies away, and a "Sent with ehlo" place in Gmail (3.12, 3.17).
 - Per-address signatures (3.7).
 - The domain health check (3.11).
+- A getting-started walkthrough on the first-run card, and guides for any DNS provider and for
+  Cloudflare (3.18).
 
 All text ehlo shows, and all its documentation, uses American spelling.
 
@@ -264,6 +266,10 @@ Resend's documentation, read on 2026-12-13, gives the signing record as a TXT at
 at `_dmarc.<domain>` and then at each parent domain, because a subdomain without a record of
 its own inherits its parent's.
 
+A looked-up name may be an alias: Resend's newer setup makes `send.<domain>` an alias for a
+name of Resend's own (seen on the owner's domain on 2026-12-14). The DNS service follows
+aliases, and the check reads the TXT records at the end of the chain.
+
 The lookups go to Google's public DNS service, `https://dns.google/resolve`, from the options
 page, and only when the button is pressed. That service learns the domain name. The result and
 its time are stored with the address so the card can show them.
@@ -391,6 +397,51 @@ or not the filter file was imported:
 
 All three appear only for an account that has an ehlo address and has the blind copy switched
 on.
+
+### 3.18 Getting started (second build)
+
+The hardest part of setting up happens outside ehlo: verifying a domain in Resend by adding
+DNS records. ehlo walks a new user through it, and the domain check (3.11) then shows whether
+it worked.
+
+**On the first-run card**, above the form, four numbered steps:
+
+1. **Add your domain in Resend.** A link opens Resend's Domains page
+   (`https://resend.com/domains`). One line says that Resend will list a few DNS records to add
+   wherever the domain's DNS is managed, with two links into the guide: "Using Cloudflare" and
+   "Any other provider".
+2. **Create a key that can only send.** A link opens Resend's API Keys page
+   (`https://resend.com/api-keys`). One line gives the two choices to make there: permission
+   "Sending access", limited to that domain.
+3. **Add your address.** The form itself.
+4. **Send a test and check the domain.** Both are buttons on the card that appears.
+
+When an address is added later and "A new Resend key" is chosen, a line under the key field
+offers the first two steps in short form ("New domain? Add it in Resend first, then create a
+key for it"), with the same links.
+
+A newly added card points at its next step: "Send test" until a test was sent, then "Check
+domain" until the domain was checked. The domain check is still never run without a press,
+because it tells an outside service the domain name (section 5).
+
+**The guides.** `docs/setup.md` stays the one page a new user follows, and works for any DNS
+provider: what each record is for, in a sentence; where it goes; how to tell that it worked.
+It gains:
+
+- **"Receiving mail for your domain".** Sending and receiving are separate. Whatever forwards
+  mail for the domain to Gmail (ImprovMX, Cloudflare Email Routing, a registrar's forwarding)
+  owns the MX and SPF records at the domain's root. Resend's records live under `send` and
+  `resend._domainkey`, so the two do not collide, and one DMARC record at `_dmarc` covers both.
+- **Links to Resend's own per-provider pages** (`https://resend.com/docs/guides/dns/…`) for
+  providers the guide does not cover, instead of repeating them.
+
+A companion, `docs/dns-cloudflare.md`, is a worked example for Cloudflare: Resend's "Sign in to
+Cloudflare" button, which adds the records by itself; the manual way (three records, at `send`
+and `resend._domainkey`, with names typed without the domain); that an alias record must be
+set to "DNS only", or the domain never verifies; and how to add the DMARC record.
+
+Checked against Resend's documentation on 2026-12-14: the automatic Cloudflare setup, the
+manual record names, and that proxied alias records never verify.
 
 ## 4. Architecture
 
@@ -618,8 +669,9 @@ Three plans.
 2. **ehlo's look.** The logo and icons; the paper-and-ink styles; the notices, message line
    and countdown; the `+ehlo` copy, the filter file and "Sent with ehlo"; the options page as
    address cards, with what the page can already do; the toolbar panel and badge.
-3. **Signatures and the domain check.** Each adds a panel to the address card built in plan 2,
-   a health chip, and for signatures the swap inside the compose window.
+3. **Signatures, the domain check and getting started.** Signatures and the domain check each
+   add a panel to the address card built in plan 2 and a health chip; signatures also swap
+   inside the compose window. The walkthrough and the guides lean on the domain check.
 
-Plan 3 is written after plan 2 is running, because both of its features live on the cards
-that plan 2 builds.
+Plan 3 is written after plan 2 is running, because its features live on the cards that plan 2
+builds.
