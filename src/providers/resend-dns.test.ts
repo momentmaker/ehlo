@@ -24,6 +24,11 @@ describe('the records Resend needs', () => {
     expect(spf?.whenAbsent).toBe('unclear');
   });
 
+  it('does not take a policy record for a signing key', () => {
+    expect(dkim?.matches('v=DMARC1; p=none;')).toBe(false);
+    expect(dkim?.matches(' v=dmarc1; p=reject; rua=mailto:a@example.com')).toBe(false);
+  });
+
   it('names the domain in its advice', () => {
     expect(dkim?.advice('example.com')).toContain('example.com');
     expect(spf?.advice('example.com')).toContain('send.example.com');
