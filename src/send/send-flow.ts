@@ -11,6 +11,7 @@ import type {
 import { DraftReadError } from './compose-handle';
 import type { ComposeHandle, ErrorAction, SendRequest } from './compose-handle';
 import type { Countdown } from './countdown';
+import { ExtensionGoneError } from './extension-gone';
 import { describeFailure } from './failure-text';
 import { buildFromEntries, findEntry, pickStartingAddress } from './from-entries';
 import type { FromEntry } from './from-entries';
@@ -41,6 +42,8 @@ export interface PageNotice {
 }
 
 const MAX_SHOWN_SUBJECT = 60;
+const TAB_LOST_TOUCH =
+  'This tab was open before ehlo was updated or turned off. Reload the tab to send from your own addresses.';
 
 function naming(subject: string | null): string {
   if (subject === null) return 'your message';
@@ -349,8 +352,12 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
       const refreshed = await deps.loadConfig();
       if (!isCurrent(mine)) return;
       config = refreshed;
-    } catch {
+    } catch (error) {
       if (!isCurrent(mine)) return;
+      if (error instanceof ExtensionGoneError) {
+        stop(`${TAB_LOST_TOUCH} Nothing was sent.`, []);
+        return;
+      }
     }
 
     if (!config.identities.some((current) => current.id === identity.id)) {
@@ -537,20 +544,24 @@ export function createSendFlow(deps: SendFlowDeps): { start(): Promise<void> } {
     });
 
     let loaded = true;
+    let gone = false;
     let remembered: string | null = null;
     try {
       [config, remembered] = await Promise.all([
         deps.loadConfig(),
         deps.recallFrom().catch(() => null),
       ]);
-    } catch {
+    } catch (error) {
       loaded = false;
+      gone = error instanceof ExtensionGoneError;
     }
 
     state = 'idle';
     if (!loaded) {
       compose.showError(
-        'ehlo could not load its settings. This window will send from your Gmail address.',
+        gone
+          ? `${TAB_LOST_TOUCH} Until then this window sends from your Gmail address.`
+          : 'ehlo could not load its settings. This window will send from your Gmail address.',
         [],
       );
     } else if (loadingNoticeShown) {

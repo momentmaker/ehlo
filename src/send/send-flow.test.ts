@@ -17,6 +17,7 @@ import type {
   SendRequest,
 } from './compose-handle';
 import type { FromEntry } from './from-entries';
+import { ExtensionGoneError } from './extension-gone';
 import { createSendFlow } from './send-flow';
 import type { PageNotice } from './send-flow';
 
@@ -1129,5 +1130,42 @@ describe('when the From control cannot be shown', () => {
     expect(compose.state.error?.message).toContain('sends through Gmail');
     expect(compose.state.sendingAs).toBeNull();
     expect(pressSend(compose).cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('a tab that lost touch with ehlo', () => {
+  it('asks for a reload when the settings cannot be loaded for that reason', async () => {
+    const { compose } = await setup({
+      loadConfig: async () => {
+        throw new ExtensionGoneError();
+      },
+    });
+    expect(compose.state.error?.message).toContain('Reload the tab');
+    expect(compose.state.error?.message).not.toContain('could not load its settings');
+  });
+
+  it('still names the settings when loading fails for another reason', async () => {
+    const { compose } = await setup({
+      loadConfig: async () => {
+        throw new Error('boom');
+      },
+    });
+    expect(compose.state.error?.message).toContain('could not load its settings');
+  });
+
+  it('stops a send and asks for a reload, sending nothing', async () => {
+    let loads = 0;
+    const { compose, send, request } = await sendAsWork({
+      loadConfig: async () => {
+        loads += 1;
+        if (loads > 1) throw new ExtensionGoneError();
+        return DEFAULT_CONFIG;
+      },
+    });
+    expect(request.cancel).toHaveBeenCalled();
+    expect(compose.state.error?.message).toContain('Reload the tab');
+    expect(compose.state.error?.message).toContain('Nothing was sent');
+    expect(compose.state.overlay).toBeNull();
+    expect(send).not.toHaveBeenCalled();
   });
 });

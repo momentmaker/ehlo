@@ -19,7 +19,7 @@ import { createPageFetcher } from './page-fetch';
 const NOT_ACTIVE =
   'ehlo is not active in a compose window on this page. Mail sent from it goes out from your Gmail address. Reloading Gmail usually fixes this.';
 const RELOADED =
-  'ehlo was updated or turned off. Reload this Gmail tab to keep sending from your own address.';
+  'This tab was open before ehlo was updated or turned off. Reload it to keep sending from your own addresses.';
 const TWO_COPIES =
   'Two copies of ehlo are installed, and this one has stepped aside so that nothing is sent twice. Remove or turn off one of them at chrome://extensions, then reload Gmail.';
 const WATCH_INTERVAL_MS = 2_000;
@@ -31,7 +31,10 @@ const banner = createPageBanner(document);
 function start(): void {
   const client = createBackgroundClient(
     (request) => chrome.runtime.sendMessage(request),
-    () => banner.show('reloaded', RELOADED),
+    () =>
+      banner.show('reloaded', RELOADED, {
+        actions: [{ label: 'Reload tab', run: () => location.reload() }],
+      }),
   );
   const fetcher = createPageFetcher((input, init) => fetch(input, init));
   const leaveGuard = createLeaveGuard(window);
@@ -63,7 +66,8 @@ function start(): void {
     const first = nudge.aliases[0];
 
     banner.show('nudge', nudge.text, {
-      kind: 'info',
+      kind: 'heads-up',
+      emphasis: nudge.aliases.map((alias) => alias.address),
       actions: [
         {
           label: 'Set up',
@@ -110,7 +114,7 @@ function start(): void {
       banner.show(key, notice.text);
       return;
     }
-    banner.show(key, notice.text, { kind: 'info' });
+    banner.show(key, notice.text, { kind: 'done' });
     setTimeout(() => banner.hide(key), SENT_NOTICE_MS);
   }
 

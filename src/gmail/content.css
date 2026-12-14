@@ -194,13 +194,67 @@
 }
 
 .ehlo-button {
-  padding: 4px 12px;
-  border: 1px solid #dadce0;
-  border-radius: 4px;
+  padding: 6px 11px;
+  border: 1px solid #d8d4ca;
+  border-radius: 7px;
   background: #fff;
-  color: #1a73e8;
-  font: inherit;
+  color: #1c1b19;
+  font:
+    500 12px/1.2 -apple-system,
+    'Segoe UI',
+    Roboto,
+    Arial,
+    sans-serif;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.ehlo-button:hover {
+  background: #f4f2ec;
+}
+
+.ehlo-button:focus-visible,
+.ehlo-close:focus-visible {
+  outline: 2px solid #1c1b19;
+  outline-offset: 2px;
+}
+
+.ehlo-button-primary {
+  border-color: #1c1b19;
+  background: #1c1b19;
+  color: #fff;
+}
+
+.ehlo-button-primary:hover {
+  background: #33312d;
+}
+
+.ehlo-button-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: #5d594f;
+}
+
+.ehlo-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a857a;
+  font:
+    600 11px/1 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: -0.2px;
+}
+
+.ehlo-status-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d93025;
 }
 
 .ehlo-banners {
@@ -211,29 +265,98 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 420px;
-}
-
-.ehlo-banner-actions {
-  display: flex;
-  gap: 8px;
+  width: min(400px, calc(100vw - 48px));
 }
 
 .ehlo-banner {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-radius: 8px;
-  background: #b3261e;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
-  color: #fff;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 10px 11px 13px;
+  border: 1px solid #e9e6df;
+  border-radius: 11px;
+  background: #fbfaf7;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  color: #1c1b19;
   font:
-    13px/1.4 Roboto,
+    13px/1.4 -apple-system,
+    'Segoe UI',
+    Roboto,
     Arial,
     sans-serif;
+  animation: ehlo-slide-in 160ms ease-out;
 }
 
-.ehlo-banner-info {
-  background: #1e6b3a;
+.ehlo-banner[data-kind='heads-up'] .ehlo-status-dot {
+  background: #e9a100;
+}
+
+.ehlo-banner[data-kind='done'] .ehlo-status-dot {
+  background: #188038;
+}
+
+.ehlo-banner-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ehlo-banner-text {
+  overflow-wrap: anywhere;
+}
+
+.ehlo-banner-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ehlo-banner-actions[hidden] {
+  display: none;
+}
+
+.ehlo-close {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #8a857a;
+  font:
+    16px/1 -apple-system,
+    'Segoe UI',
+    Roboto,
+    Arial,
+    sans-serif;
+  cursor: pointer;
+}
+
+@keyframes ehlo-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ehlo-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ehlo-banner,
+  .ehlo-chip {
+    animation: none;
+  }
 }

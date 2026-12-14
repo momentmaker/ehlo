@@ -11,19 +11,24 @@ function rows(): HTMLElement[] {
 }
 
 function texts(): (string | null | undefined)[] {
-  return rows().map((row) => row.querySelector('span')?.textContent);
+  return rows().map((row) => row.querySelector('.ehlo-banner-text')?.textContent);
+}
+
+function actionLabels(index: number): (string | null)[] {
+  return [...(rows()[index]?.querySelectorAll('.ehlo-banner-actions button') ?? [])].map(
+    (button) => button.textContent,
+  );
 }
 
 function dismiss(index: number): void {
-  const buttons = rows()[index]?.querySelectorAll('button');
-  (buttons?.[buttons.length - 1] as HTMLButtonElement).click();
+  (rows()[index]?.querySelector('.ehlo-close') as HTMLButtonElement).click();
 }
 
 describe('page banner', () => {
-  it('shows a message on the page', () => {
+  it('shows a message on the page, tagged as ehlo', () => {
     createPageBanner(document).show('inactive', 'ehlo is not active.');
     expect(texts()).toEqual(['ehlo is not active.']);
-    expect(rows()[0]?.getAttribute('role')).toBe('alert');
+    expect(rows()[0]?.querySelector('.ehlo-tag')?.textContent).toBe('ehlo');
   });
 
   it('updates a message in place when the same thing is reported again', () => {
@@ -42,7 +47,7 @@ describe('page banner', () => {
     expect(texts()).toEqual(['Reload this tab.']);
   });
 
-  it('stays away after the user dismisses it, while the same condition lasts', () => {
+  it('stays away after the user closes it, while the same condition lasts', () => {
     const banner = createPageBanner(document);
     banner.show('inactive', 'Message');
     dismiss(0);
@@ -51,7 +56,7 @@ describe('page banner', () => {
     expect(rows()).toHaveLength(0);
   });
 
-  it('warns again when a dismissed condition clears and then comes back', () => {
+  it('warns again when a closed condition clears and then comes back', () => {
     const banner = createPageBanner(document);
     banner.show('inactive', 'Message');
     dismiss(0);
@@ -60,65 +65,88 @@ describe('page banner', () => {
     expect(texts()).toEqual(['Message']);
   });
 
-  it('marks a confirmation differently from a problem', () => {
+  it('labels the close button for screen readers', () => {
+    createPageBanner(document).show('inactive', 'Message');
+    expect(rows()[0]?.querySelector('.ehlo-close')?.getAttribute('aria-label')).toBe('Dismiss');
+  });
+
+  it('marks each kind, and a problem unless told otherwise', () => {
     const banner = createPageBanner(document);
-    banner.show('sent', 'Sent as me@example.com.', { kind: 'info' });
-    banner.show('unsent', 'Not sent.');
-    expect(rows().map((row) => row.classList.contains('ehlo-banner-info'))).toEqual([true, false]);
+    banner.show('a', 'Problem');
+    banner.show('b', 'Heads-up', { kind: 'heads-up' });
+    banner.show('c', 'Done', { kind: 'done' });
+    expect(rows().map((row) => row.dataset.kind)).toEqual(['problem', 'heads-up', 'done']);
+  });
+
+  it('announces a problem at once and the other kinds politely', () => {
+    const banner = createPageBanner(document);
+    banner.show('a', 'Problem');
+    banner.show('b', 'Heads-up', { kind: 'heads-up' });
+    banner.show('c', 'Done', { kind: 'done' });
+    expect(rows().map((row) => row.getAttribute('role'))).toEqual(['alert', 'status', 'status']);
   });
 
   it('shows markup in a message as text', () => {
-    createPageBanner(document).show('unsent', 'ehlo did not send "<img src=x>"');
-    expect(document.querySelector('img')).toBeNull();
+    createPageBanner(document).show('notice', 'Sent <img src=x onerror=alert(1)>');
+    expect(document.querySelector('.ehlo-banner img')).toBeNull();
+    expect(texts()[0]).toContain('<img src=x onerror=alert(1)>');
   });
 
-  it('can carry an action', () => {
-    const run = vi.fn();
-    createPageBanner(document).show('nudge', 'Set it up?', {
-      actions: [{ label: 'Set up', run }],
+  it('sets every occurrence of an emphasized part in bold', () => {
+    createPageBanner(document).show('notice', 'a@x.com and b@x.com, then a@x.com again', {
+      emphasis: ['a@x.com', 'b@x.com'],
     });
-    const buttons = [...(rows()[0]?.querySelectorAll('button') ?? [])];
-    expect(buttons.map((button) => button.textContent)).toEqual(['Set up', 'Dismiss']);
-    buttons[0]?.click();
-    expect(run).toHaveBeenCalledTimes(1);
+    const bold = [...document.querySelectorAll('.ehlo-banner-text b')].map((b) => b.textContent);
+    expect(bold).toEqual(['a@x.com', 'b@x.com', 'a@x.com']);
+    expect(texts()).toEqual(['a@x.com and b@x.com, then a@x.com again']);
   });
 
-  it('drops the action when the same row is shown again without one', () => {
+  it('shows an emphasized part that looks like markup as bold text', () => {
+    createPageBanner(document).show('notice', 'From <i>x</i> now', { emphasis: ['<i>x</i>', ''] });
+    expect(document.querySelector('.ehlo-banner-text i')).toBeNull();
+    expect(document.querySelector('.ehlo-banner-text b')?.textContent).toBe('<i>x</i>');
+  });
+
+  it('colors the dot for a notice about one address, and clears it again', () => {
     const banner = createPageBanner(document);
-    banner.show('nudge', 'Set it up?', { actions: [{ label: 'Set up', run: () => undefined }] });
-    banner.show('nudge', 'Never mind');
-    expect(rows()[0]?.querySelectorAll('button')).toHaveLength(1);
+    banner.show('notice', 'Sent', { kind: 'done', color: 'rgb(26, 115, 232)' });
+    const dot = rows()[0]?.querySelector('.ehlo-status-dot') as HTMLElement;
+    expect(dot.style.backgroundColor).toBe('rgb(26, 115, 232)');
+    banner.show('notice', 'Sent', { kind: 'done' });
+    expect(dot.style.backgroundColor).toBe('');
   });
 
-  it('tells its owner when the user dismisses it', () => {
-    const onDismiss = vi.fn();
-    createPageBanner(document).show('nudge', 'Set it up?', { onDismiss });
-    dismiss(0);
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-
-  it('can carry two actions, in order, before Dismiss', () => {
+  it('carries actions in order, the first as the main one', () => {
+    const setUp = vi.fn();
     const never = vi.fn();
-    createPageBanner(document).show('nudge', 'Set it up?', {
+    createPageBanner(document).show('nudge', 'Message', {
+      kind: 'heads-up',
       actions: [
-        { label: 'Set up', run: () => undefined },
+        { label: 'Set up', run: setUp },
         { label: "Don't show again", run: never },
       ],
     });
-    const buttons = [...(rows()[0]?.querySelectorAll('button') ?? [])];
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      'Set up',
-      "Don't show again",
-      'Dismiss',
-    ]);
-    buttons[1]?.click();
+    expect(actionLabels(0)).toEqual(['Set up', "Don't show again"]);
+    const buttons = rows()[0]?.querySelectorAll<HTMLButtonElement>('.ehlo-banner-actions button');
+    expect(buttons?.[0]?.classList.contains('ehlo-button-primary')).toBe(true);
+    expect(buttons?.[1]?.classList.contains('ehlo-button-quiet')).toBe(true);
+    buttons?.[1]?.click();
     expect(never).toHaveBeenCalledTimes(1);
+    expect(setUp).not.toHaveBeenCalled();
   });
 
-  it('announces a confirmation politely and a problem at once', () => {
+  it('drops the actions when the same row is shown again without any', () => {
     const banner = createPageBanner(document);
-    banner.show('sent', 'Sent.', { kind: 'info' });
-    banner.show('unsent', 'Not sent.');
-    expect(rows().map((row) => row.getAttribute('role'))).toEqual(['status', 'alert']);
+    banner.show('nudge', 'Message', { actions: [{ label: 'Set up', run: () => undefined }] });
+    banner.show('nudge', 'Message');
+    expect(actionLabels(0)).toEqual([]);
+    expect((rows()[0]?.querySelector('.ehlo-banner-actions') as HTMLElement).hidden).toBe(true);
+  });
+
+  it('tells its owner when the user closes it', () => {
+    const onDismiss = vi.fn();
+    createPageBanner(document).show('nudge', 'Message', { onDismiss });
+    dismiss(0);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

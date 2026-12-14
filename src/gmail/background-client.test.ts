@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BackgroundReply, BackgroundRequest } from '../background/protocol';
+import { ExtensionGoneError } from '../send/extension-gone';
 import { createBackgroundClient } from './background-client';
 
 function setup(answer: (request: BackgroundRequest) => Promise<BackgroundReply | undefined>) {
@@ -75,7 +76,7 @@ describe('background client', () => {
     const { client, onContextLost } = setup(async () => {
       throw new Error('Extension context invalidated.');
     });
-    await expect(client.readIk()).rejects.toThrow('invalidated');
+    await expect(client.readIk()).rejects.toBeInstanceOf(ExtensionGoneError);
     expect(onContextLost).toHaveBeenCalledTimes(1);
   });
 

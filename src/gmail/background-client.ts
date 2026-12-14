@@ -1,4 +1,5 @@
 import type { BackgroundReply, BackgroundRequest } from '../background/protocol';
+import { ExtensionGoneError } from '../send/extension-gone';
 import type { SetupRequest } from '../settings/setup-link';
 import type { ComposeConfig, GmailAlias, SendPayload, SendResult } from '../types';
 
@@ -25,7 +26,10 @@ export function createBackgroundClient(
     try {
       reply = await sendToBackground(request);
     } catch (error) {
-      if (/context invalidated/i.test(String(error))) onContextLost();
+      if (/context invalidated/i.test(String(error))) {
+        onContextLost();
+        throw new ExtensionGoneError();
+      }
       throw error;
     }
     if (reply === undefined) throw new Error('ehlo did not answer');
