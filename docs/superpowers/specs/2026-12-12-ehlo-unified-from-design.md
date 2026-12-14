@@ -158,7 +158,7 @@ Send row, which is what was first chosen.
 Each ehlo address has a color from a fixed palette of eight. A new address gets the first
 color no other address of that account uses. The color can be changed in the options.
 
-### 3.7 Signatures (second build)
+### 3.7 Signatures
 
 Each ehlo address may have a signature. An address without one leaves whatever signature
 Gmail put in the message.
@@ -166,24 +166,38 @@ Gmail put in the message.
 - Selecting an ehlo address that has a signature replaces the content of the message's
   signature block with it. If the message has no signature block, one is added at the end of
   the user's text, before any quoted text.
-- Selecting a Gmail entry after that puts back the signature the message had before ehlo first
-  changed it. Gmail may then change it again by its own rules.
+- Selecting a Gmail entry, or an ehlo address without a signature, puts back the signature the
+  message had before ehlo first changed it. A block ehlo added is removed. Gmail may then
+  change the signature again by its own rules.
 - ehlo never overwrites a signature block the user has edited. It replaces a block only when
-  it recognizes what is in it: the signature Gmail put in a window nobody had written in yet,
-  a signature ehlo has seen Gmail use for this account, or one of the account's ehlo
-  signatures. Text and picture addresses are compared, not markup, so Gmail tidying the HTML
-  does not count as an edit. Anything else is the user's own and is left alone.
+  it recognizes what is in it:
+  - the signature Gmail put in a window nobody had written in yet;
+  - a signature ehlo has seen Gmail use for this account;
+  - what the block holds right after ehlo changed Gmail's From, when that differs from what it
+    held just before, because Gmail swaps signatures by itself in accounts that have one per
+    address;
+  - one of the account's ehlo signatures;
+  - nothing at all.
+
+  Text and picture addresses are compared, not markup, so Gmail tidying the HTML does not
+  count as an edit, and neither does the user changing only the formatting. Anything else is
+  the user's own and is left alone.
 - When ehlo has no record of the signature a window started with, as with a draft reopened
   later, selecting a Gmail entry removes ehlo's signature and leaves the block empty.
 - Only the signature block in the user's own text is touched, never one inside quoted text.
+- Gmail's From is changed before the signature, and the signature is set again when Gmail
+  reports that its From changed, so that a signature Gmail swaps in is seen and replaced.
 
-A signature is HTML. It is cleaned when saved and again when inserted, because it is written
-into Gmail's page: only plain formatting, links to `http`, `https` and `mailto`, images from
-`https`, and tables survive. No scripts, no event attributes, no styles that load anything.
+A signature is HTML. It is cleaned when it is pasted, when it is saved and again when it is
+inserted, because it is written into ehlo's own page and into Gmail's: only plain formatting,
+links to `http`, `https` and `mailto`, images from `https`, and tables survive. No scripts, no
+event attributes, no styles that load anything or move content out of its place. A signature
+may be at most 20,000 characters of HTML.
 
-To make moving easy, ehlo notes the signature it finds in a fresh compose window together with
-the address Gmail had selected there, and the options page offers "Use the signature Gmail has
-for this address" when it has one.
+To make moving easy, ehlo notes the signature Gmail puts in a compose window, together with
+the address Gmail had selected there: in a fresh window, and when Gmail swaps it after a
+change of From. The address form offers "Use the signature Gmail has for this address" when it
+has one. ehlo does this only for Gmail accounts that have an ehlo address.
 
 ### 3.8 Learning Gmail's aliases, and the nudge
 
@@ -232,8 +246,9 @@ One page, in ehlo's look (3.14), following the system's light or dark theme.
   - health at a glance: the result of the last test message, and of the last domain check. A
     test result is forgotten when the address or its key changes, because it no longer says
     anything;
-  - its actions: Send test, Signature, Check domain, Edit, Remove. Signature and Check domain
-    open a panel inside the card.
+  - its actions: Send test, Signature, Check domain, Edit, Remove. Check domain opens a panel
+    inside the card. Signature opens the address form with the signature field focused, and
+    reads "Add signature" until the address has one.
 - **Found in Gmail:** each alias from 3.8 that is not set up, as a row with a "Set up" button.
 - **Add address.**
 - **Connections:** label, provider, masked key, how many addresses use it, Replace key, Remove.
@@ -242,10 +257,13 @@ First run shows a single card, "Add your first address", holding the address fie
 key field together, with the found-in-Gmail rows above it when there are any.
 
 Adding or editing an address asks for: the Gmail account (offered from the accounts ehlo has
-seen), the address, the name, an optional reply-to, the color, the connection, and whether it
-is the default. The connection choice offers the existing connections and "A new Resend key",
+seen), the address, the name, an optional reply-to, the color, the connection, an optional signature, and
+whether it is the default. The connection choice offers the existing connections and "A new Resend key",
 which shows a key field in the same form. While the form is filled in, a line shows what
 recipients will see: the name and address, and the signature when the address has one.
+The signature is edited in the form and not on the card, because the cards are redrawn
+whenever a test or a domain check finishes and the form is not. It is shown, and its preview
+with it, on white in both themes: a signature brings colors chosen for a white page.
 
 The Guide button opens `https://github.com/momentmaker/ehlo/blob/main/docs/setup.md`. That
 address is one constant, to be changed if the repository is published elsewhere.
@@ -488,7 +506,7 @@ interface Identity {
   isDefault: boolean;
   connectionId: string;
   color: string;                // one of the eight palette values
-  signatureHtml: string | null; // second build
+  signatureHtml?: string | null; // absent on addresses saved before signatures
 }
 
 interface GmailAlias {
@@ -499,7 +517,7 @@ interface GmailAlias {
 
 Stored keys: `connections`, `identities`, `settings`, `sentDraftIds`, `fromByDraft`,
 `gmailAliases` (per Gmail account), `dismissedNudges`, and in the second build
-`gmailSignatures` (per Gmail account and address), `lastTests` and `domainChecks` (per
+`gmailSignatures` (per Gmail account, then per address), `lastTests` and `domainChecks` (per
 address). `resendApiKey` is removed by the one-time conversion.
 
 ### 4.2 Sending
@@ -536,7 +554,8 @@ gmailFrom(): string;
 setGmailFrom(address: string): boolean;           // false when Gmail refuses
 onGmailFromChanged(handler: (address: string) => void): void;
 showSendingAs(cue: { label: string; via: string; color: string } | null): void;
-setSignature(html: string | null): void;          // second build; null restores
+knowSignatures(known: { ehlo: string[]; gmail: string[] }): void;
+setSignature(html: string | null): void;          // null puts back what was there
 ```
 
 `showFromControl` takes `FromEntry[]`. The From control becomes its own component in
@@ -571,8 +590,9 @@ New requests from the content script: report the aliases (and in the second buil
 signature) seen for an account; open the options page with an address filled in; record a
 dismissed nudge. The compose config returned to the content script gains each address's
 color, signature and provider name, and the single `hasApiKey` becomes a per-address "ready"
-flag. The content script reads Gmail's aliases from the page itself, so the stored list is
-for the options page only.
+flag. It also carries the signatures Gmail was seen to use for the account, which the content
+script only compares against. The content script reads Gmail's aliases from the page itself,
+so the stored list is for the options page only.
 
 ### 4.7 The options page
 
@@ -690,8 +710,10 @@ Seen in live Gmail by the owner on 2026-12-14, with the look plan built:
 | Do sidebar icons inherit the theme's text color? | No. The icon slot keeps a dark default on a dark theme, so ehlo's icon copies the color of its item's name |
 | Is mail from a brand-new sending address trusted by Gmail? | Not at first. Test messages from a new address on a domain without a DMARC record were delivered and filed as spam. Hence "test sent" instead of "test passed", and the domain check (3.11) |
 
-Still to be seen during the last plan: that replacing the signature block neither leaves a
-draft behind in an untouched window nor disturbs what Gmail sends.
+Still to be seen in the signature checks of the manual checklist: that replacing the signature
+block neither leaves a draft behind in an untouched window nor disturbs what Gmail sends;
+whether Gmail swaps signatures at the moment its From changes or a moment later; and where
+Gmail keeps its own signature in a reply whose quoted text is folded away.
 
 ## 9. Order of work
 

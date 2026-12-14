@@ -132,6 +132,28 @@ Three things differ from sending with Gmail:
   at the lower left. Do not press Undo: the message has already gone.
 - **The message is not in Gmail's Sent folder.** See the next section.
 
+## Signatures
+
+Each address in ehlo can have its own signature. Press **Add signature** on the address's card
+(it reads **Signature** once there is one), type or paste it into the form, and save.
+Formatting, links, tables and pictures are kept. A picture has to load from an `https` address:
+one on your website works, and so does the address Gmail gives a picture you added to a
+signature there. A picture pasted straight from your computer is left out, and the form says
+so.
+
+If ehlo has seen the signature Gmail uses for that address, the form offers **Use the
+signature Gmail has for this address**. ehlo sees it when a compose window is opened with that
+address in From, so open one first if the button is not there.
+
+In a compose window:
+
+- Choosing an ehlo address that has a signature puts it in place of the message's signature.
+- Choosing a Gmail address, or an ehlo address without a signature, puts back the signature
+  the message had.
+- A signature you changed by hand in that message is yours, and ehlo leaves it alone. Changing
+  only its formatting does not count: ehlo compares the words and the pictures.
+- A message without any signature gets ehlo's below your text and above the quoted text.
+
 ## Keeping a copy of what you send
 
 Gmail's Sent folder only holds mail that Gmail sent. So that you still have a copy, ehlo adds
@@ -211,7 +233,9 @@ record at the domain itself: Resend's lives under `send` on purpose.
 The message goes to Resend, using your key. Nothing goes to the ehlo project: it runs no
 server. ehlo uses the InboxSDK library to find Gmail's compose windows, and blocks that
 library's own usage reporting. Your key is stored in Chrome's extension storage on your
-computer and is never given to the Gmail page.
+computer and is never given to the Gmail page. The signatures ehlo keeps, yours and the ones
+it has seen Gmail use, are stored in the browser and leave it only as part of the messages you
+send.
 
 When you press **Check domain**, ehlo asks Google's public DNS service (`dns.google`) for your
 domain's mail records. That request carries the domain name and nothing else: no address, no

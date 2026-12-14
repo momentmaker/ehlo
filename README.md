@@ -17,7 +17,7 @@ window, and ehlo sends the message through your own [Resend](https://resend.com)
 A content script on `mail.google.com` adds the From row. When you press Send with your own
 address selected, it stops Gmail's send, reads the draft from the page, and hands it to the
 extension's service worker. The service worker downloads the attachments from Gmail with your
-session, assembles the message, and posts it to Resend with your key. Your Gmail address with `+ehlo` in it is added as a hidden recipient, so you keep a copy that a Gmail filter can file away.
+session, assembles the message, and posts it to Resend with your key. Your Gmail address with `+ehlo` in it is added as a hidden recipient, so you keep a copy that a Gmail filter can file away. Each address can have its own signature, which takes the place of Gmail's while that address is selected.
 
 If ehlo cannot read something, it does not send and it does not fall back to your Gmail
 address. It tells you what failed. Sending from Gmail instead is always a button you press.

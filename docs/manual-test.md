@@ -316,3 +316,54 @@ Tick each line only when you saw the expected result yourself.
     Expected: four numbered steps above the form. The two Resend links open Resend's Domains
     and API Keys pages, and the two help links open the guide. After a first address exists,
     adding another with **A new Resend key** shows one line starting "New domain?".
+
+## Signatures
+
+79. **Write one.** On an address's card press **Add signature**. Type a name, make a word bold,
+    add a link, and save.
+    Expected: the form opens with the signature box focused. While typing, the same signature
+    appears under "Recipients will see". After saving, the card's button reads **Signature**.
+80. **Paste one.** Copy your signature from Gmail's settings (with its picture, if it has one)
+    and paste it into the box. Then paste a picture copied from your computer.
+    Expected: the Gmail signature arrives with its formatting and picture. The picture from
+    your computer is left out and a line says why.
+81. **Gmail's signature on offer.** Open a compose window with a Gmail address in From that has
+    a signature in Gmail, close it, and edit the ehlo address of the same name in the options.
+    Expected: a button "Use the signature Gmail has for this address". Pressing it fills the
+    box, and the button goes away.
+82. **Switching.** In a new compose window with Gmail's signature in it, choose the ehlo address
+    in From, then your Gmail address again.
+    Expected: ehlo's signature replaces Gmail's, then Gmail's is back, once, with nothing left
+    over above or below it.
+83. **An untouched window leaves nothing behind.** Make the ehlo address the default. Open a new
+    compose window, type nothing, and close it.
+    Expected: the window opens with ehlo's signature. After closing, no new draft is in Drafts.
+84. **Your own edit is kept.** With ehlo's signature in the message, change a word of it by
+    hand, then choose another address in From.
+    Expected: your edited signature stays as you left it.
+85. **What arrives.** Send a message as the ehlo address to another mailbox.
+    Expected: the message shows ehlo's signature once, formatted, with its picture and a
+    working link. The copy under **Sent with ehlo** shows the same.
+86. **Gmail sends as before.** Choose the ehlo address, then your Gmail address, and send.
+    Expected: the message arrives with Gmail's signature, once, exactly as Gmail sends it
+    without ehlo.
+87. **A reply.** Reply to a message and choose the ehlo address. Do it once with the quoted
+    text folded away (the "…" button) and once with it opened. If you can, repeat with Gmail's
+    setting "Insert signature before quoted text" switched the other way.
+    Expected: ehlo's signature sits below your reply and above the quoted text. The sent
+    message has one signature of yours, and none of Gmail's below the quoted text.
+88. **An address without a signature.** Choose an ehlo address that has none.
+    Expected: the message keeps the signature it had.
+89. **An account without a Gmail signature.** In a Gmail account whose signature is "No
+    signature", choose the ehlo address, then the Gmail address.
+    Expected: ehlo's signature appears below the text, then is gone again without leaving empty
+    lines that grow each time.
+90. **A draft reopened.** Write a message as the ehlo address, close the window, and open the
+    draft again.
+    Expected: the signature is there once, and From shows the ehlo address. Choosing the Gmail
+    address removes ehlo's signature.
+91. **An address Gmail also sends, with a Gmail signature of its own.** If Gmail has a different
+    signature for an alias that is also an ehlo address, choose that address in From.
+    Expected: ehlo's signature for it, not Gmail's.
+92. **Dark theme.** Open the options with the system in dark mode and edit a signature.
+    Expected: the signature box and its preview are on white, and readable.
