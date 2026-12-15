@@ -114,6 +114,14 @@ Tick each line only when you saw the expected result yourself.
 27. **InboxSDK reporting.** Open DevTools → Network on the Gmail tab, filter for `inboxsdk`,
     reload Gmail, open a compose window.
     Expected: every request to `inboxsdk.com` is shown as blocked. None has a status code.
+    Then filter for `pubsub`, with the type set to All, and leave Gmail open for three minutes:
+    no request to `pubsub.googleapis.com` goes through. InboxSDK never gets as far as sending
+    one, so also send one yourself. In the Console, with the context "top", run
+    `fetch('https://pubsub.googleapis.com/v1/projects/mailfoogae/topics/events:publish', { method: 'POST', body: '{}' })`.
+    Expected: it fails, and its row in Network says `(blocked:other)`.
+    On a build loaded from a folder, ehlo's card at `chrome://extensions` has an "Errors"
+    button. Its entries are InboxSDK saying it could not load `api.inboxsdk.com`, which is the
+    block at work. None of them should mention a rule or `block-inboxsdk.json`.
 28. **Key out of reach of the page.** In DevTools → Console, switch the context dropdown from
     "top" to ehlo's content script and run `chrome.storage.local.get(null)`.
     Expected: an error about access, not your settings.

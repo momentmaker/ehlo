@@ -134,9 +134,9 @@ flowchart LR
 That is all of it. There is no ehlo server, and the extension counts nothing.
 
 ehlo uses [InboxSDK](https://www.inboxsdk.com) to find Gmail's compose windows. That library
-reports usage to its maker; ehlo ships a rule that blocks those requests
-(`rules/block-inboxsdk.json`), and a test reads every address the library names
-(`src/gmail/inboxsdk-hosts.test.ts`).
+reports usage to its maker; ehlo ships rules that block those requests, both to the maker's own
+addresses and to the address the reports are sent to (`rules/block-inboxsdk.json`), and a test
+reads every address the library names (`src/gmail/inboxsdk-hosts.test.ts`).
 
 <details>
 <summary><b>What ehlo asks Chrome for, and why</b></summary>

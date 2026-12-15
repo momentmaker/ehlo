@@ -8,5 +8,15 @@
       "initiatorDomains": ["mail.google.com"],
       "resourceTypes": ["xmlhttprequest", "ping", "image", "script", "other"]
     }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||pubsub.googleapis.com/v1/projects/mailfoogae/",
+      "initiatorDomains": ["mail.google.com"],
+      "resourceTypes": ["xmlhttprequest", "ping", "other"]
+    }
   }
 ]

@@ -5,6 +5,10 @@ section from this file as the notes of its GitHub release.
 
 ## [Unreleased]
 
+- **The address InboxSDK reports usage to is now blocked by name.** Its reports were already
+  stopped, because they need a token from an address ehlo blocks. A second rule now blocks
+  the destination itself, so the promise no longer rests on how the library happens to work.
+
 ## [1.0.0] - 2026-12-14
 
 The first release.

@@ -15,9 +15,11 @@ interface Rule {
 }
 
 const rules = JSON.parse(rulesText) as Rule[];
-const blockedDomains = rules
+const blocked = rules
   .filter((rule) => rule.action.type === 'block' && rule.condition.urlFilter.startsWith('||'))
   .map((rule) => rule.condition.urlFilter.slice(2));
+// A filter without a path covers a whole domain and everything under it.
+const blockedDomains = blocked.filter((filter) => !filter.includes('/'));
 
 function isBlocked(host: string): boolean {
   return blockedDomains.some((domain) => host === domain || host.endsWith(`.${domain}`));
@@ -84,6 +86,14 @@ describe('the hosts InboxSDK names', () => {
     expect(makers.length).toBeGreaterThan(0);
     expect(makers.filter((host) => !isBlocked(host))).toEqual([]);
     for (const rule of rules) expect(rule.condition.initiatorDomains).toContain('mail.google.com');
+  });
+
+  it('have the address usage events are sent to blocked by name', () => {
+    const address = /url: `https:\/\/(pubsub\.googleapis\.com\/v1\/projects\/[a-z]+\/)topics/.exec(
+      sdk,
+    )?.[1];
+    expect(address).toBe('pubsub.googleapis.com/v1/projects/mailfoogae/');
+    expect(blocked).toContain(address);
   });
 
   it('send usage events only with a token that has to be fetched from a blocked address', () => {
