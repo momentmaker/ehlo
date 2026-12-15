@@ -71,6 +71,18 @@ describe('siteFiles', () => {
     expect(fileContent('sitemap.xml')).toContain('<loc>https://ehlo.orchurate.com/privacy/</loc>');
   });
 
+  it('opens the store listing from the install button', () => {
+    expect(SITE.storeUrl).toMatch(/^https:\/\/chromewebstore\.google\.com\/detail\//);
+    const home = parse(fileContent('index.html') ?? '');
+    expect(home.querySelector('#top a.install')?.getAttribute('href')).toBe(SITE.storeUrl);
+  });
+
+  it('names the same listing in the install step of the guide', () => {
+    const guide = parse(fileContent('guide/index.html') ?? '');
+    const links = [...guide.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links).toContain(SITE.storeUrl);
+  });
+
   it('keeps the anchors that the extension and the install button lead to', () => {
     const guide = parse(fileContent('guide/index.html') ?? '');
     expect(guide.getElementById('1-verify-your-domain-in-resend')).not.toBeNull();

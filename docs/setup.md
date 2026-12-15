@@ -60,7 +60,12 @@ A key limited this way cannot read your Resend account or send from another doma
 
 ## 3. Install ehlo
 
-Until ehlo is in the Chrome Web Store:
+Open [ehlo in the Chrome Web Store](https://chromewebstore.google.com/detail/ehlo-send-mail-as-your-ow/inbkimnoaijaphbghaplhkanjdbeenbp)
+and press **Add to Chrome**. Chrome keeps it up to date by itself.
+
+### Installing from a zip instead
+
+If you would rather not use the store, or want to run a version you built yourself:
 
 1. Download `ehlo-<version>.zip` from the
    [releases page](https://github.com/momentmaker/ehlo/releases) and unzip it, or build it
@@ -68,9 +73,7 @@ Until ehlo is in the Chrome Web Store:
 2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose
    the unzipped folder.
 
-Keep that folder. Chrome runs ehlo from it.
-
-### Updating to a new version
+Keep that folder. Chrome runs ehlo from it, and does not update it. To update:
 
 1. Unzip the new version and copy its files over the old ones, into the same folder.
 2. At `chrome://extensions`, press the reload arrow on ehlo's card.
@@ -78,8 +81,19 @@ Keep that folder. Chrome runs ehlo from it.
 
 Do not load the new version from a different folder. Chrome would treat it as a second,
 separate extension with empty settings, and your key and addresses would stay with the old
-one. If two copies are ever switched on at once, one of them steps aside and a notice in Gmail
-tells you to remove one.
+one.
+
+### Moving from a zip to the store
+
+To Chrome, ehlo from the store and ehlo loaded from a folder are two separate extensions, each
+with its own settings. Your addresses and your key do not move by themselves.
+
+1. Install ehlo from the store.
+2. Add your addresses in its options, as in step 4 below, and send a test.
+3. At `chrome://extensions`, remove the ehlo that was loaded from a folder, then reload Gmail.
+
+While both are switched on, one of them steps aside and a notice in Gmail tells you to remove
+one.
 
 ## 4. Tell ehlo about your address
 

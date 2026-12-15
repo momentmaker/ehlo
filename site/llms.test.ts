@@ -31,6 +31,19 @@ describe('llmsText', () => {
     expect(short).toContain('ehlo only sends');
   });
 
+  it('sends the person to the store listing to install', () => {
+    const listing = 'https://chromewebstore.google.com/detail/ehlo/abc';
+    expect(llmsText({ ...SITE, storeUrl: listing })).toContain(
+      `3. Install ehlo in Chrome from the Chrome Web Store: ${listing}`,
+    );
+  });
+
+  it('describes the zip instead while there is no listing', () => {
+    const steps = llmsText({ ...SITE, storeUrl: '' });
+    expect(steps).toContain('downloading the zip from the releases page');
+    expect(steps).not.toContain('Chrome Web Store:');
+  });
+
   it('links only with full addresses, which an assistant can open', () => {
     expect(short).not.toMatch(/\]\((?!https:\/\/)/);
     expect(short).toContain('(https://ehlo.orchurate.com/llms-full.txt)');

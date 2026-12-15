@@ -147,7 +147,11 @@ ehlo has no login of its own. To test: open Gmail, click ehlo's toolbar icon, th
 ehlo has no login of its own. Sending needs the tester's own free Resend account (resend.com) with a verified domain: in ehlo's options add an address on that domain and a Resend key with "Sending access", press "Send test", then reload Gmail and choose the address in From. Without a key the options page and its forms can still be seen. A demo of the same interface, built from the extension's code, needs no account: https://ehlo.orchurate.com
 ```
 
-## After the listing is public
+## The listing
 
-Put its address into `storeUrl` in `site/config.ts`. The site's install button then reads "Add
-to Chrome" and opens the store. Update section 3 of `docs/setup.md` to lead with the store.
+Public since 2026-12-15 at
+<https://chromewebstore.google.com/detail/ehlo-send-mail-as-your-ow/inbkimnoaijaphbghaplhkanjdbeenbp>.
+
+The same address is `storeUrl` in `site/config.ts`, which the site's install button opens, and
+it is written out in section 3 of `docs/setup.md` and in the README. A test keeps the first two
+in step.

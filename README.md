@@ -13,11 +13,12 @@
 <p align="center">
   <a href="https://ehlo.orchurate.com"><b>Website</b></a> ·
   <a href="https://ehlo.orchurate.com/guide/"><b>Setup guide</b></a> ·
-  <a href="https://github.com/momentmaker/ehlo/releases/latest"><b>Download</b></a> ·
+  <a href="https://chromewebstore.google.com/detail/ehlo-send-mail-as-your-ow/inbkimnoaijaphbghaplhkanjdbeenbp"><b>Add to Chrome</b></a> ·
   <a href="https://ehlo.orchurate.com/privacy/"><b>Privacy</b></a>
 </p>
 
 <p align="center">
+  <a href="https://chromewebstore.google.com/detail/ehlo-send-mail-as-your-ow/inbkimnoaijaphbghaplhkanjdbeenbp"><img src="https://img.shields.io/chrome-web-store/v/inbkimnoaijaphbghaplhkanjdbeenbp?label=chrome%20web%20store&color=1c1b19" alt="Version in the Chrome Web Store" /></a>
   <a href="https://github.com/momentmaker/ehlo/releases/latest"><img src="https://img.shields.io/github/v/release/momentmaker/ehlo?label=release&color=1c1b19" alt="Latest release" /></a>
   <a href="https://github.com/momentmaker/ehlo/actions/workflows/site.yml"><img src="https://github.com/momentmaker/ehlo/actions/workflows/site.yml/badge.svg" alt="Site workflow status" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1c1b19" alt="MIT license" /></a>
@@ -79,13 +80,19 @@ accounts; several domains, each with its own key.
 
 ## Install
 
-**Chrome Web Store:** in review. This line becomes a link when the listing is public.
+**[Add ehlo to Chrome](https://chromewebstore.google.com/detail/ehlo-send-mail-as-your-ow/inbkimnoaijaphbghaplhkanjdbeenbp)** from the Chrome Web Store. Chrome keeps it up to date by itself.
 
-**From this repository, today:**
+<details>
+<summary><b>Or install from a zip</b></summary>
 
 1. Download `ehlo-<version>.zip` from the [latest release](https://github.com/momentmaker/ehlo/releases/latest) and unzip it.
 2. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the unzipped folder.
-3. Keep that folder. Chrome runs ehlo from it.
+3. Keep that folder. Chrome runs ehlo from it, and does not update it.
+
+The guide says how to [update a copy installed this way](https://ehlo.orchurate.com/guide/#installing-from-a-zip-instead),
+and how to [move from it to the store](https://ehlo.orchurate.com/guide/#moving-from-a-zip-to-the-store).
+
+</details>
 
 ehlo works in Chrome on a computer. It does not work in the Gmail mobile apps or in other
 browsers.

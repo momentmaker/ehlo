@@ -19,8 +19,8 @@
 7. **Chrome Web Store.** The first version is submitted by hand: upload the zip from the GitHub
    release in the developer dashboard and fill in the listing from `docs/store-listing.md`,
    with the pictures in `store/images/`. The privacy policy address is
-   <https://ehlo.orchurate.com/privacy/>. Once the listing is public, put its address in
-   `storeUrl` in `site/config.ts`: the site's install button then reads "Add to Chrome".
+   <https://ehlo.orchurate.com/privacy/>. The listing has been public since 2026-12-15, and
+   its address is `storeUrl` in `site/config.ts`, which the site's install button opens.
 
    From the second version on, the workflow uploads the same zip and submits it for review by
    itself, once five secrets are set for the repository: `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`

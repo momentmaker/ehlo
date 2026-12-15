@@ -5,6 +5,10 @@ import { GUIDE_PAGES } from './guide';
 // where the site speaks to a machine, so it says plainly what must never be asked for.
 export function llmsText(site: SiteConfig): string {
   const at = site.origin;
+  const install =
+    site.storeUrl === ''
+      ? 'Install ehlo in Chrome. Until it is in the Chrome Web Store, that means downloading the zip from the releases page and loading it unpacked, as section 3 of the guide describes. Chrome runs ehlo from that folder, so it must be kept.'
+      : `Install ehlo in Chrome from the Chrome Web Store: ${site.storeUrl} Someone who loaded ehlo from a zip before has a separate copy with its own settings. Section 3 of the guide says how to move.`;
   return `# ehlo
 
 > ehlo is an open-source Chrome extension that keeps a person's own address in Gmail's From. Gmail removes "Send mail as" for addresses Google does not host in January 2027; ehlo sends those messages through the person's own Resend account instead. It runs no server.
@@ -29,7 +33,7 @@ This file is for an AI assistant helping someone install and set up ehlo. The wh
 
 1. Verify the domain in Resend by adding the DNS records it lists.
 2. Create a Resend key that can only send.
-3. Install ehlo in Chrome. Until it is in the Chrome Web Store, that means downloading the zip from the releases page and loading it unpacked, as section 3 of the guide describes. Chrome runs ehlo from that folder, so it must be kept.
+3. ${install}
 4. Add the address in ehlo's options and send a test.
 5. Reload Gmail and choose the address in From.
 
