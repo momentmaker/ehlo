@@ -7,7 +7,7 @@ name: Release
 # This workflow then runs every check, makes sure the tag matches the manifest, builds the
 # zip, and publishes a GitHub release with the zip and that version's notes.
 #
-# Uploading to the Chrome Web Store stays asleep until the four CWS_* secrets are set
+# Uploading to the Chrome Web Store stays asleep until the five CWS_* secrets are set
 # (repository Settings, Secrets and variables, Actions). The store's API can only add a
 # version to an item that exists, so the first version is submitted by hand in the dashboard.
 
@@ -88,11 +88,12 @@ jobs:
       - name: See whether the store credentials are set
         id: cws
         env:
-          HAS_CWS: ${{ secrets.CWS_EXTENSION_ID }}
+          HAS_ITEM: ${{ secrets.CWS_EXTENSION_ID }}
+          HAS_PUBLISHER: ${{ secrets.CWS_PUBLISHER_ID }}
         run: |
-          if [ -n "$HAS_CWS" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No CWS_* secrets: the store step is skipped."; fi
+          if [ -n "$HAS_ITEM" ] && [ -n "$HAS_PUBLISHER" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "CWS_* secrets are missing: the store step is skipped."; fi
 
-      # A dry run proves the four secrets work without uploading anything.
+      # A dry run proves the five secrets work without uploading anything.
       - name: Try the store credentials
         if: ${{ inputs.dry_run && steps.cws.outputs.ready == 'true' }}
         env:
@@ -100,6 +101,7 @@ jobs:
           CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
           EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
         run: |
           resp="$(curl -sS -X POST https://oauth2.googleapis.com/token \
             -d client_id="$CLIENT_ID" -d client_secret="$CLIENT_SECRET" \
@@ -110,15 +112,16 @@ jobs:
             printf '%s' "$resp" | jq -r '.error_description // .error // "unknown error"'
             exit 1
           fi
+          # The same address the upload step asks first: version 2 of the store's API.
           code="$(curl -sS -o item.json -w '%{http_code}' \
-            -H "Authorization: Bearer $token" -H "x-goog-api-version: 2" \
-            "https://www.googleapis.com/chromewebstore/v1.1/items/$EXTENSION_ID?projection=DRAFT")"
-          echo "Item query: HTTP $code"
+            -H "Authorization: Bearer $token" \
+            "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:fetchStatus")"
+          echo "Item status query: HTTP $code"
           if [ "$code" != "200" ]; then
-            echo "::error::The store does not show this item to this account. Check CWS_EXTENSION_ID."
+            echo "::error::The store does not show this item to this account and publisher. Check CWS_EXTENSION_ID and CWS_PUBLISHER_ID."
             exit 1
           fi
-          echo "All four secrets work. A tagged run would upload."
+          echo "All five secrets work. A tagged run would upload."
 
       - name: Publish the GitHub release
         if: ${{ !inputs.dry_run }}
@@ -133,10 +136,11 @@ jobs:
       # The same zip that is attached to the release.
       - name: Upload to the Chrome Web Store
         if: ${{ !inputs.dry_run && steps.cws.outputs.ready == 'true' }}
-        uses: mnao305/chrome-extension-upload@fdfe79400af990f5145a319e834aee64907ccff4 # v6.0.0
+        uses: mnao305/chrome-extension-upload@f549d5d654694a7722d6abfa64c97409ad5e64c1 # v7.0.0
         with:
           file-path: ehlo-${{ steps.ver.outputs.version }}.zip
           extension-id: ${{ secrets.CWS_EXTENSION_ID }}
+          publisher-id: ${{ secrets.CWS_PUBLISHER_ID }}
           client-id: ${{ secrets.CWS_CLIENT_ID }}
           client-secret: ${{ secrets.CWS_CLIENT_SECRET }}
           refresh-token: ${{ secrets.CWS_REFRESH_TOKEN }}

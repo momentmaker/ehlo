@@ -23,9 +23,10 @@
    `storeUrl` in `site/config.ts`: the site's install button then reads "Add to Chrome".
 
    From the second version on, the workflow uploads the same zip and submits it for review by
-   itself, once four secrets are set for the repository: `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`
+   itself, once five secrets are set for the repository: `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`
    and `CWS_REFRESH_TOKEN` (the same three as for any other item of the same developer
-   account) and `CWS_EXTENSION_ID` (the ID in the address of ehlo's listing). To prove they
+   account), `CWS_PUBLISHER_ID` (under Publisher, Settings in the developer dashboard) and
+   `CWS_EXTENSION_ID` (the ID in the address of ehlo's listing). To prove they
    work without publishing anything, run the workflow by hand with "dry run" ticked. The
    secrets live in GitHub's secret store and never in this repository.
 

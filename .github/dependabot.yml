@@ -13,6 +13,12 @@ updates:
       # only runtime dependency, so it always gets a pull request of its own.
       tooling:
         dependency-type: development
+    ignore:
+      # typescript-eslint cannot read TypeScript 7 yet, and says so when it is run (its issue
+      # 10940). ehlo itself type-checks cleanly under 7.0.2, tried on 2026-12-14. Take this
+      # entry out when the lint tooling accepts TypeScript 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
