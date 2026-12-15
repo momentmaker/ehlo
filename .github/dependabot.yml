@@ -1,0 +1,19 @@
+# Opens a pull request when a dependency has a new version. The one that matters is
+# @inboxsdk/core: it is how ehlo finds Gmail's compose windows, its code ships inside the
+# extension, and a new version is often the first sign that Gmail has changed its page.
+# Nothing is merged or released by itself: docs/release.md says what to check first.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    groups:
+      # The build and test tools arrive together in one pull request. @inboxsdk/core is the
+      # only runtime dependency, so it always gets a pull request of its own.
+      tooling:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

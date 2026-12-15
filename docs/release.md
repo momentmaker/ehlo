@@ -35,6 +35,27 @@ Chrome installed and commit the four files it writes to `icons/`.
 Anyone can check a published zip against the source: build the tagged commit with
 `npm ci && npm run package` and compare the files.
 
+## When InboxSDK has a new version
+
+Dependabot opens a pull request when `@inboxsdk/core` has a new version, and the Check workflow
+gives it a verdict. A new version is often the first sign that Gmail changed its page, so it is
+worth looking at soon. It is never merged unread: the library runs inside Gmail.
+
+1. **Read what changed** in the pull request's release notes.
+2. **Look at the checks.** `src/gmail/inboxsdk-hosts.test.ts` fails when the new version names
+   a host nobody has looked at. For each one, find out whether the library sends anything
+   there. If it does, `rules/block-inboxsdk.json` must cover it before this ships. If it is
+   only named in a comment or a message, add it to the test's list of references.
+3. **Run the short list** from `docs/manual-test.md` against a build of the pull request,
+   instead of every item: 1, 3, 5, 13, 19, 22, 24, 27, 33, 38, 65 and 82. They cover finding
+   compose windows, sending, canceling, sending through Gmail, inline and popped-out replies,
+   the From list, the sidebar entry, the signature swap, and that nothing reaches the
+   library's maker.
+4. **Release it** as a patch version, by the steps above.
+
+A Gmail change can also break one of ehlo's own selectors without any new version of the
+library. Nothing watches for that but daily use and the issues people open.
+
 ## The website
 
 The site at <https://ehlo.orchurate.com> is built from `site/` and deployed by
