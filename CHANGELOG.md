@@ -5,12 +5,6 @@ section from this file as the notes of its GitHub release.
 
 ## [Unreleased]
 
-## [1.0.1] - 2026-12-14
-
-- **A name that says what it does.** The extension is now called "ehlo: Send mail as your own
-  domain in Gmail", so that it can be found and understood in the Chrome Web Store. Where
-  space is tight Chrome still shows "ehlo". Nothing else changed.
-
 ## [1.0.0] - 2026-12-14
 
 The first release.

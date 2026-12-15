@@ -1,6 +1,6 @@
 {
   "name": "ehlo",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "private": true,
   "description": "Keep sending from your own address in Gmail when \"Send mail as\" is gone. Uses your own Resend account.",
   "license": "MIT",
