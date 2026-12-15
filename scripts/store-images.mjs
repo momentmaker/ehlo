@@ -6,7 +6,8 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-// Run by hand on a Mac when the pictures for the Chrome Web Store listing should change. The
+// Run by hand on a Mac when the pictures for the Chrome Web Store listing, the README and the
+// repository's share picture should change. The
 // PNG files it writes to store/images/ are committed. Each picture is a scene of
 // store/scenes.ts, drawn with the extension's own parts and photographed by Chrome.
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -21,6 +22,7 @@ const PICTURES = [
   { file: 'screenshot-5-yours.png', scene: 'yours', width: 800, height: 500, scale: 1.6 },
   { file: 'promo-marquee-1400x560.png', scene: 'marquee', width: 875, height: 350, scale: 1.6 },
   { file: 'promo-small-440x280.png', scene: 'tile', width: 550, height: 350, scale: 0.8 },
+  { file: 'github-social-1280x640.png', scene: 'social', width: 800, height: 400, scale: 1.6 },
 ];
 
 const work = await mkdtemp(join(tmpdir(), 'ehlo-store-'));

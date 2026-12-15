@@ -276,6 +276,21 @@ body {
   height: 22px;
 }
 
+.picture-social .shot {
+  grid-template-columns: 312px minmax(0, 1fr);
+  gap: 30px;
+  width: 800px;
+  height: 400px;
+}
+
+.picture-social .shot h1 {
+  font-size: 31px;
+}
+
+.picture-social .shot-text {
+  font-size: 14.5px;
+}
+
 /* The store asks for a 128 pixel icon with 16 pixels of clear space around the artwork. */
 html:has(.picture-icon),
 .picture-icon {

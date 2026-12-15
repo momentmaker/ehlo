@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup help
+    url: https://ehlo.orchurate.com/guide/
+    about: The guide walks through the whole setup, with a table for common problems.
+  - name: A security problem
+    url: https://github.com/momentmaker/ehlo/security/advisories/new
+    about: Please report anything that could put mail or keys at risk privately.

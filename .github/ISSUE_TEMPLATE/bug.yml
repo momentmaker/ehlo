@@ -1,0 +1,40 @@
+name: Something does not work
+description: The From control is missing, a send failed, or Gmail changed something.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please leave out your Resend key and any real message or address you would not want public.
+        The guide has a table for common problems: https://ehlo.orchurate.com/guide/#if-something-goes-wrong
+  - type: input
+    id: version
+    attributes:
+      label: ehlo version
+      description: At chrome://extensions, on ehlo's card.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected. The exact words of any notice ehlo showed help most.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - A new message
+        - A reply or a forward
+        - The options page
+        - The toolbar panel
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version and system
+      description: For example "Chrome 142 on macOS".

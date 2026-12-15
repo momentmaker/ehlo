@@ -74,6 +74,10 @@ with the extension's own interface around made-up people and an example domain.
 | Small promo tile, 440 by 280    | `promo-small-440x280.png`                                                    |
 | Marquee promo tile, 1400 by 560 | `promo-marquee-1400x560.png`                                                 |
 
+`github-social-1280x640.png` is made by the same command but is not for the store. It is the
+picture GitHub shows when the repository is shared: upload it under **Settings → General →
+Social preview** on the repository.
+
 ## Privacy practices
 
 **Single purpose:**

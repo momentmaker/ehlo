@@ -146,6 +146,12 @@ const SCENES: Record<string, () => void> = {
     compose(stage);
   },
 
+  // The picture GitHub shows when the repository is shared: the marquee, at GitHub's size.
+  social() {
+    SCENES.marquee?.();
+    document.body.classList.add('picture-social');
+  },
+
   icon() {
     document.body.className = 'picture picture-icon';
     scene.innerHTML = MARK;
