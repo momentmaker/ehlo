@@ -33,6 +33,6 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@inboxsdk/core": "2.2.37"
+    "@inboxsdk/core": "2.2.39"
   }
 }
