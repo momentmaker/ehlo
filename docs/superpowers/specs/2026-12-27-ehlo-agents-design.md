@@ -1,7 +1,7 @@
 # ehlo for agents: design
 
 Date: 2026-12-27
-Status: draft, waiting for the owner's answers to section 2
+Status: approved by the owner on 2026-12-28, with the change to caps in section 2
 Issue: [#3](https://github.com/momentmaker/ehlo/issues/3)
 
 ## 1. Purpose
@@ -15,14 +15,14 @@ What the issue decided stands: a batch is what gets approved, review in the brow
 default, sending from the terminal is a switch that only the browser can turn on, and the
 command is write-only.
 
-## 2. Decisions for the owner
+## 2. Decided by the owner on 2026-12-28
 
-| # | Question | Recommended | Runner-up |
-| --- | --- | --- | --- |
-| 1 | Resend's policy (section 3) forbids unsolicited mail "of any kind, including cold outreach", and asks that recipients "have explicitly opted in" | Build it for writing to people who expect to hear from you. Say so on the review page, in the guide and to the agent, and keep the caps small | Do not build batches. Let an agent prepare one message at a time |
-| 2 | Named grants per agent | One grant for the command, with the addresses it may use. An agent gives its name, which is shown and logged as a label. Anything that can run your shell can read any agent's token, so separate grants would look like a protection they are not | A token per agent, described as bookkeeping |
-| 3 | Order | Review in the browser first, complete by itself. Then the terminal switch and MCP | Everything in one release |
-| 4 | Where the command is published | npm, as `ehlo-cli`, installing the command `ehlo`. The npm name `ehlo` belongs to someone else, so no document may ever say `npx ehlo` | Attached to the GitHub release only |
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Resend's policy (section 3) forbids unsolicited mail "of any kind, including cold outreach", and asks that recipients "have explicitly opted in" | Build batches. Tell people the rule and what it can cost them, where they turn the feature on and where they press Send, and leave the decision to them. No cap on the size of a batch. Messages go out one at a time with a pause between them that the person sets |
+| 2 | Named grants per agent | One grant for the command, with the addresses it may use. An agent gives its name, which is shown and logged as a label. Anything that can run your shell can read any agent's token, so separate grants would look like a protection they are not |
+| 3 | Order | Review in the browser first, then the terminal switch and MCP. Nothing is published until all of it is done |
+| 4 | Where the command is published | npm, as `ehlo-cli`, installing the command `ehlo`. The npm name `ehlo` belongs to someone else, so no document may ever say `npx ehlo` |
 
 ## 3. The open questions, answered
 
@@ -49,7 +49,7 @@ What Resend's documents mean for the design:
 - **A repeat is only recognized for 24 hours.** After that, a message whose outcome is
   unknown is never retried by ehlo. The person decides.
 - **Above 4% bounces or 0.08% complaints an account may be shut down.** With so few messages,
-  one wrong address in 25 reaches 4%. This is the reason for `test`, `check` and the caps.
+  one wrong address in 25 reaches 4%. This is the reason for `test` and `check`.
 
 Still open: whether a running worker can connect in the same moment the person presses Allow.
 The spike could not press the button. If it cannot, ehlo reconnects when the worker restarts.
@@ -67,9 +67,9 @@ agent ── ehlo (command) ── socket in ~/.ehlo/run ── ehlo host ──
 - **The browser takes a copy when review is asked for.** What is approved is the copy on
   screen. Files that change later change nothing until review is asked for again, which makes
   a new revision and voids an approval of the old one.
-- **The extension does the deciding:** it validates again, holds the key, the caps, the queue
-  and the log. The command is a convenience and is never trusted.
-- `src/batch/` holds the pure parts both sides use: reading a draft, rendering, checks, caps.
+- **The extension does the deciding:** it validates again, holds the key, the limits, the
+  queue and the log. The command is a convenience and is never trusted.
+- `src/batch/` holds the pure parts both sides use: reading a draft, rendering, checks, limits.
 - The text of a batch leaves the browser's storage when the batch ends, or after seven days
   unsent. The log keeps who made it, recipients, subjects, outcomes and times for the last 50.
 
@@ -95,7 +95,7 @@ field is an error, so a misspelled one is never dropped in silence.
 
 `check` refuses: a placeholder left in (`[NAME]`, `{{name}}`, `TODO`), the same person twice,
 an address that does not parse, a From that is not allowed, an empty subject or body, a batch
-over the caps. It warns when messages are nearly identical, because that is bulk mail.
+that does not fit in what is left of the day's limit. It warns when messages are nearly identical, because that is bulk mail.
 `review` and `send` run it first, so a person is never handed an agent's cleanup.
 
 `test` sends each message to the person's own Gmail address and nowhere else.
@@ -108,15 +108,19 @@ A page of the extension that opens by itself when an agent asks for review.
   destination written out. A list of all of them at the side, with what has been read.
 - Edit, skip, and one button that counts: "Send 14 messages". It stays off until every
   message that is not skipped has been on screen.
-- One line above it: "Send only to people who expect to hear from you. Resend closes accounts
-  for unsolicited mail."
+- One line above it: "Resend's rules allow mail only to people who agreed to hear from you, and
+  it can close an account that breaks them. Whether these messages fit is yours to judge."
 - After approval the same page is the progress view: a countdown of at least ten seconds,
-  then one message every ten seconds, with Stop always in reach.
+  then one message at a time with the person's own pause between them, and Stop always in
+  reach.
 
 ## 7. Rules
 
-- **Caps:** 25 messages in a batch, and 80 recipients a UTC day across batches, tests and
-  copies. That leaves 20 of the free plan's 100 for ordinary mail.
+- **A pause between messages,** 30 seconds unless the person chooses another, from 5 seconds
+  to an hour.
+- **A daily limit the person sets,** 80 recipients a UTC day to begin with, counting batches,
+  tests and copies. That leaves 20 of the free plan's 100 for ordinary mail. It is there so an
+  agent's mistake cannot use up the day, and it can be raised in the options.
 - **First failure pauses the rest.** Continue is a button.
 - **Never twice.** The key is made from the batch and the message, and is written down before
   the request. Changed text under the same key is refused by Resend, not sent again.
