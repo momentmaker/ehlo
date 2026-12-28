@@ -1,0 +1,401 @@
+:root {
+  --traveler: #ff5a36;
+}
+
+body {
+  display: grid;
+  grid-template:
+    'top top' auto
+    'side main' 1fr
+    'foot foot' auto / minmax(240px, 320px) minmax(0, 1fr);
+  height: 100vh;
+}
+
+.top {
+  grid-area: top;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  min-width: 0;
+  margin-left: 14px;
+}
+
+.title h1 {
+  overflow: hidden;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title p {
+  margin: 0;
+}
+
+.rail-side {
+  grid-area: side;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+
+.rail {
+  margin: 0;
+  padding: 14px 0 24px;
+  list-style: none;
+}
+
+.rail li {
+  position: relative;
+}
+
+/* The line the dot travels down. */
+.rail li + li::before {
+  position: absolute;
+  top: -18px;
+  left: 28.5px;
+  width: 1px;
+  height: 28px;
+  background: var(--field-line);
+  content: '';
+}
+
+.stop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 16px 6px 24px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stop:hover {
+  background: var(--hover);
+}
+
+.stop[aria-current] {
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.stop:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.stop-dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.stop-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stop-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stop-look {
+  color: var(--muted);
+}
+
+.is-read .stop-dot {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.is-sending .stop-dot,
+.is-next .stop-dot,
+.is-sent .stop-dot {
+  border-color: var(--traveler);
+}
+
+.is-sending .stop-dot,
+.is-sent .stop-dot {
+  background: var(--traveler);
+}
+
+.rail .is-sent + li::before {
+  background: var(--traveler);
+}
+
+.is-sending .stop-dot {
+  animation: leave 1.1s ease-in infinite;
+}
+
+.is-wrong .stop-dot,
+.is-failed .stop-dot {
+  border-color: var(--bad-ink);
+  background: var(--bad-ink);
+}
+
+.is-wrong .stop-look,
+.is-failed .stop-look {
+  color: var(--bad-ink);
+}
+
+.is-unknown .stop-dot {
+  border-color: var(--warn-ink);
+  background: var(--warn-ink);
+}
+
+.is-unknown .stop-look {
+  color: var(--warn-ink);
+}
+
+.is-skipped .stop-dot {
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border-color: var(--field-line);
+}
+
+.is-skipped .stop-text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+@keyframes leave {
+  60% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+main {
+  grid-area: main;
+  overflow-y: auto;
+  padding: 24px 32px 40px;
+}
+
+.desk,
+#notes {
+  max-width: 720px;
+}
+
+/* White in both themes, like the paper most people will read it on. */
+.letter {
+  padding: 22px 26px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: #222;
+}
+
+.letter .muted {
+  color: #6f6a60;
+}
+
+.letter.is-skipped > * {
+  opacity: 0.45;
+}
+
+.letter-head {
+  margin: 0 0 18px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid #e9e6df;
+}
+
+.letter-line {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  padding: 2px 0;
+}
+
+.letter-line dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.letter-line .dot {
+  margin-right: 7px;
+}
+
+.letter-body {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.letter-links {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #e9e6df;
+}
+
+.letter-links ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letter-links li {
+  overflow-wrap: anywhere;
+}
+
+.address {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.letter-note {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  background: var(--plain-bg);
+  color: var(--plain-ink);
+}
+
+.letter-note.bad {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+
+.letter-note.warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.letter-controls {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.letter-edit {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.letter-edit input,
+.letter-edit select,
+.letter-edit textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.letter-edit textarea {
+  font-size: 14px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.letter-edit textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+footer {
+  grid-area: foot;
+  padding: 14px 24px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+footer .error {
+  margin-bottom: 8px;
+  white-space: pre-line;
+}
+
+.bar .row {
+  flex-wrap: wrap;
+  min-height: 34px;
+}
+
+.bar .btn {
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+.bar b.until {
+  min-width: 14em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rules {
+  max-width: 90ch;
+  margin: 0 0 8px;
+}
+
+.paused-note {
+  margin: 0 0 6px;
+}
+
+.traveler {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--traveler);
+}
+
+.is-empty .rail-side,
+.is-empty main,
+.is-empty .bar {
+  display: none;
+}
+
+.is-empty footer {
+  border: 0;
+  background: transparent;
+}
+
+@media (max-width: 760px) {
+  body {
+    grid-template: 'top' auto 'side' auto 'main' 1fr 'foot' auto / minmax(0, 1fr);
+  }
+
+  .rail-side {
+    max-height: 26vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  main {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-sending .stop-dot {
+    animation: none;
+  }
+}

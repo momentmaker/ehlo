@@ -61,6 +61,8 @@ const ONE_AT_A_TIME = 'Another batch is being sent. Wait for it, or stop it firs
 const TERMINAL_OFF =
   "Sending from the command line is turned off. Ask for review instead (ehlo batch review), or the person can allow it in ehlo's options.";
 
+const NO_ANSWER = 'Resend gave no answer.';
+
 const WHAT_BECAME: Record<BatchState, string> = {
   review: 'is waiting for review',
   sending: 'is already being sent',
@@ -300,8 +302,12 @@ export function createBatchRunner(deps: RunnerDeps) {
         }
         return;
       }
-      const detail = describeFailure(result, identity);
       const unknown = result.kind === 'network';
+      const detail = unknown ? NO_ANSWER : describeFailure(result, identity);
+      const people = message.to.map((contact) => contact.address).join(', ');
+      const note = unknown
+        ? `Resend gave no answer about the message to ${people}. It may have been sent. Trying again is safe for a day: Resend knows the message and will not send it twice.`
+        : `The message to ${people} was not sent. ${detail}`;
       if (!unknown) await store.countRecipients(-cost, now);
       const failed = changeMessage(record, message.id, {
         state: unknown ? 'unknown' : 'failed',
@@ -309,7 +315,7 @@ export function createBatchRunner(deps: RunnerDeps) {
         detail,
         ...(unknown || mayHaveArrived ? {} : { unsureSince: null }),
       });
-      await pause(failed, detail);
+      await pause(failed, note);
     });
   }
 

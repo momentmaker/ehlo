@@ -18,7 +18,7 @@ import type { SetupInput } from './setup';
 
 let home = '';
 beforeEach(() => {
-  home = realpathSync(mkdtempSync(join(tmpdir(), "ehlo it's a home ")));
+  home = realpathSync(mkdtempSync(join(tmpdir(), "it's ")));
   writeFileSync(join(home, 'cli.mjs'), 'process.stdout.write(process.argv.slice(2).join(" "));');
 });
 afterEach(() => rmSync(home, { recursive: true, force: true }));
@@ -98,6 +98,11 @@ describe('ehlo setup', () => {
     const script = join(home, '_npx/1/cli.mjs');
     writeFileSync(script, '');
     expect(() => setUp(input({ script }))).toThrow('npm install -g ehlo-cli');
+  });
+
+  it('refuses a folder whose name is too long to connect through', () => {
+    const paths = pathsIn({ EHLO_HOME: join(home, 'x'.repeat(100)) });
+    expect(() => setUp(input({ paths }))).toThrow('EHLO_HOME');
   });
 
   it('says that Windows is not supported yet', () => {

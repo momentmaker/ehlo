@@ -369,6 +369,8 @@ describe('never twice', () => {
     t.answers.push(NO_ANSWER);
     await t.tick();
     expect((await t.states())?.[0]).toBe('unknown');
+    expect((await t.batch()).note).toContain('person0@example.org. It may have been sent');
+    expect((await t.batch()).note).not.toContain('Nothing was sent');
     await t.runner.resume(ID, false);
     await t.tick();
     expect(t.keys()[1]).toBe(t.keys()[0]);
