@@ -185,8 +185,7 @@ export function createOperations(deps: OperationDeps) {
 
     add(ref: string, files: { name: string; text: string }[]): Promise<Outcome> {
       return attempt(() => {
-        const batch = folder.open(ref);
-        const added = files.map(({ name, text }) => folder.add(batch, name, text));
+        const added = folder.add(folder.open(ref), files);
         return {
           ok: true,
           text: added

@@ -16,6 +16,7 @@ let selected: string | null = null;
 let editing: string | null = null;
 let shown: { record: BatchRecord; review: Review } | null = null;
 let letterShown = '';
+let drawings = 0;
 
 function region(id: string): HTMLElement {
   const found = document.getElementById(id);
@@ -34,6 +35,11 @@ function run(work: () => Promise<void>): void {
   work().catch((error: unknown) => {
     region('page-error').textContent = error instanceof Error ? error.message : String(error);
   });
+}
+
+// For a redraw nobody asked for. It must not clear the reason a button was refused.
+function quietly(): void {
+  render().catch((error: unknown) => console.warn('ehlo: could not draw the batch', error));
 }
 
 function change(request: PageRequest): void {
@@ -145,7 +151,13 @@ function titleOf({ rows, bar }: Review, name: string): string {
 
 async function render(): Promise<void> {
   const batchId = location.hash.slice(1);
+  drawings += 1;
+  const mine = drawings;
+  // Asked first: the worker lets go of a batch that has waited too long.
+  const context = (await ask({ type: 'ehlo/batch-context' })) as ReviewContext;
   const record = await store.getBatch(batchId);
+  // A later drawing has begun, and it knows more.
+  if (mine !== drawings) return;
   document.body.classList.toggle('is-empty', record === null);
   if (record === null) {
     shown = null;
@@ -153,7 +165,6 @@ async function render(): Promise<void> {
     region('batch-from').textContent = 'Ask your agent to send it for review again.';
     return;
   }
-  const context = (await ask({ type: 'ehlo/batch-context' })) as ReviewContext;
   const build = (): Review => buildReview({ record, context, read, selected });
   let review = build();
   const seen = document.visibilityState === 'visible';
@@ -231,9 +242,9 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && BATCHES_KEY in changes) run(render);
+  if (area === 'local' && BATCHES_KEY in changes) quietly();
 });
-document.addEventListener('visibilitychange', () => run(render));
+document.addEventListener('visibilitychange', quietly);
 window.addEventListener('hashchange', () => location.reload());
 setInterval(tick, 250);
 run(render);

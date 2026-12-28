@@ -47,7 +47,11 @@ export function createBrowser(run: string): Browser {
       const connection = connect(path);
       connection.on('error', (error: NodeJS.ErrnoException) => {
         if (!NOBODY_THERE.has(error.code ?? '')) {
-          reject(error);
+          reject(
+            new NotReachable(
+              `This computer did not let the command connect to ehlo (${error.code ?? error.message}). If an agent runs in a sandbox, it needs access to ${run}.`,
+            ),
+          );
           return;
         }
         rmSync(path, { force: true });
@@ -71,14 +75,19 @@ export function createBrowser(run: string): Browser {
   return {
     async choose(from) {
       const profiles: Profile[] = [];
+      let blocked: unknown = null;
       for (const instance of instancesIn(run)) {
-        const reply = await askOne(instance, { type: 'addresses' });
-        if (reply?.ok) profiles.push({ instance, info: reply.value as AddressesValue });
+        try {
+          const reply = await askOne(instance, { type: 'addresses' });
+          if (reply?.ok) profiles.push({ instance, info: reply.value as AddressesValue });
+        } catch (error) {
+          blocked ??= error;
+        }
       }
       const hasAll = ({ info }: Profile): boolean =>
         from.every((wanted) => info.addresses.some(({ address }) => sameAddress(address, wanted)));
       const chosen = profiles.find(hasAll) ?? profiles[0];
-      if (chosen === undefined) throw new NotReachable();
+      if (chosen === undefined) throw blocked ?? new NotReachable();
       return chosen;
     },
 

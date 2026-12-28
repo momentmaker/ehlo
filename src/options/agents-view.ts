@@ -182,6 +182,10 @@ function choicesForm(state: AgentsState, actions: AgentsActions): HTMLElement {
     const text = field(id).value.trim();
     return text === '' ? usual : Number(text);
   };
+  form.addEventListener('input', () => {
+    form.dataset.unsaved = '';
+    status.textContent = '';
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     void actions
@@ -194,6 +198,7 @@ function choicesForm(state: AgentsState, actions: AgentsActions): HTMLElement {
         (kept) => {
           field('agents-pause').value = String(kept.pauseSeconds);
           field('agents-limit').value = String(kept.dailyLimit);
+          delete form.dataset.unsaved;
           status.textContent = 'Saved.';
         },
         (error: unknown) => {
@@ -253,6 +258,14 @@ function logView(state: AgentsState, actions: AgentsActions): HTMLElement[] {
       ),
     ]),
   ];
+}
+
+// What was typed and not saved, or is being typed in, moves over to the new drawing.
+export function keepUnsaved(before: ParentNode, after: ParentNode): void {
+  const form = before.querySelector('form');
+  if (form === null) return;
+  const inUse = form.contains(form.ownerDocument.activeElement);
+  if (inUse || form.dataset.unsaved !== undefined) after.querySelector('form')?.replaceWith(form);
 }
 
 export function agentsView(state: AgentsState, actions: AgentsActions): HTMLElement {

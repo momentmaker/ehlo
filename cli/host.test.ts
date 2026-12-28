@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -92,6 +92,18 @@ describe('the host and the command', () => {
     const run = runDirectory();
     await expect(createBrowser(run).choose([])).rejects.toThrow(NotReachable);
     await expect(createBrowser(join(run, 'missing')).choose([])).rejects.toThrow(NotReachable);
+  });
+
+  it('say so when the system does not let them connect, and go on to the next', async () => {
+    const run = runDirectory();
+    const blocked = join(run, 'aaaaaaaa.sock');
+    await profile(run, 'aaaaaaaa', yes);
+    chmodSync(blocked, 0);
+    await expect(createBrowser(run).choose([])).rejects.toThrow(/EACCES|EPERM/);
+    await expect(createBrowser(run).choose([])).rejects.toThrow(NotReachable);
+    await profile(run, 'bbbbbbbb', () => yes(info('me@example.com')));
+    expect((await createBrowser(run).choose([])).instance).toBe('bbbbbbbb');
+    expect(existsSync(blocked)).toBe(true);
   });
 
   it('clear away what a crash left behind', async () => {

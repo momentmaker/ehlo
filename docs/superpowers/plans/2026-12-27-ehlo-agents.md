@@ -2,7 +2,8 @@
 
 Spec: `docs/superpowers/specs/2026-12-27-ehlo-agents-design.md`
 Branch: `agents`
-Status: approved on 2026-12-28. In progress.
+Status: built and reviewed on 2026-12-28. Waiting for the checks by hand (items 95 to 102 of
+`docs/manual-test.md`) and for the owner's OK to release.
 
 Each task starts with its failing tests and ends in a commit that passes `npm run check`.
 Nothing is published until all three parts are done, and nothing is released, published or
@@ -34,7 +35,7 @@ merged without its own OK.
       and by screen reader.
 - [x] **6. Options and toolbar panel.** Turn it on, choose the addresses, the pause and the daily
       limit, see the log.
-- [ ] **7. End to end** in Chrome for Testing with a stand-in for Resend: command, review,
+- [x] **7. End to end** in Chrome for Testing with a stand-in for Resend: command, review,
       edit, skip, approve, send, status. Then `/code-review`, and fix what it finds.
 
 ## Part 2: the terminal switch and MCP
@@ -64,3 +65,15 @@ merged without its own OK.
 Gmail's cutoff falls while this is on its branch. The store release waits until the released
 version has passed the manual checklist after the cutoff, so that an urgent fix is never
 stuck behind a store review of this.
+
+## What the review changed
+
+The review found 18 things, and all are fixed with a test each. The ones worth remembering:
+
+- `marked` hands text over unescaped after a tag such as `<kbd>`, so escaping its `html` tokens
+  is not enough. The text renderer escapes too, and a test looks at every element that comes out.
+- Handing a batch over again keeps what the person changed or skipped, unless the agent wrote
+  something new there.
+- A message that may have arrived is never called unsent, whatever a later try says.
+- What waits for the person is limited to 3 MB and the log to 1 MB, because a full store would
+  also break mail that is sent from Gmail.
