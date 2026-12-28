@@ -21,7 +21,7 @@ export const MAX_TO = 3;
 // Chrome drops a message of more than 1 MB from a program outside it.
 export const MAX_BATCH_BYTES = 900_000;
 
-const SIMILAR = 0.7;
+const SIMILAR = 0.6;
 const SIMILAR_MESSAGES = 3;
 const SHINGLE = 3;
 const TOO_SHORT_TO_COMPARE = 8;
