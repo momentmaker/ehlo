@@ -53,7 +53,24 @@ function slug(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function createFolder(batches: string) {
+export interface AddedDraft {
+  draftId: string;
+  replaced: boolean;
+}
+
+export interface Folder {
+  open(ref: string): Batch;
+  create(input: { id: string; name: string; agent: string; now: Date }): Batch;
+  // Notes which Chrome profile took the batch.
+  pin(batch: Batch, instance: string): Batch;
+  // Adds drafts, or replaces those of the same name. All of them, or none when one is wrong.
+  add(batch: Batch, files: { name: string; text: string }[]): AddedDraft[];
+  remove(batch: Batch, draftId: string): void;
+  read(batch: Batch): { drafts: BatchDraft[]; problems: FolderProblem[] };
+  list(): { batch: Batch; drafts: number }[];
+}
+
+export function createFolder(batches: string): Folder {
   function save(batch: Batch): void {
     const { id, name, agent, createdAt, instance } = batch;
     const target = join(batch.path, DETAILS);
@@ -115,11 +132,7 @@ export function createFolder(batches: string) {
       return pinned;
     },
 
-    // Adds drafts, or replaces those of the same name. All of them, or none when one is wrong.
-    add(
-      batch: Batch,
-      files: { name: string; text: string }[],
-    ): { draftId: string; replaced: boolean }[] {
+    add(batch: Batch, files: { name: string; text: string }[]): AddedDraft[] {
       const taken = new Map<string, string>();
       const ready = files.map(({ name, text }) => {
         const parsed = parseDraftFile(text);
@@ -181,5 +194,3 @@ export function createFolder(batches: string) {
     },
   };
 }
-
-export type Folder = ReturnType<typeof createFolder>;

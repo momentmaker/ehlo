@@ -1,5 +1,5 @@
 import { terminalIsOpen } from '../batch/agent-settings';
-import type { AddressesValue, AgentReply } from '../batch/bridge';
+import type { AddressesValue, AgentReply, HandedOver } from '../batch/bridge';
 import { isBatchId, readProposal } from '../batch/proposal';
 import type { BatchRunner } from './batch-runner';
 
@@ -59,10 +59,15 @@ export function createAgentRequests(
         : runner.sendFromTerminal(proposal));
       if (!answer.ok) return answer;
       // The batch is kept or already being sent. Saying no now would make an agent start again.
-      await deps.showBatch(proposal.id).catch((error: unknown) => {
-        console.warn('ehlo: could not open the review page', error);
-      });
-      return { ok: true, value: answer.view };
+      const opened = await deps.showBatch(proposal.id).then(
+        () => true,
+        (error: unknown) => {
+          console.warn('ehlo: could not open the review page', error);
+          return false;
+        },
+      );
+      const value: HandedOver = { ...answer.view, opened };
+      return { ok: true, value };
     }
     return { ok: false, error: NOT_UNDERSTOOD };
   };

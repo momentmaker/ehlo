@@ -58,16 +58,23 @@ describe('requests from the command', () => {
 
   it('opens the review page once a batch is accepted', async () => {
     const { ask, showBatch } = setup();
-    expect(await ask({ type: 'review', batch: BATCH })).toEqual({ ok: true, value: VIEW });
+    expect(await ask({ type: 'review', batch: BATCH })).toEqual({
+      ok: true,
+      value: { ...VIEW, opened: true },
+    });
     expect(showBatch).toHaveBeenCalledWith(BATCH.id);
   });
 
   it.each(['review', 'send'])(
     'does not call %s refused when only the page failed to open',
     async (type) => {
+      // #given
       const { ask, showBatch } = setup();
       showBatch.mockRejectedValueOnce(new Error('Tabs cannot be edited right now'));
-      expect(await ask({ type, batch: BATCH })).toEqual({ ok: true, value: VIEW });
+      // #when
+      const reply = await ask({ type, batch: BATCH });
+      // #then
+      expect(reply).toEqual({ ok: true, value: { ...VIEW, opened: false } });
     },
   );
 

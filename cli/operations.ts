@@ -1,4 +1,4 @@
-import type { AddressesValue, AgentReply } from '../src/batch/bridge';
+import type { AddressesValue, AgentReply, HandedOver } from '../src/batch/bridge';
 import { checkBatch, checkSize, recipientsOf } from '../src/batch/checks';
 import type { Problem } from '../src/batch/checks';
 import type { BatchView } from '../src/batch/record';
@@ -66,7 +66,22 @@ export function describeView(view: BatchView, now: number): string {
   ].join('\n');
 }
 
-export function createOperations(deps: OperationDeps) {
+export interface Operations {
+  addresses(): Promise<Outcome>;
+  create(name: string, agent: string): Promise<Outcome>;
+  add(ref: string, files: { name: string; text: string }[]): Promise<Outcome>;
+  remove(ref: string, draftId: string): Promise<Outcome>;
+  list(): Promise<Outcome>;
+  // Works without the browser too, and then says what it could not look at.
+  check(ref: string): Promise<Outcome>;
+  test(ref: string): Promise<Outcome>;
+  review(ref: string): Promise<Outcome>;
+  send(ref: string): Promise<Outcome>;
+  status(ref: string): Promise<Outcome>;
+  stop(ref: string): Promise<Outcome>;
+}
+
+export function createOperations(deps: OperationDeps): Operations {
   const { folder, browser } = deps;
 
   // Turns what can go wrong anywhere into an outcome.
@@ -226,7 +241,6 @@ export function createOperations(deps: OperationDeps) {
       });
     },
 
-    // Works without the browser too, and then says what it could not look at.
     check(ref: string): Promise<Outcome> {
       return attempt(async () => {
         const batch = folder.open(ref);
@@ -268,10 +282,16 @@ export function createOperations(deps: OperationDeps) {
     },
 
     review(ref: string): Promise<Outcome> {
-      return hand(ref, 'review', (value, batch) => ({
-        text: `The review page is open in Chrome. Nothing is sent until the person approves it there.\nSee what became of it with: ehlo batch status ${batch.ref}`,
-        data: { ...(value as BatchView) },
-      }));
+      return hand(ref, 'review', (value, batch) => {
+        const taken = value as HandedOver;
+        const where = taken.opened
+          ? 'The review page is open in Chrome. Nothing is sent until the person approves it there.'
+          : 'ehlo has the batch, but its page did not open. The person can open it from ehlo’s toolbar icon. Nothing is sent until they approve it there.';
+        return {
+          text: `${where}\nSee what became of it with: ehlo batch status ${batch.ref}`,
+          data: { ...taken },
+        };
+      });
     },
 
     send(ref: string): Promise<Outcome> {
@@ -285,5 +305,3 @@ export function createOperations(deps: OperationDeps) {
     stop: (ref: string): Promise<Outcome> => about(ref, 'stop'),
   };
 }
-
-export type Operations = ReturnType<typeof createOperations>;

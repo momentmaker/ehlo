@@ -193,6 +193,24 @@ describe('asking for review again', () => {
     expect(second?.since).toBe(1);
   });
 
+  it.each([
+    ['new words', (batch: BatchProposal) => (batch.messages[0]!.body = 'Typo fixed.')],
+    ['another name for the draft', (batch: BatchProposal) => (batch.messages[0]!.id = 'again')],
+  ])('leaves out someone the person skipped, whatever %s the agent gives', async (_what, alter) => {
+    // #given a message the person skipped
+    const t = await setup({ agents: { terminalUntil: START + HOUR } });
+    await t.runner.propose(proposal(2));
+    await t.runner.skip(ID, 1, 'm0', true);
+    // #when the agent alters it and sends from the terminal
+    const altered = proposal(2);
+    alter(altered);
+    await t.runner.sendFromTerminal(altered);
+    await t.tick();
+    // #then only the other one goes out
+    expect(await t.states()).toEqual(['skipped', 'sent']);
+    expect(t.send.mock.calls[0]?.[0].draft.to[0]?.address).toBe('person1@example.org');
+  });
+
   it('does not let the terminal send what the person skipped', async () => {
     const t = await setup({ agents: { terminalUntil: START + HOUR } });
     await t.runner.propose(proposal(2));
@@ -571,6 +589,39 @@ describe('never twice', () => {
     await t.runner.resume(ID, false);
     await t.tick();
     expect(t.keys()[1]).toBe(t.keys()[0]);
+  });
+
+  it('does not get stuck when Chrome closed after Stop, with a message on its way', async () => {
+    // #given a batch that was stopped with its first message on its way
+    const t = await approved();
+    t.send.mockImplementationOnce(() => new Promise(() => undefined));
+    await t.tick();
+    await t.runner.stop(ID, 'You stopped it.');
+    // #when Chrome starts again
+    await t.restart();
+    // #then it can go on, and the message keeps its key
+    expect(await t.states()).toEqual(['unknown', 'waiting', 'waiting']);
+    expect(await t.batch()).toMatchObject({ state: 'paused' });
+    expect(await t.runner.resume(ID, false)).toMatchObject({ ok: true });
+    await t.tick();
+    expect(t.keys()[1]).toBe(t.keys()[0]);
+  });
+
+  it('knows a finished batch even after the log has let go of it', async () => {
+    // #given a finished batch that later ones have pushed out of the log
+    const t = await approved({}, 1);
+    await t.tick();
+    const done = await t.batch();
+    for (let n = 0; n < 60; n += 1) {
+      const id = `3f0c1d3e-1111-4222-8333-${String(n).padStart(12, '0')}`;
+      await t.store.saveBatch({ ...done, id, changedAt: START + HOUR + n });
+    }
+    expect(await t.store.getBatch(ID)).toBeNull();
+    // #when it is handed over again
+    const again = await t.runner.propose(proposal(1));
+    // #then it is refused
+    expect(again.ok === false && again.error).toContain('over');
+    expect((await t.runner.status(ID)).ok).toBe(false);
   });
 
   it('does not send again when Continue is pressed twice', async () => {

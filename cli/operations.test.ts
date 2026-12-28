@@ -145,6 +145,16 @@ describe('review', () => {
     ]);
   });
 
+  it('does not say the page is open when it is not', async () => {
+    // #given
+    const ref = await batchOf(DRAFT);
+    t.control.opened = false;
+    // #when
+    const { text } = await t.operations.review(ref);
+    // #then
+    expect(text).toContain('did not open');
+  });
+
   it('hands nothing over that has a mistake in it', async () => {
     const ref = await batchOf(DRAFT, DRAFT);
     const outcome = await t.operations.review(ref);

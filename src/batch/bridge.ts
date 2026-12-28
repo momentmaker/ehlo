@@ -1,3 +1,4 @@
+import type { BatchView } from './record';
 import type { BatchProposal } from './types';
 
 // What the command and the extension say to each other. Both are built from this file, and
@@ -24,6 +25,12 @@ export interface AddressesValue {
   dailyLimit: number;
   pauseSeconds: number;
   terminal: boolean;
+}
+
+// The answer to a batch that was taken.
+export interface HandedOver extends BatchView {
+  // Whether its page could be shown to the person.
+  opened: boolean;
 }
 
 export type FromExtension =

@@ -48,10 +48,14 @@ export function isOver(record: BatchRecord): boolean {
   return OVER.has(record.state);
 }
 
-function newMessage(draft: BatchDraft, since: number): BatchMessage {
+function newMessage(
+  draft: BatchDraft,
+  since: number,
+  state: MessageState = 'waiting',
+): BatchMessage {
   return {
     ...draft,
-    state: 'waiting',
+    state,
     detail: null,
     at: null,
     edited: false,
@@ -94,6 +98,14 @@ export function renewRecord(
   now: number,
 ): BatchRecord {
   const { createdAt } = record;
+  const skipped = record.messages.filter((message) => message.state === 'skipped');
+  const leftOut = new Set(
+    skipped.flatMap((message) => message.to.map(({ address }) => address.toLowerCase())),
+  );
+  // Other words, or another name for the draft, do not undo a decision about a person.
+  const isLeftOut = (draft: BatchDraft): boolean =>
+    skipped.some((message) => message.id === draft.id) ||
+    draft.to.some(({ address }) => leftOut.has(address.toLowerCase()));
   const revision = record.revision + 1;
   return {
     ...newRecord(proposal, now),
@@ -101,7 +113,8 @@ export function renewRecord(
     revision,
     messages: proposal.messages.map((draft) => {
       const known = record.messages.find((message) => message.id === draft.id);
-      return known && sameDraft(draft, known.given ?? known) ? known : newMessage(draft, revision);
+      if (known && sameDraft(draft, known.given ?? known)) return known;
+      return newMessage(draft, revision, isLeftOut(draft) ? 'skipped' : 'waiting');
     }),
   };
 }

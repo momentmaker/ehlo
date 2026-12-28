@@ -86,7 +86,8 @@ export function createBrowser(run: string): Browser {
       }
       const hasAll = ({ info }: Profile): boolean =>
         from.every((wanted) => info.addresses.some(({ address }) => sameAddress(address, wanted)));
-      const chosen = profiles.find(hasAll) ?? profiles[0];
+      // The one that could not be asked may be the one that has these addresses.
+      const chosen = profiles.find(hasAll) ?? (blocked === null ? profiles[0] : undefined);
       if (chosen === undefined) throw blocked ?? new NotReachable();
       return chosen;
     },
