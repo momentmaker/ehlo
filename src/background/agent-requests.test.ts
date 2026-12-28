@@ -62,6 +62,15 @@ describe('requests from the command', () => {
     expect(showBatch).toHaveBeenCalledWith(BATCH.id);
   });
 
+  it.each(['review', 'send'])(
+    'does not call %s refused when only the page failed to open',
+    async (type) => {
+      const { ask, showBatch } = setup();
+      showBatch.mockRejectedValueOnce(new Error('Tabs cannot be edited right now'));
+      expect(await ask({ type, batch: BATCH })).toEqual({ ok: true, value: VIEW });
+    },
+  );
+
   it('opens nothing when the batch is refused', async () => {
     const { ask, runner, showBatch } = setup();
     runner.propose.mockResolvedValueOnce({ ok: false, error: 'no' } as never);

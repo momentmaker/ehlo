@@ -1,13 +1,15 @@
 import { terminalIsOpen } from '../batch/agent-settings';
 import type { AgentSettings } from '../batch/agent-settings';
-import { checkBatch, recipientsOf } from '../batch/checks';
+import { checkBatch, checkSize, recipientsOf, sizeOf } from '../batch/checks';
 import type { CheckContext } from '../batch/checks';
 import { parseContacts } from '../batch/draft-file';
 import {
   changeMessage,
+  fieldsOf,
   idempotencyKey,
   isOver,
   newRecord,
+  renewRecord,
   REPEAT_IS_SAFE_FOR_MS,
   viewOf,
 } from '../batch/record';
@@ -61,6 +63,9 @@ const ONE_AT_A_TIME = 'Another batch is being sent. Wait for it, or stop it firs
 const TERMINAL_OFF =
   "Sending from the command line is turned off. Ask for review instead (ehlo batch review), or the person can allow it in ehlo's options.";
 
+// What may wait for the person at one time, out of the 10 MB Chrome gives the extension.
+const MOST_WAITING_BYTES = 3_000_000;
+const ON_ITS_WAY = 'A message is still on its way. Try again in a moment.';
 const NO_ANSWER = 'Resend gave no answer.';
 
 const WHAT_BECAME: Record<BatchState, string> = {
@@ -78,6 +83,10 @@ function refuse(error: string): Refusal {
 
 function toSend(record: BatchRecord): BatchMessage[] {
   return record.messages.filter((message) => message.state !== 'skipped');
+}
+
+function isOnItsWay(record: BatchRecord): boolean {
+  return record.messages.some((message) => message.state === 'sending');
 }
 
 function mistakesIn(drafts: BatchDraft[], context: CheckContext): string | null {
@@ -291,7 +300,9 @@ export function createBatchRunner(deps: RunnerDeps) {
           detail: null,
           unsureSince: null,
         });
-        if (!sent.messages.some((other) => other.state === 'waiting')) {
+        if (isOver(record)) {
+          await save(sent);
+        } else if (!sent.messages.some((other) => other.state === 'waiting')) {
           await save(sent, { state: 'done', note: null, nextAt: null });
         } else if (record.state === 'sending') {
           const nextAt = now + (await store.getSettings()).pauseSeconds * 1000;
@@ -307,15 +318,18 @@ export function createBatchRunner(deps: RunnerDeps) {
       const people = message.to.map((contact) => contact.address).join(', ');
       const note = unknown
         ? `Resend gave no answer about the message to ${people}. It may have been sent. Trying again is safe for a day: Resend knows the message and will not send it twice.`
-        : `The message to ${people} was not sent. ${detail}`;
+        : mayHaveArrived
+          ? `The message to ${people} was refused this time, but an earlier try may have arrived. ${detail}`
+          : `The message to ${people} was not sent. ${detail}`;
       if (!unknown) await store.countRecipients(-cost, now);
       const failed = changeMessage(record, message.id, {
-        state: unknown ? 'unknown' : 'failed',
+        state: unknown || mayHaveArrived ? 'unknown' : 'failed',
         at: now,
         detail,
         ...(unknown || mayHaveArrived ? {} : { unsureSince: null }),
       });
-      await pause(failed, note);
+      if (isOver(record)) await save(failed);
+      else await pause(failed, note);
     });
   }
 
@@ -325,6 +339,7 @@ export function createBatchRunner(deps: RunnerDeps) {
     work: (record: BatchRecord) => Promise<BatchAnswer> | BatchAnswer,
   ): Promise<BatchAnswer> {
     return inTurn(async () => {
+      await store.expireBatches(deps.now());
       const record = await store.getBatch(batchId);
       if (!record) return refuse(NO_SUCH_BATCH);
       if (record.state !== 'review') return refuse(`This batch ${WHAT_BECAME[record.state]}.`);
@@ -342,12 +357,20 @@ export function createBatchRunner(deps: RunnerDeps) {
     if (existing && existing.state !== 'review') {
       return refuse(`This batch ${WHAT_BECAME[existing.state]}. Start a new one.`);
     }
-    const mistakes = mistakesIn(proposal.messages, now.check);
+    const mistakes = mistakesIn(proposal.messages, now.check) ?? checkSize(proposal.messages);
     if (mistakes !== null) return refuse(mistakes);
-    const record = newRecord(proposal, deps.now());
-    if (!existing) return { ok: true, record };
-    const { createdAt, revision } = existing;
-    return { ok: true, record: { ...record, createdAt, revision: revision + 1 } };
+    const record = existing
+      ? renewRecord(existing, proposal, deps.now())
+      : newRecord(proposal, deps.now());
+    const others = (await store.getBatches()).filter(
+      (other) => other.id !== record.id && !isOver(other),
+    );
+    if (sizeOf([record, ...others]) > MOST_WAITING_BYTES) {
+      return refuse(
+        'Too much is waiting for the person already. They have to send or turn down a batch first.',
+      );
+    }
+    return { ok: true, record };
   }
 
   return {
@@ -357,6 +380,7 @@ export function createBatchRunner(deps: RunnerDeps) {
       copies: boolean;
       leftToday: number;
     }> {
+      await inTurn(() => store.expireBatches(deps.now()));
       const { agents, allowed, copies, check } = await situation();
       return { settings: agents, identities: allowed, copies, leftToday: check.leftToday ?? 0 };
     },
@@ -380,7 +404,10 @@ export function createBatchRunner(deps: RunnerDeps) {
       return change(batchId, revision, (record) => {
         const to = parseContacts(fields.to);
         if (to === null) return refuse('ehlo cannot read the addresses in To.');
+        const message = record.messages.find(({ id }) => id === messageId);
+        if (!message) return refuse(CHANGED);
         const edited = changeMessage(record, messageId, {
+          given: message.given ?? fieldsOf(message),
           from: fields.from,
           to,
           subject: fields.subject.replace(/\s+/g, ' ').trim(),
@@ -428,6 +455,7 @@ export function createBatchRunner(deps: RunnerDeps) {
     // Goes on with a paused batch. What failed is tried again, or skipped.
     resume(batchId: string, skipFailed: boolean): Promise<BatchAnswer> {
       return inTurn(async () => {
+        await store.expireBatches(deps.now());
         const record = await store.getBatch(batchId);
         if (!record) return refuse(NO_SUCH_BATCH);
         if (record.state !== 'paused') {
@@ -437,13 +465,13 @@ export function createBatchRunner(deps: RunnerDeps) {
         if (!now.agents.enabled) return refuse(AGENTS_OFF);
         if (await anotherIsGoing(batchId)) return refuse(ONE_AT_A_TIME);
 
+        if (isOnItsWay(record)) return refuse(ON_ITS_WAY);
         const messages = record.messages.map((message): BatchMessage => {
           if (message.state === 'failed') {
-            if (skipFailed) return { ...message, state: 'skipped' };
-            // A refused try cannot have arrived, so the next is a new one. After a try that may
-            // have arrived the key stays, whatever came later.
-            const attempt = message.attempt + (message.unsureSince === null ? 1 : 0);
-            return { ...message, state: 'waiting', attempt };
+            // A refused try cannot have arrived, so the next one is new and gets its own key.
+            return skipFailed
+              ? { ...message, state: 'skipped' }
+              : { ...message, state: 'waiting', attempt: message.attempt + 1 };
           }
           if (message.state === 'unknown') {
             return skipFailed
@@ -467,6 +495,7 @@ export function createBatchRunner(deps: RunnerDeps) {
         if (record.state === 'sending' || isOver(record)) {
           return refuse(`This batch ${WHAT_BECAME[record.state]}.`);
         }
+        if (isOnItsWay(record)) return refuse(ON_ITS_WAY);
         const messages = record.messages.map((message): BatchMessage =>
           message.state === 'waiting' ? { ...message, state: 'skipped' } : message,
         );
@@ -486,6 +515,9 @@ export function createBatchRunner(deps: RunnerDeps) {
         if (!terminalIsOpen(now.agents, deps.now())) return refuse(TERMINAL_OFF);
         const accepted = await accept(proposal, now);
         if (!accepted.ok) return accepted;
+        // The person may have changed or skipped some of it while it waited for review.
+        const mistakes = mistakesIn(toSend(accepted.record), now.check);
+        if (mistakes !== null) return refuse(mistakes);
         if (await anotherIsGoing(proposal.id)) return refuse(ONE_AT_A_TIME);
         await store.saveSettings({ terminalUntil: null });
         return begin(accepted.record, now.countdownMs, { approvedBy: 'terminal' });
@@ -511,6 +543,9 @@ export function createBatchRunner(deps: RunnerDeps) {
       let sent = 0;
       try {
         for (const message of messages) {
+          if (!(await store.getSettings()).enabled) {
+            return refuse(`The test stopped after ${sent} of ${messages.length}. ${AGENTS_OFF}`);
+          }
           const identity = now.allowed.find((one) => sameAddress(one.address, message.from));
           if (!identity) return refuse(`The command may not send from ${message.from}.`);
           const people = message.to.map((contact) => contact.address).join(', ');
@@ -535,6 +570,12 @@ export function createBatchRunner(deps: RunnerDeps) {
         testing = false;
       }
       return { ok: true, sent, to: [...to] };
+    },
+
+    // Lets go of what nobody has answered. The connection to the command keeps the worker running,
+    // so this cannot wait for the next start.
+    tidy(): Promise<void> {
+      return inTurn(() => store.expireBatches(deps.now()));
     },
 
     pauseAll(note: string): Promise<void> {

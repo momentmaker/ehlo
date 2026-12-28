@@ -1,4 +1,4 @@
-import type { BatchDraft, BatchProposal } from './types';
+import type { BatchDraft, BatchProposal, DraftFields } from './types';
 
 // unknown: the request went out and no answer came back, so the message may have been sent.
 export type MessageState = 'waiting' | 'sending' | 'sent' | 'failed' | 'unknown' | 'skipped';
@@ -11,6 +11,10 @@ export interface BatchMessage extends BatchDraft {
   detail: string | null;
   at: number | null;
   edited: boolean;
+  // What the agent wrote, once the person has changed it.
+  given: DraftFields | null;
+  // The revision in which the agent put it here.
+  since: number;
   // Part of the key that keeps Resend from sending a message twice.
   attempt: number;
   // When a try whose outcome is still unknown was made.
@@ -44,6 +48,28 @@ export function isOver(record: BatchRecord): boolean {
   return OVER.has(record.state);
 }
 
+function newMessage(draft: BatchDraft, since: number): BatchMessage {
+  return {
+    ...draft,
+    state: 'waiting',
+    detail: null,
+    at: null,
+    edited: false,
+    given: null,
+    since,
+    attempt: 1,
+    unsureSince: null,
+  };
+}
+
+export function fieldsOf({ from, to, subject, body }: DraftFields): DraftFields {
+  return { from, to, subject, body };
+}
+
+function sameDraft(a: DraftFields, b: DraftFields): boolean {
+  return JSON.stringify(fieldsOf(a)) === JSON.stringify(fieldsOf(b));
+}
+
 export function newRecord(proposal: BatchProposal, now: number): BatchRecord {
   return {
     id: proposal.id,
@@ -56,15 +82,27 @@ export function newRecord(proposal: BatchProposal, now: number): BatchRecord {
     note: null,
     approvedBy: null,
     nextAt: null,
-    messages: proposal.messages.map((draft) => ({
-      ...draft,
-      state: 'waiting',
-      detail: null,
-      at: null,
-      edited: false,
-      attempt: 1,
-      unsureSince: null,
-    })),
+    messages: proposal.messages.map((draft) => newMessage(draft, 1)),
+  };
+}
+
+// The same batch, handed over again before it was approved. What the person changed or skipped
+// stays, except where the agent has written something new.
+export function renewRecord(
+  record: BatchRecord,
+  proposal: BatchProposal,
+  now: number,
+): BatchRecord {
+  const { createdAt } = record;
+  const revision = record.revision + 1;
+  return {
+    ...newRecord(proposal, now),
+    createdAt,
+    revision,
+    messages: proposal.messages.map((draft) => {
+      const known = record.messages.find((message) => message.id === draft.id);
+      return known && sameDraft(draft, known.given ?? known) ? known : newMessage(draft, revision);
+    }),
   };
 }
 
@@ -83,7 +121,10 @@ export function changeMessage(
 
 // The log keeps who was written to and what became of it, not what was said.
 export function withoutText(record: BatchRecord): BatchRecord {
-  return { ...record, messages: record.messages.map((message) => ({ ...message, body: '' })) };
+  return {
+    ...record,
+    messages: record.messages.map((message) => ({ ...message, body: '', given: null })),
+  };
 }
 
 export function idempotencyKey(batchId: string, message: BatchMessage): string {

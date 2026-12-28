@@ -1,6 +1,7 @@
 import type { KeyValueArea } from '../settings/store';
 import { normalizeAgentSettings } from './agent-settings';
 import type { AgentSettings } from './agent-settings';
+import { sizeOf } from './checks';
 import { isOver, MAX_BATCHES, UNSENT_FOR_MS, withoutText } from './record';
 import type { BatchRecord } from './record';
 
@@ -14,14 +15,26 @@ function dayOf(now: number): string {
   return new Date(now).toISOString().slice(0, 10);
 }
 
+// Chrome gives the extension 10 MB for everything it keeps, and a full store would also break
+// the mail that is sent from Gmail. So the log is limited by its size too.
+const MAX_LOG_BYTES = 1_000_000;
+
 function kept(records: BatchRecord[]): BatchRecord[] {
   let room = MAX_BATCHES;
+  let bytes = MAX_LOG_BYTES;
   return [...records]
     .sort((a, b) => b.changedAt - a.changedAt)
-    .filter((record) => !isOver(record) || room-- > 0);
+    .filter((record) => {
+      if (!isOver(record)) return true;
+      room -= 1;
+      bytes -= sizeOf(record);
+      return room >= 0 && bytes >= 0;
+    });
 }
 
 export function createBatchStore(area: KeyValueArea) {
+  let lastChange: Promise<unknown> = Promise.resolve();
+
   async function read(key: string): Promise<unknown> {
     return (await area.get([key]))[key];
   }
@@ -41,13 +54,19 @@ export function createBatchStore(area: KeyValueArea) {
       return normalizeAgentSettings(await read(AGENT_SETTINGS_KEY));
     },
 
-    async saveSettings(change: Partial<AgentSettings>): Promise<AgentSettings> {
-      const settings = normalizeAgentSettings({
-        ...normalizeAgentSettings(await read(AGENT_SETTINGS_KEY)),
-        ...change,
+    // One after the other: a change that read the settings before another was written would put
+    // back what that one changed, such as the switch for sending without review.
+    saveSettings(change: Partial<AgentSettings>): Promise<AgentSettings> {
+      const saved = lastChange.then(async () => {
+        const settings = normalizeAgentSettings({
+          ...normalizeAgentSettings(await read(AGENT_SETTINGS_KEY)),
+          ...change,
+        });
+        await area.set({ [AGENT_SETTINGS_KEY]: settings });
+        return settings;
       });
-      await area.set({ [AGENT_SETTINGS_KEY]: settings });
-      return settings;
+      lastChange = saved.catch(() => undefined);
+      return saved;
     },
 
     getBatches: readBatches,

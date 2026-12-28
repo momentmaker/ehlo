@@ -75,6 +75,35 @@ describe('the batch store', () => {
     });
   });
 
+  it('does not lose one of two changes made at the same moment', async () => {
+    const store = createBatchStore(memoryArea());
+    await store.saveSettings({ enabled: true, terminalUntil: 5 });
+    await Promise.all([
+      store.saveSettings({ pauseSeconds: 60 }),
+      store.saveSettings({ terminalUntil: null }),
+      store.saveSettings({ dailyLimit: 9 }),
+    ]);
+    expect(await store.getSettings()).toMatchObject({
+      pauseSeconds: 60,
+      terminalUntil: null,
+      dailyLimit: 9,
+    });
+  });
+
+  it('keeps the log small whatever is in it', async () => {
+    const store = createBatchStore(memoryArea());
+    const long = record(1).messages.map((message) => ({
+      ...message,
+      subject: 'x'.repeat(400_000),
+    }));
+    for (let n = 1; n <= 9; n += 1) {
+      await store.saveBatch(record(n, { state: 'done', messages: long }));
+    }
+    const kept = await store.getBatches();
+    expect(JSON.stringify(kept).length).toBeLessThan(1_500_000);
+    expect(kept[0]?.name).toBe('b9');
+  });
+
   it('keeps the name it gave this browser', async () => {
     const store = createBatchStore(memoryArea());
     expect(await store.getInstance(() => 'ab12cd34')).toBe('ab12cd34');

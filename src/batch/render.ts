@@ -23,6 +23,11 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
+// For text that marked hands over. What is already an entity stays one: it cannot make a tag.
+function escapeText(text: string): string {
+  return escapeHtml(text).replace(/&amp;(#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]{1,31});/gi, '&$1;');
+}
+
 // Works without a page, because the service worker has none. A draft comes from outside ehlo, so
 // its HTML is shown as text and only a few kinds of link are made.
 export function renderBody(markdown: string): RenderedBody {
@@ -30,6 +35,15 @@ export function renderBody(markdown: string): RenderedBody {
   const renderer: RendererObject = {
     html({ text, block }) {
       return block ? `<p>${escapeHtml(text.trim())}</p>\n` : escapeHtml(text);
+    },
+    // After an HTML tag such as <kbd> or <pre>, marked passes text on as it is, tags and all.
+    text(token) {
+      return 'tokens' in token && token.tokens
+        ? this.parser.parseInline(token.tokens)
+        : escapeText(token.text);
+    },
+    checkbox({ checked }) {
+      return checked ? '☑ ' : '☐ ';
     },
     link({ href, text, tokens }) {
       const shown = this.parser.parseInline(tokens);

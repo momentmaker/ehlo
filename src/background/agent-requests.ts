@@ -58,7 +58,10 @@ export function createAgentRequests(
         ? runner.propose(proposal)
         : runner.sendFromTerminal(proposal));
       if (!answer.ok) return answer;
-      await deps.showBatch(proposal.id);
+      // The batch is kept or already being sent. Saying no now would make an agent start again.
+      await deps.showBatch(proposal.id).catch((error: unknown) => {
+        console.warn('ehlo: could not open the review page', error);
+      });
       return { ok: true, value: answer.view };
     }
     return { ok: false, error: NOT_UNDERSTOOD };

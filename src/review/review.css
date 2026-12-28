@@ -55,8 +55,8 @@ body {
 .rail li + li::before {
   position: absolute;
   top: -18px;
-  left: 28.5px;
-  width: 1px;
+  left: 28px;
+  width: 2px;
   height: 28px;
   background: var(--field-line);
   content: '';
