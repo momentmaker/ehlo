@@ -41,6 +41,13 @@ describe('privacyPage', () => {
     expect(text(COUNTED)).toContain('Removing the extension removes all of it.');
   });
 
+  it('says what the command on your computer is told, and what it never gets', () => {
+    expect(text(COUNTED)).toContain('Agents are off unless you turn them on');
+    expect(text(COUNTED)).toContain(
+      'never given your key, your signatures, or anything from Gmail',
+    );
+  });
+
   it('describes the counter when the site counts visits', () => {
     expect(text(COUNTED)).toContain('Umami');
     expect(text(COUNTED)).toContain('Do Not Track');

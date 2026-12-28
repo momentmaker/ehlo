@@ -10,41 +10,45 @@ merged without its own OK.
 
 ## Part 1: review in the browser
 
-- [ ] **1. Drafts and checks** (`src/batch/`, pure). Read a draft file, render its Markdown with
+- [x] **1. Drafts and checks** (`src/batch/`, pure). Read a draft file, render its Markdown with
       HTML escaped, run the checks, count recipients against the day's limit.
       Tests: every refusal in spec section 5, a Markdown link that is not a placeholder,
       `javascript:` links, a script tag in a body, a batch that just fits the day and one that
       just does not.
-- [ ] **2. The queue** (`src/background/batch-runner.ts`). Countdown, the person's own pause between
+- [x] **2. The queue** (`src/background/batch-runner.ts`). Countdown, the person's own pause between
       messages, stop, pause on
       failure, the log, the daily count.
       Tests: a worker that dies before, during and after a request never sends twice; an
       unknown outcome older than 24 hours is not retried; stop during the countdown sends
       nothing; an old revision cannot be approved.
-- [ ] **3. The channel** (`cli/host`, `src/background/agent-port.ts`). Framing, socket, setup,
+- [x] **3. The channel** (`cli/host`, `src/background/agent-port.ts`). Framing, socket, setup,
       optional permission, closing the connection when the permission or the feature goes.
       Tests: split and joined frames, a message over 1 MB, two Chrome profiles at once, a
       stale socket, a Gmail-page script trying to approve.
-      By hand: press Allow, and see whether the running worker connects.
-- [ ] **4. The command** (`cli/`). The commands of spec section 5 except `send`, with `--json`,
+      By hand: press Allow, and see whether the running worker connects. If it does not, the
+      options page waits for Chrome to restart the worker and then connects: seen to take 38
+      seconds with a worker that could not connect.
+- [x] **4. The command** (`cli/`). The commands of spec section 5 except `send`, with `--json`,
       built into one file by the existing esbuild setup.
-- [ ] **5. The review page** (`src/review/`), in ehlo's own look, light and dark, by keyboard
+- [x] **5. The review page** (`src/review/`), in ehlo's own look, light and dark, by keyboard
       and by screen reader.
-- [ ] **6. Options and toolbar panel.** Turn it on, choose the addresses, the pause and the daily
+- [x] **6. Options and toolbar panel.** Turn it on, choose the addresses, the pause and the daily
       limit, see the log.
 - [ ] **7. End to end** in Chrome for Testing with a stand-in for Resend: command, review,
       edit, skip, approve, send, status. Then `/code-review`, and fix what it finds.
 
 ## Part 2: the terminal switch and MCP
 
-- [ ] **8. The switch** and `ehlo batch send`: one batch or one hour, on the icon, refused by
+- [x] **8. The switch** and `ehlo batch send`: one batch or one hour, on the icon, refused by
       the extension and not only by the command when it is off.
-- [ ] **9. `ehlo mcp`:** the same operations as tools. Read the current MCP documentation
-      before choosing between its SDK and a small server of our own.
+- [x] **9. `ehlo mcp`:** the same operations as tools. Read the current MCP documentation
+      before choosing between its SDK and a small server of our own. Chosen: our own, four
+      methods, tried with the official clients of both generations. The SDK would have brought
+      two libraries into a command that has none.
 
 ## Part 3: words
 
-- [ ] **10.** `docs/agents.md` and its page on the site, `ehlo guide`, `llms.txt`, README,
+- [x] **10.** `docs/agents.md` and its page on the site, `ehlo guide`, `llms.txt`, README,
       `SECURITY.md`, the privacy page and its date, `site/permissions.ts` (the site does not
       build without a sentence for the new permission), the store's purpose statement and
       permission table, `docs/manual-test.md`, the changelog.

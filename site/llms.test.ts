@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import agents from '../docs/agents.md?raw';
 import cloudflare from '../docs/dns-cloudflare.md?raw';
 import setup from '../docs/setup.md?raw';
 import { SITE } from './config';
 import { llmsFullText, llmsText } from './llms';
 
 const short = llmsText(SITE);
-const full = llmsFullText({ setup, cloudflare, site: SITE });
+const full = llmsFullText({ setup, cloudflare, agents, site: SITE });
 const headings = (markdown: string) => markdown.split('\n').filter((line) => /^##+ /.test(line));
 
 describe('llmsText', () => {
@@ -44,6 +45,11 @@ describe('llmsText', () => {
     expect(steps).not.toContain('Chrome Web Store:');
   });
 
+  it('sends an assistant that is asked to write mail to the rules for that', () => {
+    expect(short).toContain('https://ehlo.orchurate.com/agents.txt');
+    expect(short).toContain('write only to people they named');
+  });
+
   it('links only with full addresses, which an assistant can open', () => {
     expect(short).not.toMatch(/\]\((?!https:\/\/)/);
     expect(short).toContain('(https://ehlo.orchurate.com/llms-full.txt)');
@@ -56,7 +62,7 @@ describe('llmsFullText', () => {
   });
 
   it('holds every section of both guide documents', () => {
-    for (const heading of [...headings(setup), ...headings(cloudflare)])
+    for (const heading of [...headings(setup), ...headings(cloudflare), ...headings(agents)])
       expect(full).toContain(heading);
   });
 

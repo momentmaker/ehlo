@@ -29,6 +29,10 @@ This file is for an AI assistant helping someone install and set up ehlo. The wh
 - When something fails, look in the guide's table "If something goes wrong" before guessing.
 - A message sent through ehlo is not in Gmail's Sent folder. ehlo sends a copy to the person's own Gmail address, and the guide explains the filter that files those copies.
 
+## Writing mail for someone who already uses ehlo
+
+That is another task, with its own rules: ${at}/agents.txt. In short, you draft with the \`ehlo\` command, the person approves in their browser, and you write only to people they named.
+
 ## The steps
 
 1. Verify the domain in Resend by adding the DNS records it lists.
@@ -41,6 +45,7 @@ This file is for an AI assistant helping someone install and set up ehlo. The wh
 
 - [Setup guide](${at}/guide/)
 - [Resend's records in Cloudflare](${at}/guide/cloudflare/)
+- [Letting an agent write mail](${at}/guide/agents/)
 - [Privacy](${at}/privacy/)
 - [Source code](${site.repoUrl})
 - [Everything in one file](${at}/llms-full.txt)
@@ -60,8 +65,11 @@ function absolute(markdown: string, origin: string): string {
 export function llmsFullText(input: {
   setup: string;
   cloudflare: string;
+  agents: string;
   site: SiteConfig;
 }): string {
-  const documents = [input.setup, input.cloudflare].map((one) => absolute(one, input.site.origin));
+  const documents = [input.setup, input.cloudflare, input.agents].map((one) =>
+    absolute(one, input.site.origin),
+  );
   return [llmsText(input.site), ...documents].join('\n---\n\n');
 }

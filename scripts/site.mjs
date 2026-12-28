@@ -25,6 +25,7 @@ const { siteFiles, SITE, STATIC_PATHS } = await import(pathToFileURL(PAGES_BUNDL
 const files = siteFiles({
   setup: await readFile('docs/setup.md', 'utf8'),
   cloudflare: await readFile('docs/dns-cloudflare.md', 'utf8'),
+  agents: await readFile('docs/agents.md', 'utf8'),
   manifest: JSON.parse(await readFile('manifest.json', 'utf8')),
   now: Date.now(),
   site: SITE,

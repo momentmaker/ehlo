@@ -4,7 +4,7 @@ import type { Page } from './layout';
 import { countsVisits } from './policy';
 
 // Change this whenever the words below change.
-export const PRIVACY_UPDATED = 'December 14, 2026';
+export const PRIVACY_UPDATED = 'December 28, 2026';
 
 function counted(site: SiteConfig): string {
   const host = escapeHtml(new URL(site.umamiScriptUrl).host);
@@ -35,6 +35,9 @@ export function privacyPage(site: SiteConfig): Page {
 <p>To send your attachments, ehlo fetches them from Gmail inside your own signed-in session. They go into the message and nowhere else.</p>
 <h3>What is kept, and where</h3>
 <p>Your addresses, names, colors, signatures, settings and Resend key are kept in Chrome's own storage for extensions, on your computer. The key is never given to Gmail's page. Removing the extension removes all of it.</p>
+<h3>If you turn on Agents</h3>
+<p>Agents are off unless you turn them on. Then the <code>ehlo</code> command on your own computer can hand drafts to the extension for you to approve. The two talk to each other on your computer, and nothing about it reaches the people who make ehlo. The command is told the addresses you chose for it, how much of your daily limit is left, and what became of its own batches. It is never given your key, your signatures, or anything from Gmail.</p>
+<p>The drafts are files in a folder on your computer, until you delete them. The extension keeps the text of a batch until it is over, or for seven days if you do not answer. After that it keeps who the last 50 batches went to, the subjects and the outcomes. The messages you approve go to Resend, like any other you send.</p>
 <h3>What ehlo does not do</h3>
 <p>It has no accounts and no sign-in with Google. It counts nothing and reports nothing. It shows no advertising, and no data is sold or shared, because none is collected.</p>
 <h2 id="website">This website</h2>

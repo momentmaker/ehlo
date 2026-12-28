@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import agents from '../docs/agents.md?raw';
 import cloudflare from '../docs/dns-cloudflare.md?raw';
 import setup from '../docs/setup.md?raw';
 import manifestText from '../manifest.json?raw';
@@ -12,6 +13,7 @@ import { contentSecurityPolicy } from './policy';
 const INPUT: SiteInput = {
   setup,
   cloudflare,
+  agents,
   manifest: JSON.parse(manifestText) as Manifest,
   now: Date.UTC(2026, 11, 14),
   site: SITE,
@@ -33,10 +35,12 @@ describe('siteFiles', () => {
       'index.html',
       'guide/index.html',
       'guide/cloudflare/index.html',
+      'guide/agents/index.html',
       'privacy/index.html',
       '404.html',
       'llms.txt',
       'llms-full.txt',
+      'agents.txt',
       'CNAME',
       'robots.txt',
       'sitemap.xml',

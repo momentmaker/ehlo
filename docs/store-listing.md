@@ -33,6 +33,8 @@ What you get
 • A color per address, so you see which one a message leaves as
 • A check of your domain's mail records (DKIM, SPF, DMARC) with plain advice for each gap
 • Several Gmail accounts, several domains
+• If you turn it on: an AI agent drafts, you read and approve every message, ehlo sends them one
+  at a time
 
 What it takes
 • Your own domain, with access to its DNS settings
@@ -85,19 +87,22 @@ Social preview** on the repository.
 ```
 ehlo lets a person keep sending email from an address on their own domain inside Gmail. It adds
 a From control to Gmail's compose window and, when one of the person's own addresses is chosen,
-sends the message through the person's own Resend account instead of through Gmail.
+sends the message through the person's own Resend account instead of through Gmail. The message
+is written in Gmail or, if the person turns this on, drafted by a program on their own computer
+and approved by them on ehlo's review page.
 ```
 
 **Why each permission is needed:**
 
-| Permission                                             | Justification                                                                                                                                               |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`                                              | Keeps the person's addresses, signatures, settings and Resend API key in the extension's own storage on their computer. Nothing is synced or sent anywhere. |
-| `scripting`                                            | Reads one value from Gmail's page (which Gmail account the tab is signed in to) and loads the bundled library that finds Gmail's compose windows.           |
-| `declarativeNetRequest`                                | A static rule that blocks the bundled InboxSDK library's usage reports to its maker, so that using ehlo reports nothing to anyone.                          |
-| Host `https://mail.google.com/*`                       | Gmail itself. The content script adds the From control to compose windows and reads the message the person is about to send.                                |
-| Host `https://mail-attachment.googleusercontent.com/*` | Where Gmail keeps attachments. The service worker downloads the attachments of the message being sent, so they can be included.                             |
-| Host `https://api.resend.com/*`                        | Resend's API. The message is posted there with the person's own key, so that Resend delivers it for their domain.                                           |
+| Permission                                             | Justification                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                              | Keeps the person's addresses, signatures, settings and Resend API key in the extension's own storage on their computer. Nothing is synced or sent anywhere.                                                                                                            |
+| `scripting`                                            | Reads one value from Gmail's page (which Gmail account the tab is signed in to) and loads the bundled library that finds Gmail's compose windows.                                                                                                                      |
+| `declarativeNetRequest`                                | A static rule that blocks the bundled InboxSDK library's usage reports to its maker, so that using ehlo reports nothing to anyone.                                                                                                                                     |
+| `nativeMessaging` (optional)                           | Asked for only when the person turns on Agents. It lets the ehlo command on their own computer hand the extension drafts of messages, which the person reads and approves before they are sent from their own address. The program gets no key and nothing from Gmail. |
+| Host `https://mail.google.com/*`                       | Gmail itself. The content script adds the From control to compose windows and reads the message the person is about to send.                                                                                                                                           |
+| Host `https://mail-attachment.googleusercontent.com/*` | Where Gmail keeps attachments. The service worker downloads the attachments of the message being sent, so they can be included.                                                                                                                                        |
+| Host `https://api.resend.com/*`                        | Resend's API. The message is posted there with the person's own key, so that Resend delivers it for their domain.                                                                                                                                                      |
 
 **Remote code:** No. All code is in the package, including the InboxSDK library and its page
 script (`pageWorld.js`).

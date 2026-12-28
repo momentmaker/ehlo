@@ -78,6 +78,20 @@ demo built from the extension's own code, and checks your domain's mail records.
 Also: a copy of everything you send, kept in Gmail under "Sent with ehlo"; several Gmail
 accounts; several domains, each with its own key.
 
+### An agent drafts, you approve
+
+Let an AI agent write to fifteen people, each with a message of their own. It drafts with the
+`ehlo` command, you read every message in the browser, and ehlo sends them one at a time from
+your address. The agent never holds your key and cannot read your mail.
+
+```sh
+npm install -g ehlo-cli
+ehlo setup
+```
+
+It is off until you turn on **Agents** in ehlo's options.
+[The guide to agents](https://ehlo.orchurate.com/guide/agents/) has the rest, including MCP.
+
 ## Install
 
 **[Add ehlo to Chrome](https://chromewebstore.google.com/detail/ehlo-send-mail-as-your-ow/inbkimnoaijaphbghaplhkanjdbeenbp)** from the Chrome Web Store. Chrome keeps it up to date by itself.
@@ -141,14 +155,15 @@ reads every address the library names (`src/gmail/inboxsdk-hosts.test.ts`).
 <details>
 <summary><b>What ehlo asks Chrome for, and why</b></summary>
 
-| Permission                              | Why                                                                                                                |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `storage`                               | Keeps your addresses, signatures, settings and Resend key in Chrome's own storage for extensions, on your computer |
-| `scripting`                             | Reads one value from Gmail's page, and loads the library that finds Gmail's compose windows                        |
-| `declarativeNetRequest`                 | Blocks that library's reports to its maker                                                                         |
-| `mail.google.com`                       | Gmail itself, where ehlo adds the From control and reads the message you are about to send                         |
-| `mail-attachment.googleusercontent.com` | Where Gmail keeps attachments. ehlo fetches yours to put them in the message                                       |
-| `api.resend.com`                        | Resend, which is handed the message together with your key                                                         |
+| Permission                                    | Why                                                                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `storage`                                     | Keeps your addresses, signatures, settings and Resend key in Chrome's own storage for extensions, on your computer |
+| `scripting`                                   | Reads one value from Gmail's page, and loads the library that finds Gmail's compose windows                        |
+| `declarativeNetRequest`                       | Blocks that library's reports to its maker                                                                         |
+| `nativeMessaging`, only if you turn on Agents | Lets the `ehlo` command on your computer hand ehlo drafts for you to approve                                       |
+| `mail.google.com`                             | Gmail itself, where ehlo adds the From control and reads the message you are about to send                         |
+| `mail-attachment.googleusercontent.com`       | Where Gmail keeps attachments. ehlo fetches yours to put them in the message                                       |
+| `api.resend.com`                              | Resend, which is handed the message together with your key                                                         |
 
 </details>
 
@@ -214,6 +229,12 @@ session, assembles the message, and posts it to Resend with your key.
 fake page, and by a [manual checklist](docs/manual-test.md) that is run against real Gmail
 before each release.
 
+An agent's batch takes another way in. The `ehlo` command writes drafts to `~/.ehlo`, and hands
+them to the service worker through a small program that Chrome starts (native messaging). The
+service worker checks them again, opens the review page, and after your approval sends them with
+the same code as any other message. Only the review page can approve: a script in Gmail's page
+or the command cannot.
+
 ## Development
 
 ```sh
@@ -221,6 +242,7 @@ npm install
 npm run check        # typecheck, lint, format check, tests
 npm run build        # the unpacked extension, in dist/
 npm run package      # ehlo-<version>.zip
+npm run build:cli    # the ehlo command, in dist-cli/
 npm run site:serve   # the website, built and served at http://localhost:4173/
 ```
 
@@ -229,6 +251,7 @@ Load `dist/` at `chrome://extensions` with Developer mode on.
 | Where                          | What                                                                                                                           |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | `src/`                         | The extension: Gmail page code, sending, settings, options and popup                                                           |
+| `cli/`                         | The `ehlo` command, published on npm as `ehlo-cli`. It shares `src/batch/` with the extension                                  |
 | `site/`                        | The website at [ehlo.orchurate.com](https://ehlo.orchurate.com). Its demo and its domain check import the extension's own code |
 | `store/`                       | The pictures for the Chrome Web Store listing and this page, drawn from the same code                                          |
 | `docs/`                        | The [setup guide](docs/setup.md), the [manual checklist](docs/manual-test.md), [how to release](docs/release.md)               |

@@ -6,6 +6,7 @@ import { renderMarkdown } from './markdown';
 export const GUIDE_PAGES: Record<string, string> = {
   'setup.md': '/guide/',
   'dns-cloudflare.md': '/guide/cloudflare/',
+  'agents.md': '/guide/agents/',
 };
 
 export function guidePage(path: string, source: string, description: string): Page {
