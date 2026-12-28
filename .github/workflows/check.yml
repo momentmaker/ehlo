@@ -21,4 +21,5 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - run: npm run build:cli
       - run: npm run site

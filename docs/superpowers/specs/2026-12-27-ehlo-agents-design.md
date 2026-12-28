@@ -52,7 +52,8 @@ What Resend's documents mean for the design:
   one wrong address in 25 reaches 4%. This is the reason for `test` and `check`.
 
 Still open: whether a running worker can connect in the same moment the person presses Allow.
-The spike could not press the button. If it cannot, ehlo reconnects when the worker restarts.
+The spike could not press the button. If it cannot, the options page waits for Chrome to
+restart the worker and connects then.
 
 ## 4. How it fits together
 

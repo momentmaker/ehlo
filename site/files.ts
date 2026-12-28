@@ -1,3 +1,4 @@
+import { AGENT_GUIDE } from '../cli/guide';
 import type { SiteConfig } from './config';
 import { guidePage } from './guide';
 import { homePage } from './home';
@@ -13,6 +14,7 @@ export { SITE } from './config';
 export interface SiteInput {
   setup: string;
   cloudflare: string;
+  agents: string;
   manifest: Manifest;
   now: number;
   site: SiteConfig;
@@ -49,6 +51,11 @@ export function sitePages(input: SiteInput): Page[] {
       input.cloudflare,
       "Resend's DNS records for a domain at Cloudflare, and the DMARC record, step by step.",
     ),
+    guidePage(
+      '/guide/agents/',
+      input.agents,
+      'Let an AI agent or a script draft your mail, read every message in the browser, and have ehlo send them from your own address, one at a time.',
+    ),
     privacyPage(input.site),
     notFoundPage(),
   ];
@@ -75,6 +82,7 @@ export function siteFiles(input: SiteInput): SiteFile[] {
     ...pages.map((page) => ({ path: filePath(page.path), content: layout(page, input.site) })),
     { path: 'llms.txt', content: llmsText(input.site) },
     { path: 'llms-full.txt', content: llmsFullText(input) },
+    { path: 'agents.txt', content: AGENT_GUIDE },
     { path: 'CNAME', content: `${new URL(input.site.origin).hostname}\n` },
     {
       path: 'robots.txt',

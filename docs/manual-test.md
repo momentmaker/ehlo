@@ -385,3 +385,38 @@ Tick each line only when you saw the expected result yourself.
 94. **Something of your own in the signature.** In a compose window, paste a picture from your
     computer at the end of the signature, then choose another address in From.
     Expected: the signature with your picture stays as you left it.
+
+## Agents
+
+Needs the `ehlo` command from the same commit: `npm run build:cli`, then
+`npm install -g ./dist-cli` and `ehlo setup --extension <the ID the options show>`. Write only to
+mailboxes of your own.
+
+95. **Nothing new for everyone else.** Update from the released version with Agents never turned
+    on.
+    Expected: Chrome shows no prompt and does not turn ehlo off. Sending from Gmail works as
+    before.
+96. **Turning it on.** In the options press **Turn on** under Agents and press **Allow**.
+    Expected: Chrome's dialog names cooperating native applications. The card says "command
+    connected" at once, or "starting" and then "command connected" within a minute. Pressing
+    **Deny** instead leaves Agents off, with a line that says why.
+97. **A batch.** Run `ehlo guide` past an agent of your choice and have it write to three
+    mailboxes of yours. Read, edit one, skip one, press Send.
+    Expected: the review page comes to the front by itself. Send stays gray until each message
+    was on screen. Two messages arrive, the edited one with your words, both from the ehlo
+    address with its signature. The copies are under **Sent with ehlo**. A reply to one joins the
+    conversation with its copy.
+98. **Stop.** Send a batch of three and press **Stop** during the countdown, then again after the
+    first message. Do the second one with `ehlo batch stop`.
+    Expected: nothing more is sent until you press **Continue**.
+99. **Chrome closed in the middle.** Send a batch of three and quit Chrome after the first. Open
+    it again.
+    Expected: nothing is sent by itself. The batch is paused in the toolbar panel. After
+    **Continue** each of the other two arrives once.
+100.  **Without review.** Run `ehlo batch send` with the switch off, then on.
+      Expected: refused first. Then the countdown page opens, the icon's ON goes away, and a
+      second `ehlo batch send` is refused.
+101.  **Gmail alongside.** While a batch is being sent, send a message from Gmail as usual.
+      Expected: both arrive.
+102.  **Turning it off.** Press **Turn off**, then run `ehlo addresses`.
+      Expected: "Cannot reach ehlo". Chrome's page for ehlo lists the permission no more.

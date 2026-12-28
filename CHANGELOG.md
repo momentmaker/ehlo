@@ -5,6 +5,18 @@ section from this file as the notes of its GitHub release.
 
 ## [Unreleased]
 
+- **Let an agent draft your mail, and approve it yourself.** The new `ehlo` command
+  (`npm install -g ehlo-cli`) lets an AI agent or a script write a batch of messages. You read
+  each one in the browser, change or skip any, and press Send once. ehlo sends them one at a
+  time from your own address, with your signature and a pause you choose. The agent never holds
+  your key and cannot read your mail. Works on macOS and Linux, also as an MCP server.
+- **Agents are off until you turn them on** in the options. Only then does Chrome ask for one
+  more permission, to talk to the command on your computer. Nobody else sees a new prompt.
+- **Sending without review** is a separate switch, off by default. It lasts for one batch or
+  one hour, and the icon says ON while it does.
+
+Guide: <https://ehlo.orchurate.com/guide/agents/>
+
 ## [1.0.1] - 2026-12-15
 
 - **The address InboxSDK reports usage to is now blocked by name.** Its reports were already

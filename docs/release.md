@@ -30,6 +30,12 @@
    work without publishing anything, run the workflow by hand with "dry run" ticked. The
    secrets live in GitHub's secret store and never in this repository.
 
+8. **The command.** After the store has published the version, so that the extension the command
+   needs is there: `npm run build:cli`, look at `npm pack --dry-run dist-cli`, then
+   `npm publish dist-cli`. It takes its version from `package.json`. The package is `ehlo-cli`.
+   The npm package `ehlo` is somebody else's, so no text may tell anyone to run or install it:
+   a test looks for that.
+
 The icon is drawn in `assets/icon.svg`. If it changes, run `npm run icons` on a Mac with
 Chrome installed and commit the four files it writes to `icons/`.
 
@@ -64,6 +70,8 @@ The site at <https://ehlo.orchurate.com> is built from `site/` and deployed by
 
 - A new permission or host in `manifest.json` stops the site's build until it has a sentence
   in `site/permissions.ts`.
+- What `docs/` says is public as soon as it is on `main`. Merge a description of something new
+  together with its release, not before.
 - A change to the words of `site/privacy.ts` needs a new date in `PRIVACY_UPDATED`.
 - The picture shown when the site is shared is drawn in `assets/share.svg`. If it changes, run
   `npm run share-image` on a Mac with Chrome installed and commit `site/static/share.png`.

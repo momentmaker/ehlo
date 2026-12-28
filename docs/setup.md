@@ -228,6 +228,12 @@ The two do not get in each other's way, because they use different records:
 So leave your forwarder's records as they are. Do not merge Resend's SPF value into the SPF
 record at the domain itself: Resend's lives under `send` on purpose.
 
+## Letting an agent write your mail
+
+An AI agent or a script can draft messages for you to read and approve in the browser, and ehlo
+sends them from your address one at a time. It is off until you turn it on.
+[Letting an agent write your mail](agents.md) explains how.
+
 ## What ehlo does not do
 
 - It does not work in the Gmail mobile apps or in other browsers.
