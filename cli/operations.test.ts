@@ -1,6 +1,7 @@
 import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { readProposal } from '../src/batch/proposal';
 import type { TestBench } from './testing';
 import { DRAFT, INFO, testBench } from './testing';
 
@@ -52,6 +53,52 @@ describe('a batch on disk', () => {
     const again = await t.operations.add(ref, [{ name: 'd0.txt', text: DRAFT }]);
     expect(again).toMatchObject({ ok: true, text: 'Replaced d0' });
     expect(t.folder.read(t.folder.open(ref)).drafts).toHaveLength(1);
+  });
+
+  it('tells names with a dot in them apart', async () => {
+    const ref = await batchOf();
+    const names = ['ann.lee', 'ann.kim', 'info@acme.com', 'info@acme.org'];
+    for (const name of names) await t.operations.add(ref, [{ name, text: DRAFT }]);
+    expect(t.folder.read(t.folder.open(ref)).drafts.map(({ id }) => id)).toEqual([
+      'ann-kim',
+      'ann-lee',
+      'info-acme-com',
+      'info-acme-org',
+    ]);
+  });
+
+  it('takes none of the files when two would become the same draft, or one is wrong', async () => {
+    const ref = await batchOf();
+    const same = await t.operations.add(ref, [
+      { name: 'grace.md', text: DRAFT },
+      { name: 'Grace.txt', text: DRAFT },
+    ]);
+    expect(same.ok === false && same.text).toContain('grace.md and Grace.txt');
+    const wrong = await t.operations.add(ref, [
+      { name: 'ada.md', text: DRAFT },
+      { name: 'x.md', text: 'Hi' },
+    ]);
+    expect(wrong.ok).toBe(false);
+    expect(t.folder.read(t.folder.open(ref)).drafts).toEqual([]);
+  });
+
+  it('can be used when its long name was taken already', async () => {
+    const name = 'a very long name for a batch that goes on and on until it is cut';
+    await t.operations.create(name, 'A');
+    const second = await t.operations.create(name, 'A');
+    const ref = second.ok ? String(second.data.batch) : '';
+    expect(ref).toMatch(/-2$/);
+    expect(await t.operations.add(ref, [{ name: 'g.md', text: DRAFT }])).toMatchObject({
+      ok: true,
+    });
+    expect((await t.operations.list()).text).toContain(ref);
+  });
+
+  it('keeps its name and the name of the agent as short as the extension takes them', async () => {
+    const made = await t.operations.create('word '.repeat(60), 'agent '.repeat(30));
+    const batch = t.folder.open(made.ok ? String(made.data.batch) : '');
+    const proposal = { id: batch.id, name: batch.name, agent: batch.agent, messages: [] };
+    expect(readProposal(proposal)).not.toBeNull();
   });
 
   it('says what is wrong with a file and does not take it', async () => {

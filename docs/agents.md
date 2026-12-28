@@ -102,7 +102,8 @@ It opens by itself when an agent asks for review.
   each link really goes.
 - **Edit** changes a message and **Skip** leaves it out. Up and Down move through the list.
 - **Send** can be pressed once every message has been on screen. What goes out is exactly what
-  you read: if the agent changes something in the meantime, you have to look again.
+  you read: if the agent changes a message in the meantime, you have to look at it again. What
+  you changed or skipped yourself stays as you left it.
 
 After you press Send the same page counts down and shows what became of each message. **Stop** is
 there the whole time, and `ehlo batch stop` does the same. After a stop, only you can go on,

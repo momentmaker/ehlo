@@ -6,7 +6,7 @@ import type { AgentSettings } from '../batch/agent-settings';
 import { AGENT_SETTINGS_KEY, BATCHES_KEY, createBatchStore } from '../batch/store';
 import { chromeLocalArea } from '../settings/chrome-area';
 import type { Store } from '../settings/store';
-import { agentsView } from './agents-view';
+import { agentsView, keepUnsaved } from './agents-view';
 import { markFocus, restoreFocus } from './focus';
 
 const NATIVE = { permissions: ['nativeMessaging' as const] };
@@ -21,6 +21,12 @@ async function ask(request: PageRequest): Promise<unknown> {
   throw new Error(reply?.error ?? 'ehlo did not answer. Reload this page.');
 }
 
+// For what nobody pressed a button for. It must not clear a message the page is showing about
+// something else.
+function quietly(work: () => Promise<void>): void {
+  work().catch((error: unknown) => console.warn('ehlo: could not show the agents', error));
+}
+
 export function mountAgents(input: {
   region: HTMLElement;
   settings: Pick<Store, 'getIdentities'>;
@@ -30,6 +36,7 @@ export function mountAgents(input: {
   const { region, run, announce } = input;
   const store = createBatchStore(chromeLocalArea);
   let link: LinkState = 'off';
+  let shownLink: LinkState | null = null;
   let next: ReturnType<typeof setTimeout> | undefined;
 
   async function render(): Promise<void> {
@@ -39,44 +46,45 @@ export function mountAgents(input: {
       store.getBatches(),
       store.usedToday(Date.now()),
     ]);
-    // Typed but unsaved choices are not drawn over.
-    const form = region.querySelector('form');
-    if (settings.enabled && form?.contains(document.activeElement)) return;
+    const active = document.activeElement;
     const focused = markFocus(document);
-    region.replaceChildren(
-      agentsView(
-        {
-          settings,
-          identities,
-          link,
-          extensionId: chrome.runtime.id,
-          usedToday,
-          batches,
-          now: Date.now(),
+    const drawn = agentsView(
+      {
+        settings,
+        identities,
+        link,
+        extensionId: chrome.runtime.id,
+        usedToday,
+        batches,
+        now: Date.now(),
+      },
+      {
+        onTurnOn: () => run('turn agents on', turnOn),
+        onTurnOff: () => run('turn agents off', turnOff),
+        onSave: async (choices) => {
+          await change(choices);
+          return store.getSettings();
         },
-        {
-          onTurnOn: () => run('turn agents on', turnOn),
-          onTurnOff: () => run('turn agents off', turnOff),
-          onSave: async (choices) => {
-            await change(choices);
-            return store.getSettings();
-          },
-          onOpenTerminal: () =>
-            run('change this', () => change({ terminalUntil: Date.now() + TERMINAL_WINDOW_MS })),
-          onCloseTerminal: () =>
-            run('turn this off', async () => {
-              await ask({ type: 'ehlo/agents-close-terminal' });
-            }),
-          onOpenBatch: (id) => void chrome.tabs.create({ url: `review.html#${id}` }),
-          onCopy: (text) =>
-            run('copy this', async () => {
-              await navigator.clipboard.writeText(text);
-              announce(`Copied: ${text}`);
-            }),
-        },
-      ),
+        onOpenTerminal: () =>
+          run('change this', () => change({ terminalUntil: Date.now() + TERMINAL_WINDOW_MS })),
+        onCloseTerminal: () =>
+          run('turn this off', async () => {
+            await ask({ type: 'ehlo/agents-close-terminal' });
+          }),
+        onOpenBatch: (id) => void chrome.tabs.create({ url: `review.html#${id}` }),
+        onCopy: (text) =>
+          run('copy this', async () => {
+            await navigator.clipboard.writeText(text);
+            announce(`Copied: ${text}`);
+          }),
+      },
     );
-    restoreFocus(region, focused);
+    keepUnsaved(region, drawn);
+    region.replaceChildren(drawn);
+    shownLink = link;
+    // An element that was moved is still there, but has lost the focus.
+    if (active instanceof HTMLElement && region.contains(active)) active.focus();
+    else restoreFocus(region, focused);
   }
 
   async function change(settings: Partial<AgentSettings>): Promise<void> {
@@ -87,14 +95,13 @@ export function mountAgents(input: {
   async function watch(): Promise<void> {
     clearTimeout(next);
     if (!(await store.getSettings()).enabled) return;
-    const before = link;
     link = (await ask({ type: 'ehlo/agents-link' })) as LinkState;
-    if (link !== before) {
+    if (link !== shownLink) {
       await render();
       if (link === 'connected') announce('The ehlo command is connected.');
     }
     const wait = link === 'needs-restart' ? LEAVE_ALONE_MS : ASK_AGAIN_MS;
-    next = setTimeout(() => run('ask how the connection is', watch), wait);
+    next = setTimeout(() => quietly(watch), wait);
   }
 
   async function turnOn(): Promise<void> {
@@ -125,9 +132,9 @@ export function mountAgents(input: {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (AGENT_SETTINGS_KEY in changes || BATCHES_KEY in changes || 'identities' in changes) {
-      run('show the agents', render);
+      quietly(render);
     }
   });
-  run('ask how the connection is', watch);
+  quietly(watch);
   return { render };
 }

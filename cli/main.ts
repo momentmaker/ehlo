@@ -210,6 +210,10 @@ export async function main(argv: string[], deps: MainDeps): Promise<number> {
       else deps.err(`${message}\nSee: ehlo --help\n`);
       return EXIT.usage;
     }
+    // Such as a folder a sandbox does not let the command write to.
+    if (error instanceof Error && 'code' in error) {
+      return report({ ok: false, code: 'refused', text: error.message });
+    }
     throw error;
   }
 }

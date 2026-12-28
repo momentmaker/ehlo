@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { parseDraftFile } from '../src/batch/draft-file';
-import { isBatchId } from '../src/batch/proposal';
+import { isBatchId, MAX_AGENT, MAX_NAME } from '../src/batch/proposal';
 import type { BatchDraft } from '../src/batch/types';
 
 export interface Batch {
@@ -35,6 +35,13 @@ export class FolderError extends Error {}
 const DETAILS = 'batch.json';
 const DRAFT = '.md';
 const MAX_REF = 60;
+// Only what a draft may be called as a file. An MCP client sends names, and in a name such as
+// ann.lee or info@acme.com what follows the dot tells two people apart.
+const DRAFT_FILE = /\.(md|markdown|txt)$/i;
+
+function short(text: string, most: number): string {
+  return text.replace(/\s+/g, ' ').trim().slice(0, most).trim();
+}
 
 function slug(text: string): string {
   return text
@@ -88,11 +95,14 @@ export function createFolder(batches: string) {
       const base = slug(input.name) || 'batch';
       mkdirSync(batches, { recursive: true, mode: 0o700 });
       for (let n = 1; ; n += 1) {
-        const ref = n === 1 ? base : `${base}-${n}`;
+        const end = n === 1 ? '' : `-${n}`;
+        const ref = `${base.slice(0, MAX_REF - end.length).replace(/-+$/, '')}${end}`;
         const path = join(batches, ref);
         if (existsSync(path)) continue;
         mkdirSync(path, { mode: 0o700 });
-        const { id, name, agent, now } = input;
+        const { id, now } = input;
+        const name = short(input.name, MAX_NAME);
+        const agent = short(input.agent, MAX_AGENT);
         const batch = { ref, path, id, name, agent, createdAt: now.toISOString(), instance: null };
         save(batch);
         return batch;
@@ -105,16 +115,32 @@ export function createFolder(batches: string) {
       return pinned;
     },
 
-    // Adds a draft, or replaces the one of the same name.
-    add(batch: Batch, fileName: string, text: string): { draftId: string; replaced: boolean } {
-      const parsed = parseDraftFile(text);
-      if (!parsed.ok) throw new FolderError(`${fileName}: ${parsed.problems.join(' ')}`);
-      const draftId = slug(fileName.replace(/\.[a-z0-9]+$/i, ''));
-      if (draftId === '') throw new FolderError(`"${fileName}" is not a name for a draft.`);
-      const target = join(batch.path, `${draftId}${DRAFT}`);
-      const replaced = existsSync(target);
-      writeFileSync(target, text, { mode: 0o600 });
-      return { draftId, replaced };
+    // Adds drafts, or replaces those of the same name. All of them, or none when one is wrong.
+    add(
+      batch: Batch,
+      files: { name: string; text: string }[],
+    ): { draftId: string; replaced: boolean }[] {
+      const taken = new Map<string, string>();
+      const ready = files.map(({ name, text }) => {
+        const parsed = parseDraftFile(text);
+        if (!parsed.ok) throw new FolderError(`${name}: ${parsed.problems.join(' ')}`);
+        const draftId = slug(name.replace(DRAFT_FILE, ''));
+        if (draftId === '') throw new FolderError(`"${name}" is not a name for a draft.`);
+        const other = taken.get(draftId);
+        if (other !== undefined) {
+          throw new FolderError(
+            `${other} and ${name} would both become the draft "${draftId}". Rename one of them.`,
+          );
+        }
+        taken.set(draftId, name);
+        return { draftId, text };
+      });
+      return ready.map(({ draftId, text }) => {
+        const target = join(batch.path, `${draftId}${DRAFT}`);
+        const replaced = existsSync(target);
+        writeFileSync(target, text, { mode: 0o600 });
+        return { draftId, replaced };
+      });
     },
 
     remove(batch: Batch, draftId: string): void {

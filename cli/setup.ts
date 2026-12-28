@@ -44,6 +44,9 @@ function manifestPaths(platform: NodeJS.Platform, userHome: string): string[] {
     .map((folder) => join(folder, 'NativeMessagingHosts', `${HOST_NAME}.json`));
 }
 
+// fnm links Node into a folder that is gone when the shell is closed.
+const FOR_ONE_SHELL = /fnm_multishells/;
+
 // Chrome starts the program without the person's PATH, so it needs the whole path of Node. The
 // one on PATH is preferred to the running one: a package manager keeps it in place when it
 // updates Node, where the real path has a version number in it.
@@ -51,10 +54,10 @@ function lastingNode(node: string, searchPath: string): string {
   const real = realpathSync(node);
   const stable = searchPath
     .split(delimiter)
-    .filter((folder) => folder.startsWith(sep))
+    .filter((folder) => folder.startsWith(sep) && !FOR_ONE_SHELL.test(folder))
     .map((folder) => join(folder, 'node'))
     .find((candidate) => existsSync(candidate) && realpathSync(candidate) === real);
-  return stable ?? node;
+  return stable ?? real;
 }
 
 function quoted(text: string): string {

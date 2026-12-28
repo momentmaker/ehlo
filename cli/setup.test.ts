@@ -73,6 +73,14 @@ describe('ehlo setup', () => {
     expect(readFileSync(manifest().path, 'utf8')).not.toContain(process.execPath);
   });
 
+  it('passes over a folder that a version manager makes for one shell', () => {
+    const shell = join(home, 'fnm_multishells/123/bin');
+    mkdirSync(shell, { recursive: true });
+    symlinkSync(process.execPath, join(shell, 'node'));
+    setUp(input({ searchPath: shell }));
+    expect(readFileSync(manifest().path, 'utf8')).not.toContain('fnm_multishells');
+  });
+
   it('sets up other browsers only when they are there', () => {
     mkdirSync(join(home, '.config/chromium'), { recursive: true });
     expect(setUp(input({ platform: 'linux' }))).toEqual([

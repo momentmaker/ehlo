@@ -4,7 +4,7 @@ import { DEFAULT_AGENT_SETTINGS } from '../batch/agent-settings';
 import type { AgentSettings } from '../batch/agent-settings';
 import { newRecord } from '../batch/record';
 import { WORK } from '../testing/fixtures';
-import { agentsView, minutesLeft, setupCommand } from './agents-view';
+import { agentsView, keepUnsaved, minutesLeft, setupCommand } from './agents-view';
 import type { AgentChoices, AgentsActions, AgentsState } from './agents-view';
 
 const STORE_ID = 'inbkimnoaijaphbghaplhkanjdbeenbp';
@@ -138,6 +138,46 @@ describe('agents, turned on', () => {
     expect(row?.textContent).toContain('Claude');
     press(row!, 'Open');
     expect(done.onOpenBatch).toHaveBeenCalledWith('b1');
+  });
+});
+
+describe('drawing the agents again', () => {
+  it('keeps what was typed and not saved, and draws everything around it', () => {
+    const before = view({ pauseSeconds: 30 }).shown;
+    const form = before.querySelector('form')!;
+    form.querySelector<HTMLInputElement>('#agents-pause')!.value = '120';
+    form.dispatchEvent(new Event('input', { bubbles: true }));
+    const after = view({ pauseSeconds: 30, terminalUntil: 60_000 }, { link: 'lost' }).shown;
+    keepUnsaved(before, after);
+    expect(after.querySelector<HTMLInputElement>('#agents-pause')?.value).toBe('120');
+    expect(after.textContent).toContain('connection lost');
+    expect(after.textContent).toContain('1 more minute');
+    expect(after.querySelectorAll('form')).toHaveLength(1);
+  });
+
+  it('shows what is stored when nothing was typed', () => {
+    const after = view({ pauseSeconds: 90 }).shown;
+    keepUnsaved(view({ pauseSeconds: 30 }).shown, after);
+    expect(after.querySelector<HTMLInputElement>('#agents-pause')?.value).toBe('90');
+  });
+
+  it('shows what is stored again once it was saved', async () => {
+    const before = view().shown;
+    const form = before.querySelector('form')!;
+    form.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(form.querySelector('[role=status]')?.textContent).toBe('Saved.'));
+    const after = view({ pauseSeconds: 90 }).shown;
+    keepUnsaved(before, after);
+    expect(after.querySelector<HTMLInputElement>('#agents-pause')?.value).toBe('90');
+  });
+
+  it('forgets the form when agents are turned off', () => {
+    const before = view().shown;
+    before.querySelector('form')!.dispatchEvent(new Event('input', { bubbles: true }));
+    const after = view({ enabled: false }).shown;
+    keepUnsaved(before, after);
+    expect(after.querySelector('form')).toBeNull();
   });
 });
 

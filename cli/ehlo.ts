@@ -8,14 +8,26 @@ import { runHost } from './host';
 import { main } from './main';
 import { serveMcp } from './mcp';
 import { createOperations } from './operations';
-import { pathsIn } from './paths';
+import { PathError, pathsIn } from './paths';
+import type { Paths } from './paths';
 import { setUp, takeDown } from './setup';
 
 // Filled in by the build.
 declare const EHLO_VERSION: string;
 
 const { argv, env, platform, stdin, stdout, stderr } = process;
-const paths = pathsIn(env);
+
+function findPaths(): Paths {
+  try {
+    return pathsIn(env);
+  } catch (error) {
+    if (!(error instanceof PathError)) throw error;
+    stderr.write(`${error.message}\n`);
+    process.exit(2);
+  }
+}
+
+const paths = findPaths();
 const operations = createOperations({
   folder: createFolder(paths.batches),
   browser: createBrowser(paths.run),
@@ -53,7 +65,7 @@ if (command === 'host') {
         node: process.execPath,
         searchPath: env.PATH ?? '',
         extensionId,
-        ehloHome: env.EHLO_HOME,
+        ehloHome: env.EHLO_HOME?.trim() ? paths.home : undefined,
       }),
     takeDown: () => takeDown(setup),
     readFile: (path) => readFileSync(path, 'utf8'),

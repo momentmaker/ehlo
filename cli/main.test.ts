@@ -88,6 +88,16 @@ describe('the command', () => {
     expect((await run('addresses')).code).toBe(3);
   });
 
+  it('says so in data too when the system stops it', async () => {
+    await run('batch', 'new', 'News');
+    const { operations } = t;
+    const stopped = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+    vi.spyOn(operations, 'check').mockRejectedValue(stopped);
+    const { code, out } = await run('batch', 'check', 'news', '--json');
+    expect(code).toBe(1);
+    expect(JSON.parse(out)).toMatchObject({ ok: false, error: 'EACCES: permission denied' });
+  });
+
   it('waits for the end when asked to', async () => {
     await run('batch', 'new', 'News');
     await run('batch', 'add', 'news', 'grace.md');
