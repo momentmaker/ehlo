@@ -1,0 +1,59 @@
+# ehlo for agents: plan
+
+Spec: `docs/superpowers/specs/2026-12-27-ehlo-agents-design.md`
+Branch: `agents`
+Status: waiting for the owner's OK. Nothing is built.
+
+Each task starts with its failing tests and ends in a commit that passes `npm run check`.
+Nothing is released, published or merged without its own OK.
+
+## Part 1: review in the browser
+
+- [ ] **1. Drafts and checks** (`src/batch/`, pure). Read a draft file, render its Markdown with
+      HTML escaped, run the checks, count recipients against the caps.
+      Tests: every refusal in spec section 5, a Markdown link that is not a placeholder,
+      `javascript:` links, a script tag in a body, 25 and 26 messages.
+- [ ] **2. The queue** (`src/background/batch-runner.ts`). Countdown, pacing, stop, pause on
+      failure, the log, the daily count.
+      Tests: a worker that dies before, during and after a request never sends twice; an
+      unknown outcome older than 24 hours is not retried; stop during the countdown sends
+      nothing; an old revision cannot be approved.
+- [ ] **3. The channel** (`cli/host`, `src/background/agent-port.ts`). Framing, socket, setup,
+      optional permission, closing the connection when the permission or the feature goes.
+      Tests: split and joined frames, a message over 1 MB, two Chrome profiles at once, a
+      stale socket, a Gmail-page script trying to approve.
+      By hand: press Allow, and see whether the running worker connects.
+- [ ] **4. The command** (`cli/`). The commands of spec section 5 except `send`, with `--json`,
+      built into one file by the existing esbuild setup.
+- [ ] **5. The review page** (`src/review/`), in ehlo's own look, light and dark, by keyboard
+      and by screen reader.
+- [ ] **6. Options and toolbar panel.** Turn it on, choose the addresses, see the log.
+- [ ] **7. End to end** in Chrome for Testing with a stand-in for Resend: command, review,
+      edit, skip, approve, send, status. Then `/code-review`, and fix what it finds.
+
+## Part 2: the terminal switch and MCP
+
+- [ ] **8. The switch** and `ehlo batch send`: one batch or one hour, on the icon, refused by
+      the extension and not only by the command when it is off.
+- [ ] **9. `ehlo mcp`:** the same operations as tools. Read the current MCP documentation
+      before choosing between its SDK and a small server of our own.
+
+## Part 3: words
+
+- [ ] **10.** `docs/agents.md` and its page on the site, `ehlo guide`, `llms.txt`, README,
+      `SECURITY.md`, the privacy page and its date, `site/permissions.ts` (the site does not
+      build without a sentence for the new permission), the store's purpose statement and
+      permission table, `docs/manual-test.md`, the changelog.
+
+## Needs the owner
+
+- Answers to spec section 2.
+- Pressing Allow in Chrome's dialog (task 3), and one real batch to yourself (after task 7).
+- An npm account for `ehlo-cli`, and an OK each for the merge, the npm publish and the store
+  release.
+
+## Timing
+
+Gmail's cutoff falls while this is on its branch. The store release waits until the released
+version has passed the manual checklist after the cutoff, so that an urgent fix is never
+stuck behind a store review of this.
