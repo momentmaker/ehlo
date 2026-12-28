@@ -1,5 +1,6 @@
 dist/
 dist-site/
+dist-cli/
 node_modules/
 package-lock.json
 docs/superpowers/
