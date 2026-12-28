@@ -39,7 +39,14 @@ function stateFor(reason: string): LinkState {
   return 'lost';
 }
 
-export function createAgentLink(deps: LinkDeps) {
+export interface AgentLink {
+  // Opens or closes the connection, whichever the options ask for.
+  sync(): Promise<LinkState>;
+  close(): void;
+  state(): LinkState;
+}
+
+export function createAgentLink(deps: LinkDeps): AgentLink {
   let port: HostPort | null = null;
   let state: LinkState = 'off';
   let tries = 0;

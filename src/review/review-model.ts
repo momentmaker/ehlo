@@ -1,17 +1,11 @@
-import type { AgentSettings } from '../batch/agent-settings';
+import type { RunnerContext } from '../background/batch-runner';
 import { checkBatch } from '../batch/checks';
 import { isOver } from '../batch/record';
 import type { BatchMessage, BatchRecord, MessageState } from '../batch/record';
 import { sameAddress } from '../settings/schema';
 import type { Contact, Identity } from '../types';
 
-export interface ReviewContext {
-  settings: AgentSettings;
-  // The addresses the command may send from.
-  identities: Identity[];
-  copies: boolean;
-  leftToday: number;
-}
+export type ReviewContext = RunnerContext;
 
 export type RowLook = MessageState | 'unread' | 'read' | 'wrong' | 'next';
 

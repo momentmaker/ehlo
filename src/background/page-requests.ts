@@ -1,12 +1,12 @@
 import type { BatchStore } from '../batch/store';
-import type { createAgentLink } from './agent-link';
+import type { AgentLink } from './agent-link';
 import type { BatchRunner } from './batch-runner';
 import type { PageRequest } from './page-protocol';
 
 export interface PageRequestDeps {
   store: Pick<BatchStore, 'saveSettings'>;
   runner: BatchRunner;
-  link: Pick<ReturnType<typeof createAgentLink>, 'sync' | 'close' | 'state'>;
+  link: AgentLink;
   terminalChanged(): Promise<void>;
 }
 

@@ -133,9 +133,13 @@ function numberField(input: {
   return el('label', { class: 'field' }, [el('span', { class: 'label', text: label }), control]);
 }
 
+function boxesIn(form: ParentNode): HTMLInputElement[] {
+  return [...form.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
+}
+
 function choicesForm(state: AgentsState, actions: AgentsActions): HTMLElement {
   const { settings, identities, usedToday } = state;
-  const boxes = identities.map((identity) => {
+  const ticks = identities.map((identity) => {
     const box = el('input', { attrs: { type: 'checkbox', value: identity.id } });
     box.checked = settings.identityIds.includes(identity.id);
     return box;
@@ -147,7 +151,7 @@ function choicesForm(state: AgentsState, actions: AgentsActions): HTMLElement {
       el('legend', { class: 'label', text: 'The command may write from' }),
       ...identities.map((identity, at) =>
         el('label', { class: 'check' }, [
-          boxes[at] as HTMLInputElement,
+          ticks[at] as HTMLInputElement,
           dot(identity.color),
           identity.address,
         ]),
@@ -170,7 +174,7 @@ function choicesForm(state: AgentsState, actions: AgentsActions): HTMLElement {
       }),
     ]),
     el('p', {
-      class: 'muted small',
+      class: 'muted small agents-used',
       text: `${usedToday} used today. The copy ehlo keeps in your Gmail counts as a recipient too. Resend's free plan allows 100 a day, for everything you send.`,
     }),
     el('div', { class: 'row' }, [marked(save, 'save'), status]),
@@ -190,7 +194,9 @@ function choicesForm(state: AgentsState, actions: AgentsActions): HTMLElement {
     event.preventDefault();
     void actions
       .onSave({
-        identityIds: boxes.filter((box) => box.checked).map((box) => box.value),
+        identityIds: boxesIn(form)
+          .filter((box) => box.checked)
+          .map((box) => box.value),
         pauseSeconds: entered('agents-pause', DEFAULT_AGENT_SETTINGS.pauseSeconds),
         dailyLimit: entered('agents-limit', DEFAULT_AGENT_SETTINGS.dailyLimit),
       })
@@ -260,12 +266,37 @@ function logView(state: AgentsState, actions: AgentsActions): HTMLElement[] {
   ];
 }
 
-// What was typed and not saved, or is being typed in, moves over to the new drawing.
-export function keepUnsaved(before: ParentNode, after: ParentNode): void {
-  const form = before.querySelector('form');
-  if (form === null) return;
-  const inUse = form.contains(form.ownerDocument.activeElement);
-  if (inUse || form.dataset.unsaved !== undefined) after.querySelector('form')?.replaceWith(form);
+// Puts a new drawing in place of the last. A form somebody is using stays where it is, or the
+// field they type in would lose its focus and its cursor. Only what is around it changes, and in
+// it the list of addresses.
+export function redraw(region: HTMLElement, drawn: HTMLElement): void {
+  const form = region.querySelector('form');
+  const fresh = drawn.querySelector('form');
+  const active = region.ownerDocument.activeElement;
+  const unsaved = form?.dataset.unsaved !== undefined;
+  if (form === null || fresh === null || !(unsaved || form.contains(active))) {
+    region.replaceChildren(drawn);
+    return;
+  }
+
+  const known = boxesIn(form);
+  const boxes = boxesIn(fresh);
+  if (unsaved) {
+    for (const box of boxes) {
+      box.checked = known.find(({ value }) => value === box.value)?.checked ?? box.checked;
+    }
+  }
+  for (const part of ['fieldset', '.agents-used']) {
+    const next = fresh.querySelector(part);
+    if (next) form.querySelector(part)?.replaceWith(next);
+  }
+  const ticked = known.find((box) => box === active);
+  if (ticked) boxes.find(({ value }) => value === ticked.value)?.focus();
+
+  const around = [...(fresh.parentElement?.children ?? [])];
+  for (const part of [...(form.parentElement?.children ?? [])]) if (part !== form) part.remove();
+  form.before(...around.slice(0, around.indexOf(fresh)));
+  form.after(...around.slice(around.indexOf(fresh) + 1));
 }
 
 export function agentsView(state: AgentsState, actions: AgentsActions): HTMLElement {

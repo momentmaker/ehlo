@@ -4,7 +4,7 @@ import { DEFAULT_AGENT_SETTINGS } from '../batch/agent-settings';
 import type { AgentSettings } from '../batch/agent-settings';
 import { newRecord } from '../batch/record';
 import { WORK } from '../testing/fixtures';
-import { agentsView, keepUnsaved, minutesLeft, setupCommand } from './agents-view';
+import { agentsView, minutesLeft, redraw, setupCommand } from './agents-view';
 import type { AgentChoices, AgentsActions, AgentsState } from './agents-view';
 
 const STORE_ID = 'inbkimnoaijaphbghaplhkanjdbeenbp';
@@ -142,42 +142,120 @@ describe('agents, turned on', () => {
 });
 
 describe('drawing the agents again', () => {
-  it('keeps what was typed and not saved, and draws everything around it', () => {
-    const before = view({ pauseSeconds: 30 }).shown;
-    const form = before.querySelector('form')!;
-    form.querySelector<HTMLInputElement>('#agents-pause')!.value = '120';
-    form.dispatchEvent(new Event('input', { bubbles: true }));
-    const after = view({ pauseSeconds: 30, terminalUntil: 60_000 }, { link: 'lost' }).shown;
-    keepUnsaved(before, after);
-    expect(after.querySelector<HTMLInputElement>('#agents-pause')?.value).toBe('120');
-    expect(after.textContent).toContain('connection lost');
-    expect(after.textContent).toContain('1 more minute');
-    expect(after.querySelectorAll('form')).toHaveLength(1);
+  function region(shown: HTMLElement): HTMLElement {
+    const holder = document.createElement('div');
+    holder.append(shown);
+    document.body.replaceChildren(holder);
+    return holder;
+  }
+  function pauseIn(holder: HTMLElement): HTMLInputElement {
+    return holder.querySelector<HTMLInputElement>('#agents-pause')!;
+  }
+  function type(holder: HTMLElement, value: string): void {
+    pauseIn(holder).value = value;
+    pauseIn(holder).dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function submit(holder: HTMLElement): void {
+    holder.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  }
+
+  it('keeps what was typed and not saved', () => {
+    // #given
+    const holder = region(view({ pauseSeconds: 30 }).shown);
+    type(holder, '120');
+    // #when
+    redraw(holder, view({ pauseSeconds: 30 }).shown);
+    // #then
+    expect(pauseIn(holder).value).toBe('120');
+  });
+
+  it('draws everything around what was typed', () => {
+    // #given
+    const holder = region(view().shown);
+    type(holder, '120');
+    // #when
+    redraw(holder, view({ terminalUntil: 60_000 }, { link: 'lost', usedToday: 14 }).shown);
+    // #then
+    for (const text of ['connection lost', 'npm install -g ehlo-cli', '1 more minute', '14 used']) {
+      expect(holder.textContent).toContain(text);
+    }
+    expect(holder.querySelectorAll('form')).toHaveLength(1);
+  });
+
+  it('never takes a field away from under the person typing in it', () => {
+    // #given
+    const holder = region(view().shown);
+    const pause = pauseIn(holder);
+    pause.focus();
+    // #when
+    redraw(holder, view({}, { usedToday: 14 }).shown);
+    // #then
+    expect(document.activeElement).toBe(pause);
+  });
+
+  it('shows an address that was added meanwhile, beside the ticks not yet saved', () => {
+    // #given
+    const holder = region(view().shown);
+    holder.querySelector<HTMLInputElement>('input[type=checkbox]')!.checked = false;
+    type(holder, '120');
+    // #when
+    const added = { ...WORK, id: 'id-new', address: 'new@example.com' };
+    redraw(holder, view({}, { identities: [WORK, added] }).shown);
+    // #then
+    const boxes = [...holder.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
+    expect(boxes.map((box) => [box.value, box.checked])).toEqual([
+      [WORK.id, false],
+      ['id-new', false],
+    ]);
+  });
+
+  it('saves only addresses that are still there', () => {
+    // #given
+    const { shown, done } = view({ identityIds: [WORK.id, HOME.id] });
+    const holder = region(shown);
+    type(holder, '120');
+    redraw(holder, view({ identityIds: [WORK.id] }, { identities: [WORK] }).shown);
+    // #when
+    submit(holder);
+    // #then
+    expect(done.onSave).toHaveBeenCalledWith({
+      identityIds: [WORK.id],
+      pauseSeconds: 120,
+      dailyLimit: 80,
+    });
   });
 
   it('shows what is stored when nothing was typed', () => {
-    const after = view({ pauseSeconds: 90 }).shown;
-    keepUnsaved(view({ pauseSeconds: 30 }).shown, after);
-    expect(after.querySelector<HTMLInputElement>('#agents-pause')?.value).toBe('90');
+    // #given
+    const holder = region(view({ pauseSeconds: 30 }).shown);
+    // #when
+    redraw(holder, view({ pauseSeconds: 90 }).shown);
+    // #then
+    expect(pauseIn(holder).value).toBe('90');
   });
 
   it('shows what is stored again once it was saved', async () => {
-    const before = view().shown;
-    const form = before.querySelector('form')!;
-    form.dispatchEvent(new Event('input', { bubbles: true }));
-    form.dispatchEvent(new Event('submit', { cancelable: true }));
-    await vi.waitFor(() => expect(form.querySelector('[role=status]')?.textContent).toBe('Saved.'));
-    const after = view({ pauseSeconds: 90 }).shown;
-    keepUnsaved(before, after);
-    expect(after.querySelector<HTMLInputElement>('#agents-pause')?.value).toBe('90');
+    // #given
+    const holder = region(view().shown);
+    type(holder, '40');
+    submit(holder);
+    await vi.waitFor(() => {
+      expect(holder.querySelector('form [role=status]')?.textContent).toBe('Saved.');
+    });
+    // #when
+    redraw(holder, view({ pauseSeconds: 90 }).shown);
+    // #then
+    expect(pauseIn(holder).value).toBe('90');
   });
 
   it('forgets the form when agents are turned off', () => {
-    const before = view().shown;
-    before.querySelector('form')!.dispatchEvent(new Event('input', { bubbles: true }));
-    const after = view({ enabled: false }).shown;
-    keepUnsaved(before, after);
-    expect(after.querySelector('form')).toBeNull();
+    // #given
+    const holder = region(view().shown);
+    type(holder, '40');
+    // #when
+    redraw(holder, view({ enabled: false }).shown);
+    // #then
+    expect(holder.querySelector('form')).toBeNull();
   });
 });
 

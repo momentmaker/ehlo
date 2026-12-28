@@ -6,7 +6,7 @@ import type { AgentSettings } from '../batch/agent-settings';
 import { AGENT_SETTINGS_KEY, BATCHES_KEY, createBatchStore } from '../batch/store';
 import { chromeLocalArea } from '../settings/chrome-area';
 import type { Store } from '../settings/store';
-import { agentsView, keepUnsaved } from './agents-view';
+import { agentsView, redraw } from './agents-view';
 import { markFocus, restoreFocus } from './focus';
 
 const NATIVE = { permissions: ['nativeMessaging' as const] };
@@ -46,7 +46,6 @@ export function mountAgents(input: {
       store.getBatches(),
       store.usedToday(Date.now()),
     ]);
-    const active = document.activeElement;
     const focused = markFocus(document);
     const drawn = agentsView(
       {
@@ -79,12 +78,9 @@ export function mountAgents(input: {
           }),
       },
     );
-    keepUnsaved(region, drawn);
-    region.replaceChildren(drawn);
+    redraw(region, drawn);
     shownLink = link;
-    // An element that was moved is still there, but has lost the focus.
-    if (active instanceof HTMLElement && region.contains(active)) active.focus();
-    else restoreFocus(region, focused);
+    if (!region.contains(document.activeElement)) restoreFocus(region, focused);
   }
 
   async function change(settings: Partial<AgentSettings>): Promise<void> {

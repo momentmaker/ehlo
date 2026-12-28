@@ -7,7 +7,9 @@ import type { BatchState } from '../src/batch/record';
 import { NotReachable } from './browser';
 import type { Browser } from './browser';
 import { createFolder } from './folder';
+import type { Folder } from './folder';
 import { createOperations } from './operations';
+import type { Operations } from './operations';
 
 export const INFO: AddressesValue = {
   addresses: [{ address: 'me@example.com', name: 'Me Example' }],
@@ -28,15 +30,32 @@ Hi Grace, the compiler course has a date.
 `;
 
 // The command with a folder of its own and a browser that answers as told.
-export function testBench() {
+export interface TestBench {
+  batches: string;
+  asked: { instance: string; request: AgentRequest }[];
+  control: {
+    reachable: boolean;
+    info: AddressesValue;
+    instance: string;
+    refusal: string | null;
+    states: BatchState[];
+    opened: boolean;
+  };
+  folder: Folder;
+  operations: Operations;
+  cleanUp(): void;
+}
+
+export function testBench(): TestBench {
   const batches = join(mkdtempSync(join(tmpdir(), 'ehlo-')), 'batches');
-  const asked: { instance: string; request: AgentRequest }[] = [];
-  const control = {
+  const asked: TestBench['asked'] = [];
+  const control: TestBench['control'] = {
     reachable: true,
     info: INFO,
     instance: 'aaaaaaaa',
-    refusal: null as string | null,
-    states: [] as BatchState[],
+    refusal: null,
+    states: [],
+    opened: true,
   };
   const browser: Browser = {
     choose: async () => {
@@ -53,7 +72,7 @@ export function testBench() {
           ? request.batch
           : { id: 'id' in request ? request.id : '', name: 'b', agent: '', messages: [] };
       const state = control.states.shift() ?? 'review';
-      return { ok: true, value: { ...viewOf(newRecord(batch, 0)), state } };
+      return { ok: true, value: { ...viewOf(newRecord(batch, 0)), state, opened: control.opened } };
     },
   };
   let ids = 0;
@@ -67,5 +86,3 @@ export function testBench() {
   const cleanUp = (): void => rmSync(join(batches, '..'), { recursive: true, force: true });
   return { batches, asked, control, folder, operations, cleanUp };
 }
-
-export type TestBench = ReturnType<typeof testBench>;

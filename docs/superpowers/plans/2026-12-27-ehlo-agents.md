@@ -68,7 +68,8 @@ stuck behind a store review of this.
 
 ## What the review changed
 
-The review found 18 things, and all are fixed with a test each. The ones worth remembering:
+The review found 18 things, and a second one, of the fixes, found 6 more. All are fixed. The
+ones worth remembering:
 
 - `marked` hands text over unescaped after a tag such as `<kbd>`, so escaping its `html` tokens
   is not enough. The text renderer escapes too, and a test looks at every element that comes out.
@@ -77,3 +78,7 @@ The review found 18 things, and all are fixed with a test each. The ones worth r
 - A message that may have arrived is never called unsent, whatever a later try says.
 - What waits for the person is limited to 3 MB and the log to 1 MB, because a full store would
   also break mail that is sent from Gmail.
+- A decision to skip somebody is about the person. It holds when the agent writes other words or
+  gives the draft another name.
+- The log is also what keeps a batch from being taken twice, so what it lets go of is still
+  known by its ID.

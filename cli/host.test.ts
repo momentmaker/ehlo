@@ -106,6 +106,18 @@ describe('the host and the command', () => {
     expect(existsSync(blocked)).toBe(true);
   });
 
+  it('name the block, not another profile, when the one with the address cannot be asked', async () => {
+    // #given a profile the system blocks, and one that has other addresses
+    const run = runDirectory();
+    await profile(run, 'aaaaaaaa', yes);
+    chmodSync(join(run, 'aaaaaaaa.sock'), 0);
+    await profile(run, 'bbbbbbbb', () => yes(info('me@example.com')));
+    // #when
+    const choosing = createBrowser(run).choose(['work@example.com']);
+    // #then
+    await expect(choosing).rejects.toThrow(/EACCES|EPERM/);
+  });
+
   it('clear away what a crash left behind', async () => {
     const run = runDirectory();
     writeFileSync(join(run, 'aaaaaaaa.sock'), '');

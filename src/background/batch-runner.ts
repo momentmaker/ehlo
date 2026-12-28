@@ -58,6 +58,7 @@ const MOST_LATE_MS = 10 * 60 * 1000;
 
 const AGENTS_OFF = "Agents are turned off in ehlo's options.";
 const NO_SUCH_BATCH = 'ehlo does not know this batch.';
+const LONG_OVER = 'This batch is over. Start a new one.';
 const CHANGED = 'This batch has changed since. Look at it again.';
 const ONE_AT_A_TIME = 'Another batch is being sent. Wait for it, or stop it first.';
 const TERMINAL_OFF =
@@ -66,6 +67,7 @@ const TERMINAL_OFF =
 // What may wait for the person at one time, out of the 10 MB Chrome gives the extension.
 const MOST_WAITING_BYTES = 3_000_000;
 const ON_ITS_WAY = 'A message is still on its way. Try again in a moment.';
+const RESTARTED = 'Chrome was closed or ehlo was restarted before this batch was finished.';
 const NO_ANSWER = 'Resend gave no answer.';
 
 const WHAT_BECAME: Record<BatchState, string> = {
@@ -127,7 +129,47 @@ function payloadFor(input: {
   };
 }
 
-export function createBatchRunner(deps: RunnerDeps) {
+export interface RunnerContext {
+  settings: AgentSettings;
+  // The addresses the command may send from.
+  identities: Identity[];
+  copies: boolean;
+  leftToday: number;
+}
+
+export interface BatchRunner {
+  context(): Promise<RunnerContext>;
+  propose(proposal: BatchProposal): Promise<BatchAnswer>;
+  edit(
+    batchId: string,
+    revision: number,
+    messageId: string,
+    fields: EditedFields,
+  ): Promise<BatchAnswer>;
+  skip(
+    batchId: string,
+    revision: number,
+    messageId: string,
+    skipped: boolean,
+  ): Promise<BatchAnswer>;
+  approve(batchId: string, revision: number): Promise<BatchAnswer>;
+  stop(batchId: string, note: string): Promise<BatchAnswer>;
+  // Goes on with a paused batch. What failed is tried again, or skipped.
+  resume(batchId: string, skipFailed: boolean): Promise<BatchAnswer>;
+  discard(batchId: string): Promise<BatchAnswer>;
+  status(batchId: string): Promise<BatchAnswer>;
+  sendFromTerminal(proposal: BatchProposal): Promise<BatchAnswer>;
+  test(proposal: BatchProposal): Promise<TestAnswer>;
+  // Lets go of what nobody has answered. The connection to the command keeps the worker running,
+  // so this cannot wait for the next start.
+  tidy(): Promise<void>;
+  pauseAll(note: string): Promise<void>;
+  // Called as the worker starts. Whatever was being sent then is no longer: Chrome closed, or
+  // stopped the worker. It goes on only when the person says so.
+  recover(): Promise<void>;
+}
+
+export function createBatchRunner(deps: RunnerDeps): BatchRunner {
   const { store } = deps;
   let callOff: (() => void) | null = null;
   let testing = false;
@@ -353,6 +395,7 @@ export function createBatchRunner(deps: RunnerDeps) {
     proposal: BatchProposal,
     now: Situation,
   ): Promise<{ ok: true; record: BatchRecord } | Refusal> {
+    if (await store.isForgotten(proposal.id)) return refuse(LONG_OVER);
     const existing = await store.getBatch(proposal.id);
     if (existing && existing.state !== 'review') {
       return refuse(`This batch ${WHAT_BECAME[existing.state]}. Start a new one.`);
@@ -374,12 +417,7 @@ export function createBatchRunner(deps: RunnerDeps) {
   }
 
   return {
-    async context(): Promise<{
-      settings: AgentSettings;
-      identities: Identity[];
-      copies: boolean;
-      leftToday: number;
-    }> {
+    async context(): Promise<RunnerContext> {
       await inTurn(() => store.expireBatches(deps.now()));
       const { agents, allowed, copies, check } = await situation();
       return { settings: agents, identities: allowed, copies, leftToday: check.leftToday ?? 0 };
@@ -452,7 +490,6 @@ export function createBatchRunner(deps: RunnerDeps) {
       });
     },
 
-    // Goes on with a paused batch. What failed is tried again, or skipped.
     resume(batchId: string, skipFailed: boolean): Promise<BatchAnswer> {
       return inTurn(async () => {
         await store.expireBatches(deps.now());
@@ -572,8 +609,6 @@ export function createBatchRunner(deps: RunnerDeps) {
       return { ok: true, sent, to: [...to] };
     },
 
-    // Lets go of what nobody has answered. The connection to the command keeps the worker running,
-    // so this cannot wait for the next start.
     tidy(): Promise<void> {
       return inTurn(() => store.expireBatches(deps.now()));
     },
@@ -586,26 +621,22 @@ export function createBatchRunner(deps: RunnerDeps) {
       });
     },
 
-    // Called as the worker starts. Whatever was being sent then is no longer: Chrome closed, or
-    // stopped the worker. It goes on only when the person says so.
     recover(): Promise<void> {
       return inTurn(async () => {
         await store.expireBatches(deps.now());
         for (const record of await store.getBatches()) {
-          if (record.state !== 'sending') continue;
+          const going = record.state === 'sending';
+          if (isOver(record) || !(going || isOnItsWay(record))) continue;
           const messages = record.messages.map((message): BatchMessage =>
             message.state === 'sending'
               ? { ...message, state: 'unknown', detail: 'Chrome closed while this was sent.' }
               : message,
           );
-          await pause(
-            { ...record, messages },
-            'Chrome was closed or ehlo was restarted before this batch was finished.',
-          );
+          const stopped = { ...record, messages };
+          if (going) await pause(stopped, RESTARTED);
+          else await save(stopped);
         }
       });
     },
   };
 }
-
-export type BatchRunner = ReturnType<typeof createBatchRunner>;

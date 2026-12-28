@@ -157,7 +157,10 @@ class RpcError extends Error {
   }
 }
 
-export function createMcp(input: { operations: Operations; version: string }) {
+// Answers one line. Null for a notification, which is never answered.
+export type McpHandler = (line: string) => Promise<Fields | null>;
+
+export function createMcp(input: { operations: Operations; version: string }): McpHandler {
   const tools = toolsFor(input.operations);
   const serverInfo = { name: NAME, version: input.version };
   let client = '';
@@ -224,7 +227,6 @@ export function createMcp(input: { operations: Operations; version: string }) {
     }
   }
 
-  // Null for a notification, which is never answered.
   return async function handle(line: string): Promise<Fields | null> {
     let message: Fields;
     try {
