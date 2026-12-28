@@ -11,11 +11,17 @@ describe('permissionList', () => {
       'storage',
       'scripting',
       'declarativeNetRequest',
+      'nativeMessaging',
       'mail.google.com',
       'mail-attachment.googleusercontent.com',
       'api.resend.com',
     ]);
     for (const permission of list) expect(permission.sentence).toMatch(/^[A-Z].+\.$/);
+  });
+
+  it('says that the optional one is only asked for when it is needed', () => {
+    const optional = permissionList(manifest).find(({ name }) => name === 'nativeMessaging');
+    expect(optional?.sentence).toContain('only if you turn on Agents');
   });
 
   it('stops at a permission it has no sentence for', () => {

@@ -18,6 +18,8 @@ const SENTENCES: Record<string, string> = {
     "Reads one value from Gmail's page, and loads the library that finds Gmail's compose windows.",
   declarativeNetRequest:
     "Blocks that library's reports to its maker, so that using ehlo tells nobody anything.",
+  nativeMessaging:
+    'Asked for only if you turn on Agents. It lets the ehlo command on your own computer hand ehlo drafts for you to approve.',
   'https://mail.google.com/*':
     'Gmail itself, where ehlo adds the From control and reads the message you are about to send.',
   'https://mail-attachment.googleusercontent.com/*':

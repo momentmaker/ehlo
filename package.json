@@ -14,7 +14,7 @@
     "site": "node scripts/site.mjs",
     "site:serve": "npm run site && node scripts/site-serve.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p cli",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
