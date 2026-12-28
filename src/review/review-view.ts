@@ -1,5 +1,6 @@
 import type { EditedFields } from '../background/batch-runner';
 import { formatContacts } from '../batch/draft-file';
+import { RULES } from '../batch/rules';
 import { button, chip, dot, el } from '../ui/dom';
 import { letterFrame } from './letter-frame';
 import type { Bar, Letter, Row, RowLook } from './review-model';
@@ -220,9 +221,6 @@ export function editView(
   });
   return form;
 }
-
-export const RULES =
-  "Resend's rules allow mail only to people who agreed to hear from you, and it can close an account that breaks them. Whether these messages fit is yours to judge.";
 
 export function untilText(next: string, nextAt: number | null, now: number): string {
   if (nextAt === null) return `Sending to ${next}`;

@@ -45,6 +45,10 @@
   white-space: nowrap;
 }
 
+.batch-row {
+  border-bottom: 1px solid var(--line);
+}
+
 .first,
 .empty-note {
   margin: 0;
