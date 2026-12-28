@@ -23,16 +23,17 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "jsdom": "^31.2.0",
-    "marked": "^18.4.1",
     "prettier": "^3.10.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@inboxsdk/core": "2.2.37"
+    "@inboxsdk/core": "2.2.37",
+    "marked": "^18.4.1"
   }
 }

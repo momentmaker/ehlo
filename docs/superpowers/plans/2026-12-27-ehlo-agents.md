@@ -2,18 +2,21 @@
 
 Spec: `docs/superpowers/specs/2026-12-27-ehlo-agents-design.md`
 Branch: `agents`
-Status: waiting for the owner's OK. Nothing is built.
+Status: approved on 2026-12-28. In progress.
 
 Each task starts with its failing tests and ends in a commit that passes `npm run check`.
-Nothing is released, published or merged without its own OK.
+Nothing is published until all three parts are done, and nothing is released, published or
+merged without its own OK.
 
 ## Part 1: review in the browser
 
 - [ ] **1. Drafts and checks** (`src/batch/`, pure). Read a draft file, render its Markdown with
-      HTML escaped, run the checks, count recipients against the caps.
+      HTML escaped, run the checks, count recipients against the day's limit.
       Tests: every refusal in spec section 5, a Markdown link that is not a placeholder,
-      `javascript:` links, a script tag in a body, 25 and 26 messages.
-- [ ] **2. The queue** (`src/background/batch-runner.ts`). Countdown, pacing, stop, pause on
+      `javascript:` links, a script tag in a body, a batch that just fits the day and one that
+      just does not.
+- [ ] **2. The queue** (`src/background/batch-runner.ts`). Countdown, the person's own pause between
+      messages, stop, pause on
       failure, the log, the daily count.
       Tests: a worker that dies before, during and after a request never sends twice; an
       unknown outcome older than 24 hours is not retried; stop during the countdown sends
@@ -27,7 +30,8 @@ Nothing is released, published or merged without its own OK.
       built into one file by the existing esbuild setup.
 - [ ] **5. The review page** (`src/review/`), in ehlo's own look, light and dark, by keyboard
       and by screen reader.
-- [ ] **6. Options and toolbar panel.** Turn it on, choose the addresses, see the log.
+- [ ] **6. Options and toolbar panel.** Turn it on, choose the addresses, the pause and the daily
+      limit, see the log.
 - [ ] **7. End to end** in Chrome for Testing with a stand-in for Resend: command, review,
       edit, skip, approve, send, status. Then `/code-review`, and fix what it finds.
 
@@ -47,7 +51,6 @@ Nothing is released, published or merged without its own OK.
 
 ## Needs the owner
 
-- Answers to spec section 2.
 - Pressing Allow in Chrome's dialog (task 3), and one real batch to yourself (after task 7).
 - An npm account for `ehlo-cli`, and an OK each for the merge, the npm publish and the store
   release.
