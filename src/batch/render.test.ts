@@ -46,6 +46,33 @@ describe('renderBody', () => {
     expect(shown.textContent).toContain('press');
   });
 
+  it.each([
+    'Hi <kbd><img src="//t.example/x.png" "></kbd> there',
+    '<kbd><a href="//evil.example" ">click</kbd>',
+    '<code><img src=x onerror=alert(1) "></code>',
+    'a <pre><svg/onload=alert(1) "></pre>',
+    '<script><img src=x "></script>',
+    '- <kbd><img src=x ">\n- two',
+    '| a |\n| - |\n| <kbd><img src=x "> |',
+    '# <kbd><iframe src=x ">',
+    '[<kbd><img src=x ">](https://example.org)',
+    '`<img src=x>` and ```<img src=x>```',
+    '&lt;img src=x&gt; &#60;img src=x&#62;',
+  ])('makes no element that is not its own, and no link it does not list: %s', (markdown) => {
+    const allowed =
+      'p br strong em del ul ol li a blockquote code pre hr h1 h2 h3 h4 h5 h6 table thead tbody tr th td';
+    const shown = page(markdown);
+    const names = [...shown.querySelectorAll('*')].map((element) => element.localName);
+    expect(names.filter((name) => !allowed.split(' ').includes(name))).toEqual([]);
+    expect([...shown.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(
+      renderBody(markdown).links.map(({ href }) => href),
+    );
+  });
+
+  it('keeps characters written as entities', () => {
+    expect(page('Tea &amp; cake &copy; 5 < 6').textContent?.trim()).toBe('Tea & cake © 5 < 6');
+  });
+
   it('loads no picture, which could report that the message was opened', () => {
     const shown = page('![logo](https://example.org/pixel.png)');
     expect(shown.querySelector('img')).toBeNull();

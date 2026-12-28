@@ -92,6 +92,7 @@ const link = createAgentLink({
   later: (run, ms) => void setTimeout(run, ms),
 });
 
+const TIDY_EVERY_MS = 60 * 60 * 1000;
 let terminalCloses: ReturnType<typeof setTimeout> | undefined;
 
 async function showTerminalState(): Promise<void> {
@@ -172,6 +173,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 chrome.permissions.onAdded.addListener(syncLink);
 chrome.permissions.onRemoved.addListener(syncLink);
+setInterval(() => {
+  runner.tidy().catch((error: unknown) => console.warn('ehlo: could not tidy up batches', error));
+}, TIDY_EVERY_MS);
 runner
   .recover()
   .catch((error: unknown) => console.warn('ehlo: could not look at unfinished batches', error))

@@ -52,10 +52,11 @@ export function nameOf(contacts: Contact[]): string {
   return contacts.map(({ name, address }) => name || address).join(', ');
 }
 
-// What was on screen when a message was read. Other words are another message.
+// What was on screen when a message was read. Other words are another message, and so is one the
+// agent put there again.
 export function fingerprint(message: BatchMessage): string {
-  const { id, from, to, subject, body } = message;
-  return JSON.stringify([id, from, to, subject, body]);
+  const { id, since, from, to, subject, body } = message;
+  return JSON.stringify([id, since, from, to, subject, body]);
 }
 
 export function lasting(messages: number, pauseSeconds: number): string {
@@ -151,7 +152,7 @@ export function buildReview(input: {
       return { kind: 'paused', note: record.note ?? '', failed, left: waiting.length };
     }
     if (record.state === 'sending') {
-      const next = waiting[0];
+      const next = messages.find(({ state }) => state === 'sending') ?? waiting[0];
       return {
         kind: 'sending',
         done: messages.filter(({ state }) => state === 'sent').length,

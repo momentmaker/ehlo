@@ -1,4 +1,5 @@
 import { isValidAddress, sameAddress } from '../settings/schema';
+import { MAX_FIELD } from './proposal';
 import type { BatchDraft } from './types';
 
 export interface Problem {
@@ -95,6 +96,14 @@ function checkDraft(draft: BatchDraft, context: CheckContext): string[] {
   for (const { address } of draft.to) {
     if (!isValidAddress(address)) problems.push(`"${address}" is not an address.`);
   }
+  if (draft.subject.length > MAX_FIELD) {
+    problems.push(
+      `The subject is too long: ${draft.subject.length} characters, where ${MAX_FIELD} fit.`,
+    );
+  }
+  if (draft.to.some(({ name }) => name.length > MAX_FIELD)) {
+    problems.push('The name of a recipient is too long.');
+  }
   for (const [what, text] of [
     ['subject', draft.subject],
     ['message', draft.body],
@@ -148,8 +157,12 @@ export function checkBatch(drafts: BatchDraft[], context: CheckContext): Problem
   return problems;
 }
 
+export function sizeOf(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value)).length;
+}
+
 export function checkSize(drafts: BatchDraft[]): string | null {
-  const bytes = new TextEncoder().encode(JSON.stringify(drafts)).length;
+  const bytes = sizeOf(drafts);
   if (bytes <= MAX_BATCH_BYTES) return null;
   return `This batch is too large to hand to Chrome at once (${Math.ceil(bytes / 1000)} KB of ${MAX_BATCH_BYTES / 1000}). Split it in two.`;
 }

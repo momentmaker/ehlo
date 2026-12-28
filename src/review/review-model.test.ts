@@ -53,6 +53,12 @@ describe('reading a batch', () => {
     expect(review({}).bar).toMatchObject({ canSend: true, sendLabel: 'Send 3 messages' });
   });
 
+  it('is unread when the agent put a message there again, though the words were seen before', () => {
+    const before = record();
+    const again = changeMessage(before, 'm1', { since: 3 });
+    expect(review({ record: again, read: before.messages }).bar).toMatchObject({ canSend: false });
+  });
+
   it('counts only what will be sent', () => {
     const skipped = changeMessage(record(), 'm1', { state: 'skipped' });
     const read = [skipped.messages[0]!, skipped.messages[2]!];
@@ -131,6 +137,15 @@ describe('sending a batch', () => {
       next: 'Person 1',
       nextAt: 5_000,
     });
+  });
+
+  it('names the person whose message is on its way, not the one after', () => {
+    const now = changeMessage({ ...going, nextAt: null }, 'm1', { state: 'sending' });
+    expect(review({ record: now }).bar).toMatchObject({ next: 'Person 1', nextAt: null });
+    const last = changeMessage(changeMessage(now, 'm1', { state: 'sent' }), 'm2', {
+      state: 'sending',
+    });
+    expect(review({ record: last }).bar).toMatchObject({ next: 'Person 2' });
   });
 
   it('follows the message on its way when nothing else was chosen', () => {

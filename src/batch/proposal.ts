@@ -3,9 +3,9 @@ import type { BatchDraft, BatchProposal } from './types';
 
 const BATCH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MESSAGE_ID = /^[\w.-]{1,80}$/;
-const MAX_NAME = 120;
-const MAX_AGENT = 60;
-const MAX_FIELD = 1_000;
+export const MAX_NAME = 120;
+export const MAX_AGENT = 60;
+export const MAX_FIELD = 1_000;
 
 function fieldsOf(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};

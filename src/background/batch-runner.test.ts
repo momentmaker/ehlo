@@ -159,6 +159,96 @@ describe('asking for review', () => {
   });
 });
 
+describe('asking for review again', () => {
+  const words = {
+    from: WORK.address,
+    to: 'person0@example.org',
+    subject: 'Hello 0',
+    body: 'Mine.',
+  };
+
+  it('keeps what the person changed and skipped, where the agent changed nothing', async () => {
+    const t = await setup();
+    await t.runner.propose(proposal());
+    await t.runner.edit(ID, 1, 'm0', words);
+    await t.runner.skip(ID, 2, 'm1', true);
+    await t.runner.propose(proposal());
+    const { messages, revision } = await t.batch();
+    expect(revision).toBe(4);
+    expect(messages[0]).toMatchObject({ body: 'Mine.', edited: true });
+    expect(messages[1]?.state).toBe('skipped');
+  });
+
+  it('takes the agent’s new words, and marks them as new even if they were seen before', async () => {
+    const t = await setup();
+    await t.runner.propose(proposal());
+    await t.runner.edit(ID, 1, 'm0', words);
+    const changed = proposal();
+    changed.messages[0]!.body = 'Other words.';
+    await t.runner.propose(changed);
+    expect((await t.batch()).messages[0]).toMatchObject({ body: 'Other words.', edited: false });
+    await t.runner.propose(proposal());
+    const [first, second] = (await t.batch()).messages;
+    expect(first).toMatchObject({ body: BODIES[0], since: 4 });
+    expect(second?.since).toBe(1);
+  });
+
+  it('does not let the terminal send what the person skipped', async () => {
+    const t = await setup({ agents: { terminalUntil: START + HOUR } });
+    await t.runner.propose(proposal(2));
+    await t.runner.skip(ID, 1, 'm0', true);
+    await t.runner.sendFromTerminal(proposal(2));
+    await t.tick();
+    expect(await t.states()).toEqual(['skipped', 'sent']);
+  });
+});
+
+describe('too much at once', () => {
+  it('is refused, before it fills the storage that everything else needs', async () => {
+    const t = await setup();
+    const id = (n: number) => `3f0c1d3e-1111-4222-8333-${String(n).padStart(12, '0')}`;
+    const large = (n: number) => {
+      const batch = proposal(1, id(n));
+      batch.messages[0]!.body = `${BODIES[0]} ${'words '.repeat(100_000)}`;
+      return batch;
+    };
+    const answers = [];
+    for (let n = 0; n < 8; n += 1) answers.push(await t.runner.propose(large(n)));
+    expect(answers[0]?.ok).toBe(true);
+    const last = answers.at(-1);
+    expect(last?.ok === false && last.error).toContain('waiting for the person');
+    expect(JSON.stringify(await t.store.getBatches()).length).toBeLessThan(4_000_000);
+  });
+
+  it('is refused when one batch alone is too large', async () => {
+    const t = await setup();
+    const batch = proposal(1);
+    batch.messages[0]!.body = 'x'.repeat(1_000_000);
+    expect(await t.runner.propose(batch)).toMatchObject({ ok: false });
+  });
+});
+
+describe('a batch nobody answers', () => {
+  const WEEK = 7 * 24 * HOUR;
+
+  it('is let go after seven days even while the worker never stops', async () => {
+    const t = await setup();
+    await t.runner.propose(proposal());
+    t.wait(WEEK + 1);
+    await t.runner.tidy();
+    expect((await t.batch()).state).toBe('expired');
+    expect(JSON.stringify(await t.batch())).not.toContain(BODIES[0]);
+  });
+
+  it('can no longer be approved then', async () => {
+    const t = await setup();
+    await t.runner.propose(proposal());
+    t.wait(WEEK + 1);
+    expect(await t.runner.approve(ID, 1)).toMatchObject({ ok: false });
+    expect(t.due()).toBeNull();
+  });
+});
+
 describe('editing and skipping', () => {
   const fields = { from: WORK.address, to: 'Ada <ada@example.org>', subject: 'New', body: 'Words' };
 
@@ -295,6 +385,20 @@ describe('stopping', () => {
     expect(t.due()).toBeNull();
   });
 
+  it('cannot be ended while a message is on its way, so its outcome is not lost', async () => {
+    const t = await approved();
+    let answer: (result: SendResult) => void = () => undefined;
+    t.send.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await t.tick();
+    await t.runner.stop(ID, 'You stopped it.');
+    expect(await t.runner.discard(ID)).toMatchObject({ ok: false });
+    expect(await t.runner.resume(ID, true)).toMatchObject({ ok: false });
+    answer(REJECTED);
+    await t.settle();
+    expect((await t.batch()).messages[0]).toMatchObject({ state: 'failed', body: BODIES[0] });
+    expect(await t.runner.discard(ID)).toMatchObject({ ok: true });
+  });
+
   it('lets the rest be sent later, after a new countdown', async () => {
     const t = await approved();
     await t.tick();
@@ -385,6 +489,18 @@ describe('never twice', () => {
     await t.runner.resume(ID, false);
     await t.tick();
     expect(new Set(t.keys()).size).toBe(1);
+  });
+
+  it('never calls a message unsent when an earlier try may have arrived', async () => {
+    const t = await approved();
+    t.answers.push(NO_ANSWER, REJECTED);
+    await t.tick();
+    await t.runner.resume(ID, false);
+    await t.tick();
+    expect((await t.states())?.[0]).toBe('unknown');
+    expect((await t.batch()).note).toContain('earlier try may have arrived');
+    await t.runner.resume(ID, true);
+    expect((await t.states())?.[0]).toBe('unknown');
   });
 
   it('leaves it alone once Resend has forgotten the key', async () => {
@@ -498,6 +614,17 @@ describe('a test of the batch', () => {
     await t.store.saveSettings({ dailyLimit: 5 });
     expect(await t.runner.test(proposal())).toMatchObject({ ok: false });
     expect(t.send).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops when agents are turned off in the middle', async () => {
+    const t = await setup();
+    t.send.mockImplementationOnce(async () => {
+      await t.store.saveSettings({ enabled: false });
+      return SENT;
+    });
+    const answer = await t.runner.test(proposal());
+    expect(answer.ok === false && answer.error).toContain('turned off');
+    expect(t.send).toHaveBeenCalledTimes(1);
   });
 
   it('stops at the first failure', async () => {

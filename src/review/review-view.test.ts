@@ -15,6 +15,8 @@ const MESSAGE: BatchMessage = {
   detail: null,
   at: null,
   edited: false,
+  given: null,
+  since: 1,
   attempt: 1,
   unsureSince: null,
 };

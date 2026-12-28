@@ -108,6 +108,10 @@ describe('checkBatch', () => {
     ]);
   });
 
+  it('refuses a subject longer than the extension takes', () => {
+    expect(errors([draft({ subject: 'x'.repeat(1_001) })])[0]).toContain('subject is too long');
+  });
+
   it('refuses more than three people on one message', () => {
     const to = [0, 1, 2, 3].map((n) => ({ name: '', address: `p${n}@example.org` }));
     expect(errors([draft({ to })])).toEqual([
