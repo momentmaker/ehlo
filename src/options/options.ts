@@ -10,6 +10,7 @@ import type { Identity } from '../types';
 import { button, el } from '../ui/dom';
 import { GUIDE_URL } from '../ui/links';
 import { createActions } from './actions';
+import { mountAgents } from './agents';
 import { addressForm } from './address-form';
 import { blankForm, formValuesFor, suggestedColor } from './address-form-model';
 import type { AddressFormValues } from './address-form-model';
@@ -343,6 +344,15 @@ region('settings-form').addEventListener('submit', (event) => {
 
 region<HTMLAnchorElement>('guide').href = GUIDE_URL;
 
+const agents = mountAgents({
+  region: region('agents'),
+  settings: store,
+  run,
+  announce: (text) => {
+    region('announcer').textContent = text;
+  },
+});
+
 const request = parseSetupFragment(location.hash);
 if (request) {
   formState = {
@@ -357,5 +367,5 @@ if (request) {
 }
 
 run('load your settings', async () => {
-  await Promise.all([renderAll(), renderSettings()]);
+  await Promise.all([renderAll(), renderSettings(), agents.render()]);
 });

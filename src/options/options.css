@@ -244,6 +244,68 @@ select {
   height: auto;
 }
 
+.agents {
+  margin-top: 10px;
+}
+
+.agents a {
+  color: inherit;
+}
+
+.agents-lead {
+  max-width: 78ch;
+  margin: 0 0 8px;
+}
+
+.commands,
+.batches {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commands li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.commands code {
+  overflow-x: auto;
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--plain-bg);
+  font:
+    12px/1.3 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: nowrap;
+}
+
+.agents-form fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.agents-open {
+  color: var(--warn-ink);
+}
+
+.batch-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 560px) {
   .grid {
     grid-template-columns: 1fr;
