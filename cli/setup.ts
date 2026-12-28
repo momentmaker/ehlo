@@ -30,6 +30,9 @@ const BROWSERS: Partial<Record<NodeJS.Platform, string[]>> = {
   linux: ['.config/google-chrome', '.config/google-chrome-for-testing', '.config/chromium'],
 };
 
+// What macOS allows for the name of a socket. Linux allows a little more.
+const MOST_SOCKET_BYTES = 103;
+
 function manifestPaths(platform: NodeJS.Platform, userHome: string): string[] {
   const browsers = BROWSERS[platform];
   if (browsers === undefined) {
@@ -70,6 +73,12 @@ export function setUp(input: SetupInput): string[] {
     );
   }
   const manifests = manifestPaths(input.platform, input.userHome);
+  const socket = Buffer.byteLength(join(paths.run, '00000000.sock'));
+  if (socket > MOST_SOCKET_BYTES) {
+    throw new SetupError(
+      `${paths.home} is too long a name for the system to connect through. Choose a shorter folder with EHLO_HOME.`,
+    );
+  }
 
   mkdirSync(paths.home, { recursive: true, mode: 0o700 });
   const home = input.ehloHome === undefined ? '' : `EHLO_HOME=${quoted(input.ehloHome)} `;

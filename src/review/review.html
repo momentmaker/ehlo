@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Review · ehlo</title>
+    <link rel="stylesheet" href="ehlo.css" />
+    <link rel="stylesheet" href="review.css" />
+  </head>
+  <body>
+    <header class="row top">
+      <svg class="mark" viewBox="0 0 128 128" aria-hidden="true">
+        <rect width="128" height="128" rx="28" fill="#1c1b19" />
+        <path
+          d="M30 64H90A30 30 0 1 0 81.2 85.2"
+          fill="none"
+          stroke="#fbfaf7"
+          stroke-width="13"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <circle cx="103" cy="93" r="10" fill="#ff5a36" />
+      </svg>
+      <span class="wordmark">ehlo</span>
+      <div class="title">
+        <h1 id="batch-name"></h1>
+        <p id="batch-from" class="muted small"></p>
+      </div>
+    </header>
+    <nav class="rail-side" aria-label="Messages">
+      <ol id="rail" class="rail"></ol>
+    </nav>
+    <main>
+      <div id="notes"></div>
+      <div id="letter"></div>
+    </main>
+    <footer>
+      <p id="page-error" class="error" role="alert"></p>
+      <div id="bar" class="bar"></div>
+    </footer>
+    <p id="announcer" class="visually-hidden" role="status"></p>
+    <script src="review.js"></script>
+  </body>
+</html>
