@@ -5,7 +5,6 @@ import { TERMINAL_WINDOW_MS } from '../batch/agent-settings';
 import type { AgentSettings } from '../batch/agent-settings';
 import { AGENT_SETTINGS_KEY, BATCHES_KEY, createBatchStore } from '../batch/store';
 import { chromeLocalArea } from '../settings/chrome-area';
-import { askToComeBack } from '../settings/come-back';
 import type { Store } from '../settings/store';
 import { agentsView, redraw } from './agents-view';
 import { markFocus, restoreFocus } from './focus';
@@ -69,8 +68,8 @@ export function mountAgents(input: {
         onTurnOff: () => run('turn agents off', turnOff),
         onRestart: () =>
           run('restart', async () => {
-            await askToComeBack(chromeLocalArea);
-            chrome.runtime.reload();
+            const refused = await ask({ type: 'ehlo/restart' });
+            if (typeof refused === 'string') throw new Error(refused);
           }),
         onSave: async (choices) => {
           await change(choices);
@@ -100,8 +99,10 @@ export function mountAgents(input: {
   }
 
   async function learnLink(request: PageRequest): Promise<void> {
+    const before = await runningWorker();
     link = (await ask(request)) as LinkState;
-    outdated = link === 'needs-restart' ? await runningWorker() : null;
+    // Another worker may have taken over just now, and that one is worth asking.
+    outdated = link === 'needs-restart' && (await runningWorker()) === before ? before : null;
   }
 
   async function look(): Promise<void> {

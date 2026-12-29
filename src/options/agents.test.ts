@@ -6,19 +6,21 @@ import { WORK } from '../testing/fixtures';
 import { memoryArea } from '../testing/memory-area';
 import { mountAgents } from './agents';
 
-function browser(state: { worker: string | null; link: string }) {
+function browser(state: { worker: string | null; link: string; refused?: string }) {
   const area = memoryArea({
     [AGENT_SETTINGS_KEY]: { ...DEFAULT_AGENT_SETTINGS, enabled: true, identityIds: [WORK.id] },
   });
-  const sendMessage = vi.fn(async () => ({ status: 'ok', value: state.link }));
-  const reload = vi.fn();
+  const sendMessage = vi.fn(async (request: { type: string }) => ({
+    status: 'ok',
+    value: request.type === 'ehlo/restart' ? (state.refused ?? null) : state.link,
+  }));
+  const failed = vi.fn();
   vi.stubGlobal('chrome', {
     runtime: {
       id: 'inbkimnoaijaphbghaplhkanjdbeenbp',
       ContextType: { BACKGROUND: 'BACKGROUND' },
       getContexts: async () => (state.worker === null ? [] : [{ contextId: state.worker }]),
       sendMessage,
-      reload,
     },
     storage: { local: area, onChanged: { addListener: vi.fn() } },
   });
@@ -26,10 +28,18 @@ function browser(state: { worker: string | null; link: string }) {
   mountAgents({
     region,
     settings: { getIdentities: async () => [WORK] },
-    run: (_what, work) => void work(),
+    run: (_what, work) => void work().catch(failed),
     announce: vi.fn(),
   });
-  return { region, sendMessage, reload };
+  return { region, sendMessage, failed };
+}
+
+function pressRestart(region: HTMLElement): void {
+  const found = [...region.querySelectorAll('button')].find(
+    (one) => one.textContent === 'Restart ehlo',
+  );
+  if (!found) throw new Error('no restart button');
+  found.click();
 }
 
 describe('agents, waiting for the worker to be started again', () => {
@@ -107,19 +117,51 @@ describe('agents, waiting for the worker to be started again', () => {
     expect(region.textContent).toContain('command connected');
   });
 
-  it('starts ehlo again when the person does not want to wait', async () => {
+  it('asks again when the worker was replaced just as it answered', async () => {
     // #given
-    const { region, reload } = browser({ worker: 'first', link: 'needs-restart' });
+    const state: { worker: string | null; link: string } = {
+      worker: 'first',
+      link: 'needs-restart',
+    };
+    const { region, sendMessage } = browser(state);
+    sendMessage.mockImplementationOnce(async () => {
+      state.worker = 'second';
+      return { status: 'ok', value: 'needs-restart' };
+    });
     await vi.advanceTimersByTimeAsync(0);
-    const restart = [...region.querySelectorAll('button')].find(
-      (one) => one.textContent === 'Restart ehlo',
-    );
+    state.link = 'connected';
 
     // #when
-    restart?.click();
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    // #then
+    expect(region.textContent).toContain('command connected');
+  });
+
+  it('has the worker start ehlo again when the person does not want to wait', async () => {
+    // #given
+    const { region, sendMessage } = browser({ worker: 'first', link: 'needs-restart' });
+    await vi.advanceTimersByTimeAsync(0);
+
+    // #when
+    pressRestart(region);
     await vi.advanceTimersByTimeAsync(0);
 
     // #then
-    expect(reload).toHaveBeenCalledOnce();
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'ehlo/restart' });
+  });
+
+  it('says why ehlo did not start again', async () => {
+    // #given
+    const refused = 'A message is on its way.';
+    const { region, failed } = browser({ worker: 'first', link: 'needs-restart', refused });
+    await vi.advanceTimersByTimeAsync(0);
+
+    // #when
+    pressRestart(region);
+    await vi.advanceTimersByTimeAsync(0);
+
+    // #then
+    expect(failed).toHaveBeenCalledWith(new Error(refused));
   });
 });

@@ -4,7 +4,6 @@ import { HOST_NAME } from '../batch/bridge';
 import { AGENT_SETTINGS_KEY, createBatchStore } from '../batch/store';
 import { PROVIDERS } from '../providers/registry';
 import { chromeLocalArea } from '../settings/chrome-area';
-import { comeBack } from '../settings/come-back';
 import { createStore } from '../settings/store';
 import { askTab } from '../status/tab-status';
 import type { SendPayload, SendResult } from '../types';
@@ -20,6 +19,7 @@ import { createPageRequests } from './page-requests';
 import { isBackgroundRequest } from './protocol';
 import type { BackgroundReply } from './protocol';
 import { readIk } from './read-ik';
+import { createRestart } from './restart';
 import { createRouter } from './router';
 import { showBatch } from './show-batch';
 
@@ -49,12 +49,25 @@ function refreshBadges(): void {
   badge.refresh().catch(warnAboutBadge);
 }
 
+const restart = createRestart({
+  area: chromeLocalArea,
+  openOptions: async () => {
+    await chrome.tabs.create({ url: `${chrome.runtime.getURL('options.html')}#agents` });
+  },
+  reload: () => chrome.runtime.reload(),
+});
+restart.started.catch((error: unknown) => {
+  console.warn('ehlo: could not open the options again', error);
+});
+
 function send(payload: SendPayload): Promise<SendResult> {
-  return handleSend(payload, {
-    store,
-    providerFor: (name) => PROVIDERS[name].create(fetchFromWorker),
-    fetchAttachment,
-  });
+  return restart.during(() =>
+    handleSend(payload, {
+      store,
+      providerFor: (name) => PROVIDERS[name].create(fetchFromWorker),
+      fetchAttachment,
+    }),
+  );
 }
 
 const batchStore = createBatchStore(chromeLocalArea);
@@ -116,6 +129,7 @@ const answerPage = createPageRequests({
   runner,
   link,
   terminalChanged: showTerminalState,
+  restart: () => restart.now(),
 });
 
 function syncLink(): void {
@@ -181,7 +195,4 @@ runner
   .recover()
   .catch((error: unknown) => console.warn('ehlo: could not look at unfinished batches', error))
   .finally(syncLink);
-comeBack(chromeLocalArea, async () => {
-  await chrome.tabs.create({ url: chrome.runtime.getURL('options.html') + '#agents' });
-}).catch((error: unknown) => console.warn('ehlo: could not open the options again', error));
 refreshTerminalState();

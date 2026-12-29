@@ -8,6 +8,8 @@ export interface PageRequestDeps {
   runner: BatchRunner;
   link: AgentLink;
   terminalChanged(): Promise<void>;
+  // Resolves to the reason when ehlo cannot restart now.
+  restart(): Promise<string | null>;
 }
 
 export function createPageRequests(
@@ -48,6 +50,8 @@ export function createPageRequests(
         return undefined;
       case 'ehlo/agents-link':
         return link.sync();
+      case 'ehlo/restart':
+        return deps.restart();
     }
   };
 }

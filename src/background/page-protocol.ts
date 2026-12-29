@@ -25,7 +25,8 @@ export type PageRequest =
   | { type: 'ehlo/batch-discard'; batchId: string }
   | { type: 'ehlo/agents-change'; change: Partial<AgentSettings> }
   | { type: 'ehlo/agents-close-terminal' }
-  | { type: 'ehlo/agents-link' };
+  | { type: 'ehlo/agents-link' }
+  | { type: 'ehlo/restart' };
 
 const MAY_ASK: Record<PageRequest['type'], string[]> = {
   'ehlo/batch-context': ['review.html'],
@@ -38,6 +39,7 @@ const MAY_ASK: Record<PageRequest['type'], string[]> = {
   'ehlo/agents-change': ['options.html'],
   'ehlo/agents-close-terminal': ['options.html', 'popup.html'],
   'ehlo/agents-link': ['options.html'],
+  'ehlo/restart': ['options.html'],
 };
 
 export function isPageRequest(value: unknown): value is PageRequest {
