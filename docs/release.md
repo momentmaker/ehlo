@@ -30,13 +30,20 @@
    work without publishing anything, run the workflow by hand with "dry run" ticked. The
    secrets live in GitHub's secret store and never in this repository.
 
-8. **The command.** After the store has published the version, so that the extension the command
-   needs is there. Only the very first version goes to npm before the branch is merged: the guide
-   names `ehlo-cli`, and somebody else could take a name that is public and still free.
-   `npm run build:cli`, look at `npm pack --dry-run dist-cli`, then
-   `npm publish dist-cli`. It takes its version from `package.json`. The package is `ehlo-cli`.
-   The npm package `ehlo` is somebody else's, so no text may tell anyone to run or install it:
-   a test looks for that.
+8. **The command.** The same workflow publishes `ehlo-cli` to npm, once the GitHub release is
+   out. It takes its version from `package.json`. npm trusts the workflow by its file
+   name, `release.yml`, so no token is stored anywhere. This was set up once with
+   `npm trust github ehlo-cli --file release.yml --repo momentmaker/ehlo --allow-publish`, and
+   has to be done again if the file is renamed. The new command is on npm before the store has
+   reviewed the extension, so it has to work with the extension's last version too.
+
+   By hand, if it ever has to be: `npm run build:cli`, then `npm publish` inside `dist-cli/`.
+   npm asks for the second factor. The npm package `ehlo` is somebody else's, so no text may
+   tell anyone to run or install it: a test looks for that.
+
+   When a version adds a permission, the store takes the upload but not the submission, and the
+   workflow ends red. Open the item in the developer dashboard, fill in the reason for the
+   permission from `docs/store-listing.md`, and submit it there. Nothing has to be run again.
 
 The icon is drawn in `assets/icon.svg`. If it changes, run `npm run icons` on a Mac with
 Chrome installed and commit the four files it writes to `icons/`.
