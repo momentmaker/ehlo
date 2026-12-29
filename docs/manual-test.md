@@ -419,4 +419,5 @@ mailboxes of your own.
 101.  **Gmail alongside.** While a batch is being sent, send a message from Gmail as usual.
       Expected: both arrive.
 102.  **Turning it off.** Press **Turn off**, then run `ehlo addresses`.
-      Expected: "Cannot reach ehlo". Chrome's page for ehlo lists the permission no more.
+      Expected: "Cannot reach ehlo". Chrome's page for ehlo still lists the permission, because
+      Chrome remembers what you allowed once. Pressing **Turn on** again therefore asks nothing.

@@ -2,8 +2,9 @@
 
 Spec: `docs/superpowers/specs/2026-12-27-ehlo-agents-design.md`
 Branch: `agents`
-Status: built and reviewed on 2026-12-28. Waiting for the checks by hand (items 95 to 102 of
-`docs/manual-test.md`) and for the owner's OK to release.
+Status: built, reviewed and tried on 2026-12-28. Items 95 to 102 of `docs/manual-test.md` were run
+in a throwaway Chrome, with a real batch through Resend. What needs a real Gmail account is still
+open (see "Needs the owner"), and so is the owner's OK to release.
 
 Each task starts with its failing tests and ends in a commit that passes `npm run check`.
 Nothing is published until all three parts are done, and nothing is released, published or
@@ -26,9 +27,9 @@ merged without its own OK.
       optional permission, closing the connection when the permission or the feature goes.
       Tests: split and joined frames, a message over 1 MB, two Chrome profiles at once, a
       stale socket, a Gmail-page script trying to approve.
-      By hand: press Allow, and see whether the running worker connects. If it does not, the
-      options page waits for Chrome to restart the worker and then connects: seen to take 38
-      seconds with a worker that could not connect.
+      Pressing Allow in Chrome's real dialog showed that the running worker does not connect.
+      The options page waits for Chrome to restart the worker and then connects: 38 seconds each
+      time, also with a Gmail tab open.
 - [x] **4. The command** (`cli/`). The commands of spec section 5 except `send`, with `--json`,
       built into one file by the existing esbuild setup.
 - [x] **5. The review page** (`src/review/`), in ehlo's own look, light and dark, by keyboard
@@ -56,7 +57,9 @@ merged without its own OK.
 
 ## Needs the owner
 
-- Pressing Allow in Chrome's dialog (task 3), and one real batch to yourself (after task 7).
+- The parts of items 95, 97 and 101 that need a real Gmail account: sending from Gmail after the
+  update and during a batch, the copies under **Sent with ehlo**, and a reply joining its
+  conversation.
 - An npm account for `ehlo-cli`, and an OK each for the merge, the npm publish and the store
   release.
 
