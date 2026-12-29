@@ -31,7 +31,9 @@
    secrets live in GitHub's secret store and never in this repository.
 
 8. **The command.** After the store has published the version, so that the extension the command
-   needs is there: `npm run build:cli`, look at `npm pack --dry-run dist-cli`, then
+   needs is there. Only the very first version goes to npm before the branch is merged: the guide
+   names `ehlo-cli`, and somebody else could take a name that is public and still free.
+   `npm run build:cli`, look at `npm pack --dry-run dist-cli`, then
    `npm publish dist-cli`. It takes its version from `package.json`. The package is `ehlo-cli`.
    The npm package `ehlo` is somebody else's, so no text may tell anyone to run or install it:
    a test looks for that.
