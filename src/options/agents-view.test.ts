@@ -71,6 +71,28 @@ describe('agents, turned on', () => {
     expect(view().shown.textContent).not.toContain('npm install');
   });
 
+  it('says that starting takes a while, and what to do if it does not end', () => {
+    // #given
+    const link = 'needs-restart';
+
+    // #when
+    const { shown } = view({}, { link });
+
+    // #then
+    expect(shown.textContent).toContain('This can take a minute');
+  });
+
+  it('says nothing about waiting once the command is connected', () => {
+    // #given
+    const link = 'connected';
+
+    // #when
+    const { shown } = view({}, { link });
+
+    // #then
+    expect(shown.textContent).not.toContain('This can take a minute');
+  });
+
   it('names its own ID when it is not the copy from the store', () => {
     expect(setupCommand(STORE_ID)).toBe('ehlo setup');
     expect(setupCommand('abcdefghijklmnopabcdefghijklmnop')).toBe(
