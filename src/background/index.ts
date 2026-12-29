@@ -4,6 +4,7 @@ import { HOST_NAME } from '../batch/bridge';
 import { AGENT_SETTINGS_KEY, createBatchStore } from '../batch/store';
 import { PROVIDERS } from '../providers/registry';
 import { chromeLocalArea } from '../settings/chrome-area';
+import { comeBack } from '../settings/come-back';
 import { createStore } from '../settings/store';
 import { askTab } from '../status/tab-status';
 import type { SendPayload, SendResult } from '../types';
@@ -180,4 +181,7 @@ runner
   .recover()
   .catch((error: unknown) => console.warn('ehlo: could not look at unfinished batches', error))
   .finally(syncLink);
+comeBack(chromeLocalArea, async () => {
+  await chrome.tabs.create({ url: chrome.runtime.getURL('options.html') + '#agents' });
+}).catch((error: unknown) => console.warn('ehlo: could not open the options again', error));
 refreshTerminalState();

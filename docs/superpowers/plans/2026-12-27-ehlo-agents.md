@@ -28,8 +28,9 @@ merged without its own OK.
       Tests: split and joined frames, a message over 1 MB, two Chrome profiles at once, a
       stale socket, a Gmail-page script trying to approve.
       Pressing Allow in Chrome's real dialog showed that the running worker does not connect.
-      The options page waits for Chrome to restart the worker and then connects: 38 seconds each
-      time, also with a Gmail tab open.
+      The options page waits for Chrome to restart the worker, which takes 30 to 40 seconds, and
+      then connects. Brave had not stopped its idle worker after 68 seconds, so the card also has
+      a **Restart ehlo** button.
 - [x] **4. The command** (`cli/`). The commands of spec section 5 except `send`, with `--json`,
       built into one file by the existing esbuild setup.
 - [x] **5. The review page** (`src/review/`), in ehlo's own look, light and dark, by keyboard

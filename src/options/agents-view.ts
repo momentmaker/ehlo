@@ -31,6 +31,7 @@ export type AgentChoices = Pick<AgentSettings, 'identityIds' | 'pauseSeconds' | 
 export interface AgentsActions {
   onTurnOn(): void;
   onTurnOff(): void;
+  onRestart(): void;
   // Resolves to the choices as they were kept, which may be within narrower limits.
   onSave(choices: AgentChoices): Promise<AgentChoices>;
   onOpenTerminal(): void;
@@ -107,12 +108,13 @@ function commandLine(command: string, actions: AgentsActions): HTMLElement {
   return el('li', {}, [el('code', { text: command }), marked(copy, `copy ${command}`)]);
 }
 
-function startingView(): HTMLElement {
+function startingView(actions: AgentsActions): HTMLElement {
   return el('div', { class: 'sub' }, [
     el('p', {
       class: 'agents-lead',
-      text: 'Chrome has to start a part of ehlo again before it can use the new permission. This can take a minute. If it takes longer, close Chrome and open it again.',
+      text: 'ehlo has to start again before it can use the new permission. This can happen by itself within a minute, but some browsers take much longer. You can restart it now instead. Gmail tabs that are open then have to be reloaded.',
     }),
+    marked(button('Restart ehlo', actions.onRestart), 'restart'),
   ]);
 }
 
@@ -321,7 +323,7 @@ export function agentsView(state: AgentsState, actions: AgentsActions): HTMLElem
       guideLink(),
       marked(button('Turn off', actions.onTurnOff, 'quiet'), 'power'),
     ]),
-    ...(state.link === 'needs-restart' ? [startingView()] : []),
+    ...(state.link === 'needs-restart' ? [startingView(actions)] : []),
     ...(connected || state.link === 'needs-restart' ? [] : [connectView(state, actions)]),
     choicesForm(state, actions),
     terminalView(state, actions),

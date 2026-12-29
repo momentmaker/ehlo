@@ -52,8 +52,9 @@ What Resend's documents mean for the design:
   one wrong address in 25 reaches 4%. This is the reason for `test` and `check`.
 
 A running worker cannot connect in the same moment the person presses Allow. The options page
-waits for Chrome to restart the worker and connects then, after about 38 seconds. Seen on
-2026-12-28 in Chrome's real dialog.
+watches, without waking it, until the browser has stopped the worker, and connects then. Chrome
+stops it after 30 idle seconds. Brave 158 had not after 68, so a button restarts ehlo at once.
+Seen on 2026-12-28 with the real dialog.
 
 ## 4. How it fits together
 

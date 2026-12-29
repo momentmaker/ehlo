@@ -5,15 +5,20 @@ import { TERMINAL_WINDOW_MS } from '../batch/agent-settings';
 import type { AgentSettings } from '../batch/agent-settings';
 import { AGENT_SETTINGS_KEY, BATCHES_KEY, createBatchStore } from '../batch/store';
 import { chromeLocalArea } from '../settings/chrome-area';
+import { askToComeBack } from '../settings/come-back';
 import type { Store } from '../settings/store';
 import { agentsView, redraw } from './agents-view';
 import { markFocus, restoreFocus } from './focus';
 
 const NATIVE = { permissions: ['nativeMessaging' as const] };
 const ASK_AGAIN_MS = 3_000;
-// A worker that was started without the permission has to stop first, and Chrome stops it only
-// once nobody has spoken to it for 30 seconds.
-const LEAVE_ALONE_MS = 35_000;
+
+async function runningWorker(): Promise<string | null> {
+  const [worker] = await chrome.runtime.getContexts({
+    contextTypes: [chrome.runtime.ContextType.BACKGROUND],
+  });
+  return worker?.contextId ?? null;
+}
 
 async function ask(request: PageRequest): Promise<unknown> {
   const reply = (await chrome.runtime.sendMessage(request)) as BackgroundReply | undefined;
@@ -37,6 +42,8 @@ export function mountAgents(input: {
   const store = createBatchStore(chromeLocalArea);
   let link: LinkState = 'off';
   let shownLink: LinkState | null = null;
+  // The worker that was started without the permission and has to stop first.
+  let outdated: string | null = null;
   let next: ReturnType<typeof setTimeout> | undefined;
 
   async function render(): Promise<void> {
@@ -60,6 +67,11 @@ export function mountAgents(input: {
       {
         onTurnOn: () => run('turn agents on', turnOn),
         onTurnOff: () => run('turn agents off', turnOff),
+        onRestart: () =>
+          run('restart', async () => {
+            await askToComeBack(chromeLocalArea);
+            chrome.runtime.reload();
+          }),
         onSave: async (choices) => {
           await change(choices);
           return store.getSettings();
@@ -84,20 +96,35 @@ export function mountAgents(input: {
   }
 
   async function change(settings: Partial<AgentSettings>): Promise<void> {
-    link = (await ask({ type: 'ehlo/agents-change', change: settings })) as LinkState;
+    await learnLink({ type: 'ehlo/agents-change', change: settings });
   }
 
-  // Asks how the connection is until there is one. The command is set up in another window.
+  async function learnLink(request: PageRequest): Promise<void> {
+    link = (await ask(request)) as LinkState;
+    outdated = link === 'needs-restart' ? await runningWorker() : null;
+  }
+
+  async function look(): Promise<void> {
+    // The browser stops a worker only once nobody has spoken to it for a while.
+    if (outdated === null || (await runningWorker()) !== outdated) {
+      await learnLink({ type: 'ehlo/agents-link' });
+    }
+    if (link === shownLink) return;
+    await render();
+    if (link === 'connected') announce('The ehlo command is connected.');
+  }
+
+  // The command is set up in another window, so the page keeps looking. A worker that stops in
+  // the middle of an answer must not end that.
   async function watch(): Promise<void> {
     clearTimeout(next);
     if (!(await store.getSettings()).enabled) return;
-    link = (await ask({ type: 'ehlo/agents-link' })) as LinkState;
-    if (link !== shownLink) {
-      await render();
-      if (link === 'connected') announce('The ehlo command is connected.');
+    try {
+      await look();
+    } finally {
+      clearTimeout(next);
+      next = setTimeout(() => quietly(watch), ASK_AGAIN_MS);
     }
-    const wait = link === 'needs-restart' ? LEAVE_ALONE_MS : ASK_AGAIN_MS;
-    next = setTimeout(() => quietly(watch), wait);
   }
 
   async function turnOn(): Promise<void> {
