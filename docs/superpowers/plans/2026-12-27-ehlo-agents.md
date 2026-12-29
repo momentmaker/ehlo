@@ -2,11 +2,12 @@
 
 Spec: `docs/superpowers/specs/2026-12-27-ehlo-agents-design.md`
 Branch: `agents`
-Status: built, reviewed and tried on 2026-12-28. Items 95 to 102 of `docs/manual-test.md` were run
-in a throwaway Chrome, with a real batch through Resend. Then an agent followed `ehlo guide` and
-the owner reviewed its batch in their own Brave: one message edited, one as drafted, one skipped,
-and both that were sent arrived. What is left with a real Gmail account is under "Needs the
-owner", and so is the OK to release.
+Status: released as 1.1.0 on 2026-12-28, on npm and on GitHub. The Chrome Web Store has the upload
+and waits for the reason for `nativeMessaging`. Before that, items 95 to 102 of
+`docs/manual-test.md` were run in a throwaway Chrome, and the owner reviewed a batch that an agent
+had drafted, in their own Brave: both messages that were sent arrived. Items 1 to 94 were not run
+for this version, whose script inside Gmail is the same as in 1.0.1. What is left to try with a
+real Gmail account is under "Needs the owner".
 
 Each task starts with its failing tests and ends in a commit that passes `npm run check`.
 Nothing is published until all three parts are done, and nothing is released, published or

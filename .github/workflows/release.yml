@@ -31,6 +31,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.github.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -124,6 +126,7 @@ jobs:
           echo "All five secrets work. A tagged run would upload."
 
       - name: Publish the GitHub release
+        id: github
         if: ${{ !inputs.dry_run }}
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
@@ -145,3 +148,32 @@ jobs:
           client-secret: ${{ secrets.CWS_CLIENT_SECRET }}
           refresh-token: ${{ secrets.CWS_REFRESH_TOKEN }}
           publish: true
+
+  # Publishes the ehlo command. npm trusts this workflow file by name, so there is no token to
+  # keep: see "The command" in docs/release.md. It does not wait for the store, which turns a
+  # version with a new permission down until its reason is filled in by hand. A version that npm
+  # has already is left alone, so a release can be run again.
+  npm:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.released == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run build:cli
+      - name: Publish to npm
+        working-directory: dist-cli
+        run: |
+          package="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
+          if [ -n "$(npm view "$package" version 2>/dev/null)" ]; then
+            echo "$package is on npm already."
+          else
+            npm publish --access public
+          fi
