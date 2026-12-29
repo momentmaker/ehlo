@@ -2,8 +2,8 @@
 
 Spec: `docs/superpowers/specs/2026-12-27-ehlo-agents-design.md`
 Branch: `agents`
-Status: released as 1.1.0 on 2026-12-28, on npm and on GitHub. The Chrome Web Store has the upload
-and waits for the reason for `nativeMessaging`. Before that, items 95 to 102 of
+Status: released as 1.1.0 on 2026-12-28, on npm and on GitHub. It was sent to the
+Chrome Web Store for review the same day. Before that, items 95 to 102 of
 `docs/manual-test.md` were run in a throwaway Chrome, and the owner reviewed a batch that an agent
 had drafted, in their own Brave: both messages that were sent arrived. Items 1 to 94 were not run
 for this version, whose script inside Gmail is the same as in 1.0.1. What is left to try with a
@@ -64,8 +64,6 @@ merged without its own OK.
 - The parts of items 95, 97 and 101 that need a real Gmail account: sending from Gmail after the
   update and during a batch, the copies under **Sent with ehlo**, and a reply joining its
   conversation.
-- An npm account for `ehlo-cli`, and an OK each for the merge, the npm publish and the store
-  release.
 
 ## Timing
 
