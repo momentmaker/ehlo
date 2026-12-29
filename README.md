@@ -86,6 +86,12 @@ Let an AI agent write to fifteen people, each with a message of their own. It dr
 one at a time from your address, with a pause you choose. The agent never holds your key and
 cannot read your mail.
 
+<p align="center">
+  <a href="https://ehlo.orchurate.com/guide/agents/">
+    <img src="store/images/readme-review.png" width="820" alt="ehlo's review page: four messages drafted by an agent, one of them skipped, the first one open with Edit and Skip below it, and a button that says Send 3 messages" />
+  </a>
+</p>
+
 ```sh
 npm install -g ehlo-cli
 ehlo setup

@@ -80,6 +80,10 @@ with the extension's own interface around made-up people and an example domain.
 picture GitHub shows when the repository is shared: upload it under **Settings → General →
 Social preview** on the repository.
 
+`readme-review.png` is not for the store either, which takes five screenshots at most. It shows the
+review page in the README. `npm run store-images -- review` takes that one picture and leaves the
+others as they are.
+
 ## Privacy practices
 
 **Single purpose:**
