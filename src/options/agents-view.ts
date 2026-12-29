@@ -107,6 +107,15 @@ function commandLine(command: string, actions: AgentsActions): HTMLElement {
   return el('li', {}, [el('code', { text: command }), marked(copy, `copy ${command}`)]);
 }
 
+function startingView(): HTMLElement {
+  return el('div', { class: 'sub' }, [
+    el('p', {
+      class: 'agents-lead',
+      text: 'Chrome has to start a part of ehlo again before it can use the new permission. This can take a minute. If it takes longer, close Chrome and open it again.',
+    }),
+  ]);
+}
+
 function connectView(state: AgentsState, actions: AgentsActions): HTMLElement {
   return el('div', { class: 'sub' }, [
     el('p', {
@@ -312,6 +321,7 @@ export function agentsView(state: AgentsState, actions: AgentsActions): HTMLElem
       guideLink(),
       marked(button('Turn off', actions.onTurnOff, 'quiet'), 'power'),
     ]),
+    ...(state.link === 'needs-restart' ? [startingView()] : []),
     ...(connected || state.link === 'needs-restart' ? [] : [connectView(state, actions)]),
     choicesForm(state, actions),
     terminalView(state, actions),

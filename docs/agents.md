@@ -175,12 +175,12 @@ npm uninstall -g ehlo-cli
 
 ## When an agent cannot get through
 
-| What you see                               | What to do                                                                                                     |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| "Cannot reach ehlo"                        | Start Chrome, and check that Agents are on in ehlo's options                                                   |
-| The card says "waiting for the command"    | Run `ehlo setup`. If you updated Node with a version manager since then, run it again                          |
-| "set up for another copy of ehlo"          | You use a copy that is not from the Chrome Web Store. Run the `ehlo setup` command the card shows, with its ID |
-| The card says "starting"                   | Leave the page open for a minute. Chrome has to start ehlo again with the new permission                       |
-| "not an address the command may send from" | Tick the address under Agents and press **Save**                                                               |
-| "The Chrome profile that has this batch …" | Open the Chrome profile where you reviewed it. A batch stays with one profile, so it cannot be sent twice      |
-| "This batch was already sent"              | Start a new batch for new messages                                                                             |
+| What you see                               | What to do                                                                                                                                   |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Cannot reach ehlo"                        | Start Chrome, and check that Agents are on in ehlo's options                                                                                 |
+| The card says "waiting for the command"    | Run `ehlo setup`. If you updated Node with a version manager since then, run it again                                                        |
+| "set up for another copy of ehlo"          | You use a copy that is not from the Chrome Web Store. Run the `ehlo setup` command the card shows, with its ID                               |
+| The card says "starting"                   | Leave the page open for a minute. Chrome has to start ehlo again with the new permission. If it takes longer, close Chrome and open it again |
+| "not an address the command may send from" | Tick the address under Agents and press **Save**                                                                                             |
+| "The Chrome profile that has this batch …" | Open the Chrome profile where you reviewed it. A batch stays with one profile, so it cannot be sent twice                                    |
+| "This batch was already sent"              | Start a new batch for new messages                                                                                                           |
