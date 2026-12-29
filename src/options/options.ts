@@ -9,6 +9,7 @@ import { addressHealth, ago, domainHealth, nextStepFor } from '../status/health'
 import type { Identity } from '../types';
 import { button, el } from '../ui/dom';
 import { GUIDE_URL } from '../ui/links';
+import { reasonOf } from '../ui/reason';
 import { createActions } from './actions';
 import { mountAgents } from './agents';
 import { addressForm } from './address-form';
@@ -54,7 +55,7 @@ function region<T extends HTMLElement = HTMLElement>(id: string): T {
 function run(what: string, work: () => Promise<void>): void {
   region('page-error').textContent = '';
   work().catch((error: unknown) => {
-    region('page-error').textContent = `ehlo could not ${what}. ${String(error)}`;
+    region('page-error').textContent = `ehlo could not ${what}. ${reasonOf(error)}`;
   });
 }
 

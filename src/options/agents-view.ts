@@ -14,6 +14,7 @@ import type { Identity } from '../types';
 import { button, chip, dot, el } from '../ui/dom';
 import type { ChipLevel } from '../ui/dom';
 import { GUIDE_AGENTS_URL } from '../ui/links';
+import { reasonOf } from '../ui/reason';
 
 export interface AgentsState {
   settings: AgentSettings;
@@ -208,7 +209,7 @@ function choicesForm(state: AgentsState, actions: AgentsActions): HTMLElement {
           status.textContent = 'Saved.';
         },
         (error: unknown) => {
-          status.textContent = `ehlo could not save this. ${String(error)}`;
+          status.textContent = `ehlo could not save this. ${reasonOf(error)}`;
         },
       );
   });
