@@ -3,7 +3,7 @@
 What changed in each version of ehlo, newest first. The release workflow takes a version's
 section from this file as the notes of its GitHub release.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-28
 
 - **Let an agent draft your mail, and approve it yourself.** The new `ehlo` command
   (`npm install -g ehlo-cli`) lets an AI agent or a script write a batch of messages. You read
