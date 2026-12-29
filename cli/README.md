@@ -12,8 +12,11 @@ npm install -g ehlo-cli
 ehlo setup
 ```
 
-Then turn on **Agents** in ehlo's options. The guide is at
+Then turn on **Agents** in ehlo's options. That needs ehlo 1.1.0 or newer. The guide is at
 <https://ehlo.orchurate.com/guide/agents/>.
+
+Resend's rules allow mail only to people who agreed to hear from you, and it can close an account
+that breaks them. Whether your messages fit is yours to judge.
 
 ```sh
 ehlo batch new "project news" --as Claude
