@@ -33,6 +33,8 @@ export interface LinkDeps {
 
 const RETRY_AFTER_MS = [1_000, 5_000, 30_000];
 
+const FAILED: ReadonlySet<LinkState> = new Set(['no-command', 'other-copy', 'lost']);
+
 function stateFor(reason: string): LinkState {
   if (/not found/i.test(reason)) return 'no-command';
   if (/forbidden/i.test(reason)) return 'other-copy';
@@ -104,7 +106,9 @@ export function createAgentLink(deps: LinkDeps): AgentLink {
     // Another call may have connected while this one waited.
     if (port !== null) return state;
     port = connect();
-    state = 'connecting';
+    // The options ask every few seconds, and each time this tries again. What was wrong the last
+    // time has to stay readable until a try gets through.
+    if (!FAILED.has(state)) state = 'connecting';
     listen(port);
     port.postMessage({ kind: 'hello', ...greeting });
     return state;

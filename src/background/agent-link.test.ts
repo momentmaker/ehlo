@@ -117,6 +117,39 @@ describe('the link to the command', () => {
     expect(t.retries).toHaveLength(0);
   });
 
+  it.each([
+    ['Specified native messaging host not found.', 'no-command'],
+    ['Access to the specified native messaging host is forbidden.', 'other-copy'],
+    ['Native host has exited.', 'lost'],
+  ])('keeps saying what is wrong while it tries again after "%s"', async (reason, state) => {
+    // #given
+    const t = setup();
+    await t.link.sync();
+    t.control.reason = reason;
+    t.ports[0]?.drop();
+
+    // #when
+    const said = await t.link.sync();
+
+    // #then
+    expect(said).toBe(state);
+  });
+
+  it('is connected when a later try gets through', async () => {
+    // #given
+    const t = setup();
+    await t.link.sync();
+    t.control.reason = 'Specified native messaging host not found.';
+    t.ports[0]?.drop();
+    await t.link.sync();
+
+    // #when
+    t.ports[1]?.say({ kind: 'ready', version: '1.1.0' });
+
+    // #then
+    expect(t.link.state()).toBe('connected');
+  });
+
   it('tries again a few times when the program ended, then waits to be asked', async () => {
     const t = setup();
     t.control.reason = 'Native host has exited.';
