@@ -6,6 +6,7 @@ import { BATCHES_KEY, createBatchStore } from '../batch/store';
 import { markFocus, restoreFocus } from '../options/focus';
 import { chromeLocalArea } from '../settings/chrome-area';
 import { el } from '../ui/dom';
+import { reasonOf } from '../ui/reason';
 import { buildReview, fingerprint } from './review-model';
 import type { Review, ReviewContext } from './review-model';
 import { barView, editView, letterView, railView, untilText } from './review-view';
@@ -33,7 +34,7 @@ async function ask(request: PageRequest): Promise<unknown> {
 function run(work: () => Promise<void>): void {
   region('page-error').textContent = '';
   work().catch((error: unknown) => {
-    region('page-error').textContent = error instanceof Error ? error.message : String(error);
+    region('page-error').textContent = reasonOf(error);
   });
 }
 
