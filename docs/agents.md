@@ -163,8 +163,10 @@ ehlo project, and the messages you approve go to Resend like any other.
 
 ## Turning it off
 
-Press **Turn off** under Agents in the options. The connection is closed and Chrome's permission
-is given back. To remove the command as well:
+Press **Turn off** under Agents in the options. The connection is closed and ehlo gives
+Chrome's permission back. Chrome remembers that you allowed it: its page for ehlo keeps listing
+the permission, and it does not ask again when you turn Agents on later. To remove the command as
+well:
 
 ```sh
 ehlo setup --remove

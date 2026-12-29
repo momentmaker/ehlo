@@ -51,9 +51,9 @@ What Resend's documents mean for the design:
 - **Above 4% bounces or 0.08% complaints an account may be shut down.** With so few messages,
   one wrong address in 25 reaches 4%. This is the reason for `test` and `check`.
 
-Still open: whether a running worker can connect in the same moment the person presses Allow.
-The spike could not press the button. If it cannot, the options page waits for Chrome to
-restart the worker and connects then.
+A running worker cannot connect in the same moment the person presses Allow. The options page
+waits for Chrome to restart the worker and connects then, after about 38 seconds. Seen on
+2026-12-28 in Chrome's real dialog.
 
 ## 4. How it fits together
 
