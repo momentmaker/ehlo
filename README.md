@@ -20,6 +20,7 @@
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/ehlo-send-mail-as-your-ow/inbkimnoaijaphbghaplhkanjdbeenbp"><img src="https://img.shields.io/chrome-web-store/v/inbkimnoaijaphbghaplhkanjdbeenbp?label=chrome%20web%20store&color=1c1b19" alt="Version in the Chrome Web Store" /></a>
   <a href="https://github.com/momentmaker/ehlo/releases/latest"><img src="https://img.shields.io/github/v/release/momentmaker/ehlo?label=release&color=1c1b19" alt="Latest release" /></a>
+  <a href="https://www.npmjs.com/package/ehlo-cli"><img src="https://img.shields.io/npm/v/ehlo-cli?label=ehlo-cli&color=1c1b19" alt="Version of the ehlo command on npm" /></a>
   <a href="https://github.com/momentmaker/ehlo/actions/workflows/site.yml"><img src="https://github.com/momentmaker/ehlo/actions/workflows/site.yml/badge.svg" alt="Site workflow status" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1c1b19" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/server-none-ff5a36" alt="No server" />
@@ -81,16 +82,25 @@ accounts; several domains, each with its own key.
 ### An agent drafts, you approve
 
 Let an AI agent write to fifteen people, each with a message of their own. It drafts with the
-`ehlo` command, you read every message in the browser, and ehlo sends them one at a time from
-your address. The agent never holds your key and cannot read your mail.
+`ehlo` command. You read each message in the browser and change or skip any. Then ehlo sends them
+one at a time from your address, with a pause you choose. The agent never holds your key and
+cannot read your mail.
 
 ```sh
 npm install -g ehlo-cli
 ehlo setup
 ```
 
-It is off until you turn on **Agents** in ehlo's options.
-[The guide to agents](https://ehlo.orchurate.com/guide/agents/) has the rest, including MCP.
+Then turn on **Agents** in ehlo's options, and have your agent run `ehlo guide`, which prints the
+rules and the steps. `ehlo mcp` offers the same as an MCP server.
+
+- **Off until you turn it on.** Sending without your review is a switch of its own. It lets one
+  batch through, within the hour.
+- **Mind who you write to.** Resend's rules allow mail only to people who agreed to hear from you,
+  and it can close an account that breaks them. Whether your messages fit is yours to judge.
+- **What it needs:** ehlo 1.1.0 or newer, Node 20 or newer, and macOS or Linux.
+
+[The guide to agents](https://ehlo.orchurate.com/guide/agents/) has the rest.
 
 ## Install
 
@@ -226,14 +236,14 @@ extension's service worker. The service worker downloads the attachments from Gm
 session, assembles the message, and posts it to Resend with your key.
 
 `src/gmail/` is the only code that touches Gmail's page. It is covered by unit tests with a
-fake page, and by a [manual checklist](docs/manual-test.md) that is run against real Gmail
-before each release.
+fake page. For real Gmail there is a [manual checklist](docs/manual-test.md).
 
 An agent's batch takes another way in. The `ehlo` command writes drafts to `~/.ehlo`, and hands
 them to the service worker through a small program that Chrome starts (native messaging). The
 service worker checks them again, opens the review page, and after your approval sends them with
 the same code as any other message. Only the review page can approve: a script in Gmail's page
-or the command cannot.
+or the command cannot. The one way past it is the switch for sending without review, and only
+ehlo's options can turn that on.
 
 ## Development
 
