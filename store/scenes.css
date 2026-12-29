@@ -229,6 +229,34 @@ body {
   align-items: center;
 }
 
+/* The review page is laid out larger than its place in the picture, then brought down to it. */
+.picture-review .shot {
+  grid-template-columns: 226px minmax(0, 1fr);
+  gap: 26px;
+  padding-right: 26px;
+}
+
+.picture-review .shot h1 {
+  font-size: 29px;
+}
+
+.picture-review .shot-stage {
+  height: 440px;
+}
+
+.shot-page {
+  width: 640px;
+  height: 587px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 24px 54px -24px rgb(0 0 0 / 0.3);
+  transform: scale(0.75);
+  transform-origin: 0 0;
+}
+
 /* The marquee is short: no room for the postmark under its words. */
 .picture-marquee .postmark {
   display: none;

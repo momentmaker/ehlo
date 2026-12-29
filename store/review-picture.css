@@ -1,0 +1,18 @@
+/* Inside the picture the review page is narrower than a window, but keeps its wide layout. */
+body {
+  grid-template:
+    'top top' auto
+    'side main' 1fr
+    'foot foot' auto / 214px minmax(0, 1fr);
+}
+
+.rail-side {
+  max-height: none;
+  border-right: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+main {
+  overflow: hidden;
+  padding: 16px 22px;
+}

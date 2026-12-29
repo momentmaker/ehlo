@@ -1,11 +1,19 @@
-// The pictures for the Chrome Web Store listing. Each scene is drawn with the extension's own
-// parts, the ones the site's demo uses, around made-up people and an example domain.
+// The pictures for the Chrome Web Store listing and the README. Each scene is drawn with the
+// extension's own parts, around made-up people and an example domain.
 // scripts/store-images.mjs opens this page once per scene and takes its picture.
 import { connectChecker } from '../site/client/checker';
 import { createDemo, type Demo } from '../site/client/demo/view';
 import { createDomainStore } from '../site/client/domain';
 import { MARK } from '../site/layout';
+import { DEFAULT_AGENT_SETTINGS } from '../src/batch/agent-settings';
+import { newRecord } from '../src/batch/record';
 import type { TxtLookup } from '../src/domain/domain-check';
+import { buildReview, fingerprint } from '../src/review/review-model';
+import { barView, letterView, railView } from '../src/review/review-view';
+import type { Identity } from '../src/types';
+
+// src/review/review.html, put in by scripts/store-images.mjs.
+declare const REVIEW_PAGE: string;
 
 const DOMAIN = 'yourdomain.com';
 const NOW = Date.UTC(2026, 11, 14);
@@ -130,6 +138,98 @@ const SCENES: Record<string, () => void> = {
 <li><span class="dot own"></span>MIT license, source on GitHub</li>
 </ul>
 </div>`;
+  },
+
+  // The review page itself, in a frame of its own because its styles are those of a whole page.
+  review() {
+    const stage = shot(
+      'review',
+      'An agent drafts.<br>You approve.',
+      'Read each message, change or skip any, then press Send once. ehlo sends them one at a time, from your own address.',
+    );
+    const ada: Identity = {
+      id: 'ada',
+      gmailAccount: 'ada@gmail.com',
+      address: `ada@${DOMAIN}`,
+      displayName: 'Ada Lovelace',
+      replyTo: null,
+      isDefault: true,
+      connectionId: 'resend',
+      color: '#ff5a36',
+      signatureHtml: `<div style="color:#5f5b52"><b>Ada Lovelace</b><br>${DOMAIN}</div>`,
+    };
+    const draft = (id: string, name: string, subject: string, body = 'Hello,') => ({
+      id,
+      from: ada.address,
+      to: [{ name, address: `${id}@example.org` }],
+      subject,
+      body,
+    });
+    const record = newRecord(
+      {
+        id: 'picture',
+        name: 'News of the engine',
+        agent: 'your agent',
+        messages: [
+          draft(
+            'grace',
+            'Grace Hopper',
+            'The engine runs',
+            'Hi Grace,\n\nIn May you asked whether the engine would ever run. **It does**, since this morning.\n\nWould you like to see it on Thursday?',
+          ),
+          draft('alan', 'Alan Turing', 'Your puzzle'),
+          draft('mary', 'Mary Somerville', 'Tea on Thursday?'),
+          draft('charles', 'Charles Babbage', 'One more drawing'),
+        ],
+      },
+      NOW,
+    );
+    const messages = record.messages.map((message) =>
+      message.id === 'alan' ? { ...message, state: 'skipped' as const } : message,
+    );
+    const review = buildReview({
+      record: { ...record, messages },
+      context: {
+        settings: DEFAULT_AGENT_SETTINGS,
+        identities: [ada],
+        copies: true,
+        leftToday: 80,
+      },
+      read: new Set(messages.map(fingerprint)),
+      selected: 'grace',
+    });
+
+    const page = document.createElement('iframe');
+    page.className = 'shot-page';
+    page.addEventListener('load', () => {
+      const inside = page.contentDocument;
+      const fill = (id: string, ...parts: (Node | string)[]): void =>
+        inside?.getElementById(id)?.replaceChildren(...parts);
+      fill('batch-name', record.name);
+      fill('batch-from', `Drafted by ${record.agent}`);
+      fill('rail', ...railView(review.rows, () => undefined));
+      if (review.selected) {
+        const actions = {
+          onEdit: () => undefined,
+          onSkip: () => undefined,
+          onNext: () => undefined,
+        };
+        fill('letter', letterView(review.selected, { reviewing: true }, actions));
+      }
+      const pressed = {
+        onSend: () => undefined,
+        onTurnDown: () => undefined,
+        onStop: () => undefined,
+        onContinue: () => undefined,
+        onLetGo: () => undefined,
+      };
+      fill('bar', ...barView(review.bar, pressed, NOW));
+    });
+    page.srcdoc = REVIEW_PAGE.replace(/<script.*<\/script>/, '').replace(
+      '</head>',
+      '<link rel="stylesheet" href="review-picture.css" /></head>',
+    );
+    stage.append(page);
   },
 
   tile() {
