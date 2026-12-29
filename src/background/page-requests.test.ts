@@ -13,13 +13,15 @@ function setup() {
     state: () => 'connecting' as const,
   };
   const terminalChanged = vi.fn(async () => undefined);
+  const restart = vi.fn(async () => 'A message is on its way.');
   const ask = createPageRequests({
     store,
     runner: runner as unknown as BatchRunner,
     link,
     terminalChanged,
+    restart,
   });
-  return { store, runner, link, terminalChanged, ask };
+  return { store, runner, link, terminalChanged, restart, ask };
 }
 
 describe('turning agents on and off', () => {
@@ -49,5 +51,18 @@ describe('turning agents on and off', () => {
     await t.ask({ type: 'ehlo/agents-close-terminal' });
     expect((await t.store.getSettings()).terminalUntil).toBeNull();
     expect(t.terminalChanged).toHaveBeenCalled();
+  });
+});
+
+describe('starting ehlo again', () => {
+  it('passes on why it could not be done', async () => {
+    // #given
+    const t = setup();
+
+    // #when
+    const refused = await t.ask({ type: 'ehlo/restart' });
+
+    // #then
+    expect(refused).toBe('A message is on its way.');
   });
 });

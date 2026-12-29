@@ -112,7 +112,7 @@ function startingView(actions: AgentsActions): HTMLElement {
   return el('div', { class: 'sub' }, [
     el('p', {
       class: 'agents-lead',
-      text: 'ehlo has to start again before it can use the new permission. This can happen by itself within a minute, but some browsers take much longer. You can restart it now instead. Gmail tabs that are open then have to be reloaded.',
+      text: 'ehlo has to start again before it can use the new permission. This can happen by itself within a minute, but some browsers take much longer. You can restart it now instead. That closes the pages of ehlo, so save what you are typing first. Gmail tabs that are open have to be reloaded afterwards.',
     }),
     marked(button('Restart ehlo', actions.onRestart), 'restart'),
   ]);
