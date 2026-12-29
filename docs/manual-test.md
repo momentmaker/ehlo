@@ -397,9 +397,11 @@ mailboxes of your own.
     Expected: Chrome shows no prompt and does not turn ehlo off. Sending from Gmail works as
     before.
 96. **Turning it on.** In the options press **Turn on** under Agents and press **Allow**.
-    Expected: Chrome's dialog names cooperating native applications. The card says "command
-    connected" at once, or "starting" and then "command connected" within a minute. Pressing
-    **Deny** instead leaves Agents off, with a line that says why.
+    Expected: Chrome's dialog names cooperating native applications. The card says
+    "starting". Press **Restart ehlo**: the options come back by themselves and say "command
+    connected" within seconds. Without the press Chrome gets there within a minute. Pressing
+    **Deny** instead leaves Agents off, with a line that says why. Before `ehlo setup` was run,
+    the card says "waiting for the command" and shows the two commands to run.
 97. **A batch.** Run `ehlo guide` past an agent of your choice and have it write to three
     mailboxes of yours. Read, edit one, skip one, press Send.
     Expected: the review page comes to the front by itself. Send stays gray until each message

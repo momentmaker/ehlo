@@ -14,6 +14,7 @@ function actions(): AgentsActions {
   return {
     onTurnOn: vi.fn(),
     onTurnOff: vi.fn(),
+    onRestart: vi.fn(),
     onSave: vi.fn(async (choices: AgentChoices) => ({ ...choices, pauseSeconds: 5 })),
     onOpenTerminal: vi.fn(),
     onCloseTerminal: vi.fn(),
@@ -79,7 +80,7 @@ describe('agents, turned on', () => {
     const { shown } = view({}, { link });
 
     // #then
-    expect(shown.textContent).toContain('This can take a minute');
+    expect(shown.textContent).toContain('within a minute');
   });
 
   it('says nothing about waiting once the command is connected', () => {
@@ -90,7 +91,7 @@ describe('agents, turned on', () => {
     const { shown } = view({}, { link });
 
     // #then
-    expect(shown.textContent).not.toContain('This can take a minute');
+    expect(shown.textContent).not.toContain('within a minute');
   });
 
   it('names its own ID when it is not the copy from the store', () => {
